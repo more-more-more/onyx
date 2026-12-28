@@ -11,7 +11,7 @@
 _P = {
 	cfg = "Release",
 	vers = "v1.0.0",
-	genDate = "2026-12-28 01:42 UTC",
+	genDate = "2026-12-28 01:58 UTC",
 }
 
 local a a={cache={},load=function(b)if not a.cache[b]then a.cache[b]={c=a[b]()}
@@ -3039,11 +3039,62 @@ else coroutine.yield()end end end)function ah.Notify(al,am)table.insert(ai,if
 type(al)=='table'then al else{Text=al,Icon=am or'check'})if not aj and coroutine
 .status(ak)=='suspended'then aj=true task.defer(ak)end end end do local ai=
 coroutine.create(function()ae:Destroy()end)local aj=false function ah.Unload()if
-not aj then aj=true task.defer(ai)end end end function ah.AddSettings()ae:
-Category'Miscellaneous'local ai=ae:Tab{Name='Settings',Icon='gear'}ae:
-BuildSettings(ai)local aj=ai:Section{Name='Script',Icon='gear',Side=1}aj:Button{
-Name='Unload',Confirm=true,Callback=ah.Unload}end return ah end function a.ab()
-local aa={}local ab=game:GetService'Players'local ac=game:GetService
+not aj then aj=true task.defer(ai)end end end return ah end function a.ab()local
+aa=a.load'aa'return function()local ab=aa.Window:Tab{Name='Ragebot',Icon='robot'
+}do local ac=ab:Section{Name='Main',Icon='robot',Side=1,Needs='Hooks'}ac:Toggle{
+Name='Enabled',Default=false,KeybindName='Ragebot',Tooltip=
+[[Targets anyone in range, on screen or not, and only bones a shot gets to with nothing in the way. Range, team check and zombies come from the Targets tab.]]
+,Flag='Combat/Rage/Enabled'}ac:Toggle{Name='Auto Fire',Default=true,Tooltip=
+[[Fires by itself while there is a target. Off: shots still go to the target when you fire.]]
+,Flag='Combat/Rage/Fire'}ac:Slider{Name='Hit Chance',Min=0,Max=100,Default=30,
+Suffix='%',Tooltip=
+[[Holds auto fire until your spread gives at least this chance of hitting the bone. Lower it to shoot sooner, 0 fires at anything showing.]]
+,Flag='Combat/Rage/HitChance'}ac:Toggle{Name='Force Head Hits',Default=false,
+Tooltip=
+[[A ragebot hit on the body counts as a headshot. Weapons > Always Head does it for every shot.]]
+,Flag='Combat/Rage/Head'}ac:Toggle{Name='Auto Reload',Default=true,Tooltip=
+[[Reloads by itself when the gun is empty, without turning on Auto Reload.]],
+Flag='Combat/Rage/Reload'}ac:Toggle{Name='Best Gun',Default=false,Tooltip=
+[[While it shoots from your inventory, uses whichever carried gun does the most to the target from here: a shotgun up close, a rifle far off.]]
+,Flag='Combat/Rage/BestGun'}ac:Toggle{Name='Status Panel',Default=false,Tooltip=
+[[A panel of the target, the bone, your chance of hitting it and why it is not firing. Drag it while the menu is open.]]
+,Flag='Combat/Rage/Panel'}aa.RageCard=aa.Window:Card{Title='Ragebot',Icon=
+'robot',Rows=7,Top=0.25,Empty='Waiting',Shown=function()return aa.Flags[
+'Combat/Rage/Panel'].Value==true end}end do local ac=ab:Section{Name='Selection'
+,Icon='search',Side=2,Needs='Hooks'}ac:Chips{Name='Hitboxes',Options={'Head',
+'Torso','Arms','Legs'},Default={'Head','Torso','Arms','Legs'},Multi=true,Tooltip
+=
+[[The bones it may shoot. Each is checked on its own, head first, then body, then limbs, and only one with nothing in the way is taken.]]
+,Flag='Combat/Rage/Bones'}ac:Slider{Name='Multipoint',Min=0,Max=100,Default=75,
+Suffix='%',Tooltip=
+[[How far out from the middle of the head and torso it looks for a way in. Higher finds more, lower hits more surely. 0 is the middle only.]]
+,Flag='Combat/Rage/Multipoint'}ac:Segmented{Name='Body First',Options={'Off',
+'When Hurt','Always'},Default='Off',Tooltip=
+[[Takes the torso before the head: always, or once you have them under half health.]]
+,Flag='Combat/Rage/BodyFirst'}ac:Toggle{Name='Force Body',Default=false,
+KeybindName='Force Body',Tooltip=
+[[Never goes for the head while on. Give it a key to use it for one fight.]],
+Flag='Combat/Rage/ForceBody'}ac:Dropdown{Name='Priority',Options={'Nearest',
+'Crosshair','Threat','Most Hurt','Retaliate'},Default='Nearest',Multi=false,
+Tooltip=
+[[Nearest to you or to where you look. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.]]
+,Flag='Combat/Rage/Priority'}ac:Toggle{Name='Reloading First',Default=false,
+Tooltip=
+[[Takes a player who is reloading before anyone else, whatever Priority says, if a bone of theirs is showing. Marked players still come first.]]
+,Needs='Upvalues',Flag='Combat/Rage/ReloadingFirst'}ac:Slider{Name=
+'Field Of View',Min=10,Max=360,Default=360,Suffix='\u{b0}',Tooltip=
+[[Only targets inside this angle of where you look. 360 is everyone around you.]]
+,Flag='Combat/Rage/FOV'}end end end function a.ac()local aa={Threads={},Drawings
+={},Connections={}}local ab=a.load'aa'function aa.NewThread(ac,...)local ad=task
+.spawn(ac,...)table.insert(aa.Threads,ad)return ad end function aa.Drawing(ac,ad
+)local ae=Drawing.new(ac)for af,ag in ad do ae[af]=ag end table.insert(aa.
+Drawings,ae)return ae end function aa.Connection(ac)table.insert(aa.Connections,
+ac)return ac end function aa.Cleanup()for ac,ad in aa.Threads do if coroutine.
+status(ad)~='dead'then pcall(task.cancel,ad)end end for ac,ad in aa.Connections
+do pcall(ad.Disconnect,ad)end for ac,ad in aa.Drawings do pcall(function()ad:
+Remove()end)end table.clear(aa.Threads)table.clear(aa.Drawings)table.clear(aa.
+Connections)end ab.OnCleanup(function()aa.Cleanup()end)return aa end function a.
+ad()local aa={}local ab=game:GetService'Players'local ac=game:GetService
 'UserInputService'local ad=ab.LocalPlayer local ae=function(ae,af,ag,ah)for ai,
 aj in ae do if not aj(af,ag,ah)then return false end end return true end local
 af=RaycastParams.new()af.FilterType=Enum.RaycastFilterType.Exclude local ag
@@ -3084,7 +3135,7 @@ local aH,aI=aG.Player,aG.Character for aJ,aK in aG.Entries do if not an or ae(an
 ,aH,aI,aK.Part)then if aG.Rank>av or aK.Score<au then as,at,au,av=aI,aK.Part,aK.
 Score,aG.Rank end break end end end return as,at,if as then au else nil end
 function aa.BuildFilters(al,am)local an={aa.Allowed}for ao,ap in al do if am[ao]
-then table.insert(an,ap)end end return an end return aa end function a.ac()local
+then table.insert(an,ap)end end return an end return aa end function a.ae()local
 aa={}local ab=setmetatable({},{__mode='k'})local ac=150 local ad=0.16 local ae=
 24 local af=0.25 function aa.Record(ag,ah,ai)local aj=ai or ad local ak=if ai
 then math.ceil(ai*240)else ae local al=os.clock()local am=ab[ag]if not am then
@@ -3100,96 +3151,164 @@ aj/=ah local ak,al=0,Vector3.zero for am,an in ag do local ao=an.Time-ai ak+=ao*
 ao al+=(an.Position-aj)*ao end return if ak>1e-6 then al/ak else Vector3.zero
 end function aa.GetVelocity(ah)local ai=ab[ah]if not ai or os.clock()-ai.Time>af
 then return Vector3.zero end if not ai.Velocity then ai.Velocity=ag(ai.Points)
-end return ai.Velocity end return aa end function a.ad()local aa={}local ab=16
+end return ai.Velocity end return aa end function a.af()local aa={}local ab=16
 local ac=1e-4 function aa.Solve(ad,ae,af,ag,ah,ai)if ag<=0 then return nil,nil,
 nil end local aj=ai or 15 local ak=ae-ad local al=ak.Magnitude/ag for am=1,ab do
 local an=ak+(if af then af(al)else Vector3.zero)-ah*al^2 local ao=math.min(an.
 Magnitude/ag,aj)local ap=math.abs(ao-al)<ac al=ao if ap then break end end local
 am=ak+(if af then af(al)else Vector3.zero)-ah*al^2 if am.Magnitude<1e-3 then
 return nil,nil,nil end return am.Unit,al,ad+am end function aa.Position(ad,ae,af
-,ag,ah)return ad+ae*af*ah+ag*ah^2 end return aa end function a.ae()local aa=a.
-load'aa'local ab=a.load'ab'local ac=a.load'ac'local ad=a.load'ad'local ae=aa.
-Flags local af=game:GetService'ReplicatedFirst':FindFirstChild'Framework'local
-ag=_P.cfg=='Test'and not af local ah if ag then local ai=function()end local aj=
-setmetatable({},{__index=function()return ai end})ah={require=function()return
-aj end}else ah=require(game:GetService'ReplicatedFirst'.Framework)end local ai={
-'Abstracts','Classes','Configs','Entities','Interface','Libraries'}local aj=
-function(aj)return setmetatable({},{__index=function(ak,al)local am=ah.require(
-aj,al)rawset(ak,al,am)return am end})end local ak={Framework=ah,Missing=ag,
-SpectateTarget=nil,SpectatePosition=nil,RealView=nil}for al,am in ai do ak[am]=
-aj(am)end function ak.MuzzleSpeed(al)return(al.FireConfig.MuzzleVelocity or 0)*
-ak.Configs.Globals.MuzzleVelocityMod end function ak.ShownName(al,am)return if
-am then al.DisplayName else al.Name end function ak.ActiveGun(al)local am=al and
-al.EquippedItem if am and am.Type=='Firearm'then return am end if al and(not am
-or am.Type=='Melee')and ak.Holster then return ak.Holster.Gun(al)end return nil
-end ak.Checks={['Visible Only']=function(al,am,an)return ab.IsVisible(al,am,an)
-end,['Team Check']=function(al,am)return not ak.Interface.PlayerList:
-IsSquadCharacter(am)end}local al=function(al)local am,an=pcall(ak.Classes.
-Animators.find,al)return if am and an then an.States else nil end function ak.
-HoldsGun(am)local an=al(am)local ao=an and an.EquippedItem local ap=type(ao)==
-'table'and ao.ItemName or nil if not ap or ap==''then local aq=am:FindFirstChild
-'Equipped'local ar=aq and aq:FindFirstChildWhichIsA'Model'ap=ar and ar.Name end
-local aq=ap and ak.Configs.ItemData[ap]return type(aq)=='table'and aq.Type==
-'Firearm'end function ak.AimsAtMe(am)local an=al(am)local ao=an and an.Zooming==
-true and an.LookDirection if typeof(ao)~='Vector3'or ao.Magnitude<0.01 then
-return false end local ap=game:GetService'Players'.LocalPlayer.Character local
-aq=ap and ap:FindFirstChild'HumanoidRootPart'local ar=am:FindFirstChild'Head'if
-not aq or not ar then return false end ao=ao.Unit local as=aq.Position-ar.
-Position local at=as:Dot(ao)return at>0 and(as-ao*at).Magnitude<=math.max(4,at*
-0.07)end ak.Checks['Armed Only']=function(am,an)return am==nil or ak.HoldsGun(an
-)end ak.Checks['Aiming At Me']=function(am,an)return am==nil or ak.AimsAtMe(an)
-end function ak.PriorityScore(am)if am=='Threat'then return function(an,ao,ap,aq
-)local ar=if not an then 2 elseif ak.AimsAtMe(ao)then 0 elseif ak.HoldsGun(ao)
-then 1 else 2 return ar*100000+aq end elseif am=='Retaliate'then return function
-(an,ao,ap,aq)local ar=an and ak.ShotAtBy and ak.ShotAtBy(an)return if ar then os
-.clock()-ar else 100+aq end elseif am=='Most Hurt'then return function(an,ap,aq,
-ar)local as=if an and ak.EstimateHealth then ak.EstimateHealth(an)else 1 return
-as*100000+ar end end return nil end function ak.GetLead(am,an)local aq=(if ae[
-'Combat/Silent/Strength']then ae['Combat/Silent/Strength'].Value else 100)/100
-local ar=ac.GetVelocity(am)local as=am:FindFirstChild'HumanoidRootPart'local at=
-Vector3.new(ar.X,0,ar.Z)if not as then return function(au)return ar*au*aq end
-end local au=RaycastParams.new()au.FilterType=Enum.RaycastFilterType.Exclude au.
-FilterDescendantsInstances={am,an,workspace:FindFirstChild'Effects',workspace:
-FindFirstChild'Characters',workspace:FindFirstChild'Zombies'}local av=workspace:
-Raycast(as.Position,Vector3.new(0,-300,0),au)local aw=if av then as.Position.Y-
-av.Position.Y else math.huge if(aw<4.5 and ar.Y<20)or(not av and math.abs(ar.Y)<
-20)then return function(ax)return at*ax*aq end end local ax=al(am)local ay=ax
-and ax.MoveState if ay=='Climbing'or ay=='Sitting'or ay=='Swimming'or ay==
-'SprintSwimming'then return function(az)return ar*az*aq end end local az=
-workspace.Gravity local aA=if av then-(aw-3)else-math.huge return function(aB)
-local aC=ar.Y*aB-0.5*az*aB^2 return(at*aB+Vector3.new(0,math.max(aC,aA),0))*aq
-end end local am={['Among-Us']=7227567562,['ar2 body']=2062015952,['ar2 head']=
-2062016772,['ar2 limb']=6659353525,bag=364942410,bambi=8437203821,bamboo=
-3769434519,bameware=7898991882,['bb hit']=4645745735,['bb kill']=2636743632,bell
-=6534947240,bitchbot=5709456554,['bitchbot body']=3744371342,Blackout=3748776946
-,body=3213738472,bonk=3765689841,bop=8829676038,bruh=4275842574,Bubble=
-85730811347567,button=12221967,['carrier kill']=7139067012,Chomp=81906463817396,
-click=8053704437,clink=711751971,['clutch kill']=7379106527,cod=160432334,crit=
-296102734,['CSGO Headshot']=18315629371,Die=98450680047632,Ding=2868331684,[
-'double kill']=6818527307,['doublekill 1']=1950547222,['doublekill 2']=130819307
-,elevator=8322227967,emptygun=203691822,Exp=80611228518495,explosion=2101148,
-fart=131314452,fart2=6367774932,fatality=7347423703,['fatality mkx']=6721975770,
-['fatality original']=158012252,fortniteguns=3008769599,Gamesense=4817809188,
-Gnome=115441166024380,['grenade hit']=5684745272,HEADSHOT=18362692980,headshot=
-8418469749,Hitmarker=705502934,['hitmarker 2']=8543972310,['hl crowbar']=
-546410481,['hl door']=4996094887,['hl elevator']=237877850,['hl med kit']=
-4720445506,['hl revolver']=1678424590,['Mega kill!']=92723765069002,Minecraft=
-6361963422,['MW2019 Killsound']=7644722553,Neverlose=8726881116,['nn dog']=
-5902468562,OOF=79348298352567,['Osu!']=7151989073,['Plush toy']=136601315351295,
-Quake=1455817260,Rust=1255040462,Sans=132322331764933,Snap=93172144688075,TF2=
+,ag,ah)return ad+ae*af*ah+ag*ah^2 end return aa end function a.ag()local aa=game
+:GetService'Players'local ab={}ab.__index=ab local ac=function()local ac,ad=
+Instance.new'BindableEvent',Instance.new'BindableEvent'return setmetatable({
+Models={},Added=ac,Removed=ad,ChildAdded=ac.Event,ChildRemoved=ad.Event},ab)end
+function ab:Add(ad)if not self.Models[ad]then self.Models[ad]=true self.Added:
+Fire(ad)end end function ab:Remove(ad)if self.Models[ad]then self.Models[ad]=nil
+self.Removed:Fire(ad)end end function ab:Has(ad)return self.Models[ad]==true end
+function ab:GetChildren()local ad={}for ae in self.Models do table.insert(ad,ae)
+end return ad end local ad local ae=function()local ae,af,ag=ac(),ac(),ac()ad={
+Characters=ae,Zombies=af,Vehicles=ag}local ah={}local ai=function(ai)local aj=if
+ai:IsA'Humanoid'then af elseif ai:IsA'VehicleSeat'then ag else nil local ak=aj
+and ai:FindFirstAncestorOfClass'Model'if not ak or ak==workspace then return end
+if aj==af and aa:GetPlayerFromCharacter(ak)then return end ah[ai]={List=aj,Model
+=ak}aj:Add(ak)end local aj=function(aj)local ak=function(ak)af:Remove(ak)ae:Add(
+ak)end aj.CharacterAdded:Connect(ak)aj.CharacterRemoving:Connect(function(al)ae:
+Remove(al)end)if aj.Character then ak(aj.Character)end end aa.PlayerAdded:
+Connect(aj)for ak,al in aa:GetPlayers()do aj(al)end workspace.DescendantAdded:
+Connect(function(ak)if ak:IsA'Humanoid'or ak:IsA'VehicleSeat'then task.defer(ai,
+ak)end end)workspace.DescendantRemoving:Connect(function(ak)local al=ah[ak]if al
+then ah[ak]=nil al.List:Remove(al.Model)end end)for ak,al in workspace:
+GetDescendants()do ai(al)end end return function(af)if not ad then ae()end
+return ad[af]end end function a.ah()local aa=game:GetService'Players'local ab=
+game:GetService'UserInputService'local ac=a.load'aa'local ad=a.load'ag'local ae=
+aa.LocalPlayer local af=function()end local ag=function(ag)return setmetatable(
+ag or{},{__index=function()return af end})end local ah={Connect=function()return
+{Disconnect=af}end}local ai=true ab.WindowFocused:Connect(function()ai=true end)
+ab.WindowFocusReleased:Connect(function()ai=false end)local aj=0.12 local ak={
+Type='Firearm',Name='Mouse',FireMode='Semi',Reloading=false,NextShotValid=0}
+local al=function(al)local am=if al then mouse1press else mouse1release if
+typeof(am)=='function'then am()return end local an=ae.Character and ae.Character
+:FindFirstChildWhichIsA'Tool'if an and al then an:Activate()elseif an then an:
+Deactivate()end end local am={UseItem=function(am,an)if an=='Begin'then ak.
+NextShotValid=workspace:GetServerTimeNow()+aj end al(an=='Begin')end}local an={
+RootPart=function(an)return an:FindFirstChild'HumanoidRootPart'end,Humanoid=
+function(an)return an:FindFirstChildOfClass'Humanoid'end,Destroyed=function(an)
+return an.Parent==nil end,Sitting=function(an)local ao=an:FindFirstChildOfClass
+'Humanoid'return ao~=nil and ao.Sit end,Climbing=function(an)local ao=an:
+FindFirstChildOfClass'Humanoid'return ao~=nil and ao:GetState()==Enum.
+HumanoidStateType.Climbing end,UseItemInput=function()return not ai or ac.Window
+.Visible or ab:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)end}local ao
+=setmetatable({},{__mode='k'})local ap=function(ap)local aq=ao[ap]if aq then
+return aq end aq=setmetatable({Instance=ap,EquippedItem=ak,Actions=am,Health={
+Max=100,Get=function(ar)local as=ap:FindFirstChildOfClass'Humanoid'if not as
+then return 0 end ar.Max=as.MaxHealth return as.Health end}},{__index=function(
+ar,as)local at=an[as]return if at then at(ap)else nil end})ao[ap]=aq return aq
+end local aq=setmetatable({},{__index=function(aq,ar)local as,at=workspace.
+CurrentCamera.CFrame:ToOrientation()return if ar=='Pitch'then as elseif ar==
+'Yaw'then at else nil end,__newindex=function(aq,ar,as)local at=workspace.
+CurrentCamera local au,av=at.CFrame:ToOrientation()if ar=='Pitch'then au=as else
+av=as end at.CFrame=CFrame.new(at.CFrame.Position)*CFrame.fromOrientation(au,av,
+0)end})local ar=setmetatable({Enabled=true,FirstPerson=false,Angles=aq,Step=af},
+{__index=function(ar,as)return if as=='Instance'then workspace.CurrentCamera
+else nil end})local as={}for at,au in{'Load Character','Prompt Invite To Squad',
+'Replication Update','Replicate Shot','Inspect Watch Changed','Killed By Player'
+,'Animator Action Run'}do as[au]=function()end end local at={['Classes/Players']
+=ag{get=function()local at=ae.Character local au=at and at:FindFirstChildOfClass
+'Humanoid'return{Character=if au and au.Health>0 then ap(at)else nil}end},[
+'Libraries/Cameras']=ag{GetCamera=function(at,au)return if au=='Character'then
+ar else nil end,GetCurrent=function()return ar end},['Libraries/Bullets']=ag{
+LocalHit=ah},['Libraries/Network']=ag{Add=function(at,au,av)as[au]=av end},[
+'Libraries/ServerNames']=ag{ForJob=function(at,au)return au end,ShortId=function
+(at,au)return au end},['Interface/PlayerList']=ag{IsSquadCharacter=function(at,
+au)local av=aa:GetPlayerFromCharacter(au)return av~=nil and ae.Team~=nil and av.
+Team==ae.Team end},['Interface/Inspect']=ag{GetKnownName=function(at,au)return
+au.Name end},['Interface/Vehicle']=ag{GetDisplayName=function(at,au)return au.
+Name end},['Configs/Globals']={},['Configs/ItemData']={},['Configs/Staff']=af}
+return{Folders=ad,require=function(au,av)local aw=`{au}/{av}`if at[aw]==nil then
+at[aw]=ag()end return at[aw]end}end function a.ai()local aa=a.load'aa'local ab=a
+.load'ad'local ac=a.load'ae'local ad=a.load'af'local ae=aa.Flags local af=game:
+GetService'ReplicatedFirst':FindFirstChild'Framework'local ag=(_P.cfg=='Test'or
+_P.cfg=='FullTest')and not af local ah=if ag then a.load'ah'else require(af)
+local ai={'Abstracts','Classes','Configs','Entities','Interface','Libraries'}
+local aj=function(aj)return setmetatable({},{__index=function(ak,al)local am=ah.
+require(aj,al)rawset(ak,al,am)return am end})end local ak={Framework=ah,Missing=
+ag,SpectateTarget=nil,SpectatePosition=nil,RealView=nil}for al,am in ai do ak[am
+]=aj(am)end function ak.Folder(al)return if ag then ah.Folders(al)else workspace
+:FindFirstChild(al)end function ak.InFolder(al,am)return al~=nil and(if ag then
+al:Has(am)else am.Parent==al)end function ak.MuzzleSpeed(al)return(al.FireConfig
+.MuzzleVelocity or 0)*ak.Configs.Globals.MuzzleVelocityMod end function ak.
+ShownName(al,am)return if am then al.DisplayName else al.Name end function ak.
+ActiveGun(al)local am=al and al.EquippedItem if am and am.Type=='Firearm'then
+return am end if al and(not am or am.Type=='Melee')and ak.Holster then return ak
+.Holster.Gun(al)end return nil end ak.Checks={['Visible Only']=function(al,am,an
+)return ab.IsVisible(al,am,an)end,['Team Check']=function(al,am)return not ak.
+Interface.PlayerList:IsSquadCharacter(am)end}local al=function(al)local am,an=
+pcall(ak.Classes.Animators.find,al)return if am and an then an.States else nil
+end function ak.HoldsGun(am)local an=al(am)local ao=an and an.EquippedItem local
+ap=type(ao)=='table'and ao.ItemName or nil if not ap or ap==''then local aq=am:
+FindFirstChild'Equipped'local ar=aq and aq:FindFirstChildWhichIsA'Model'ap=ar
+and ar.Name end local aq=ap and ak.Configs.ItemData[ap]return type(aq)=='table'
+and aq.Type=='Firearm'end function ak.AimsAtMe(am)local an=al(am)local ao=an and
+an.Zooming==true and an.LookDirection if typeof(ao)~='Vector3'or ao.Magnitude<
+0.01 then return false end local ap=game:GetService'Players'.LocalPlayer.
+Character local aq=ap and ap:FindFirstChild'HumanoidRootPart'local ar=am:
+FindFirstChild'Head'if not aq or not ar then return false end ao=ao.Unit local
+as=aq.Position-ar.Position local at=as:Dot(ao)return at>0 and(as-ao*at).
+Magnitude<=math.max(4,at*0.07)end ak.Checks['Armed Only']=function(am,an)return
+am==nil or ak.HoldsGun(an)end ak.Checks['Aiming At Me']=function(am,an)return am
+==nil or ak.AimsAtMe(an)end function ak.PriorityScore(am)if am=='Threat'then
+return function(an,ao,ap,aq)local ar=if not an then 2 elseif ak.AimsAtMe(ao)then
+0 elseif ak.HoldsGun(ao)then 1 else 2 return ar*100000+aq end elseif am==
+'Retaliate'then return function(an,ao,ap,aq)local ar=an and ak.ShotAtBy and ak.
+ShotAtBy(an)return if ar then os.clock()-ar else 100+aq end elseif am==
+'Most Hurt'then return function(an,ap,aq,ar)local as=if an and ak.EstimateHealth
+then ak.EstimateHealth(an)else 1 return as*100000+ar end end return nil end
+function ak.GetLead(am,an)local aq=(if ae['Combat/Silent/Strength']then ae[
+'Combat/Silent/Strength'].Value else 100)/100 local ar=ac.GetVelocity(am)local
+as=am:FindFirstChild'HumanoidRootPart'local at=Vector3.new(ar.X,0,ar.Z)if not as
+then return function(au)return ar*au*aq end end local au=RaycastParams.new()au.
+FilterType=Enum.RaycastFilterType.Exclude au.FilterDescendantsInstances={am,an,
+workspace:FindFirstChild'Effects',workspace:FindFirstChild'Characters',workspace
+:FindFirstChild'Zombies'}local av=workspace:Raycast(as.Position,Vector3.new(0,-
+300,0),au)local aw=if av then as.Position.Y-av.Position.Y else math.huge if(aw<
+4.5 and ar.Y<20)or(not av and math.abs(ar.Y)<20)then return function(ax)return
+at*ax*aq end end local ax=al(am)local ay=ax and ax.MoveState if ay=='Climbing'or
+ay=='Sitting'or ay=='Swimming'or ay=='SprintSwimming'then return function(az)
+return ar*az*aq end end local az=workspace.Gravity local aA=if av then-(aw-3)
+else-math.huge return function(aB)local aC=ar.Y*aB-0.5*az*aB^2 return(at*aB+
+Vector3.new(0,math.max(aC,aA),0))*aq end end local am={['Among-Us']=7227567562,[
+'ar2 body']=2062015952,['ar2 head']=2062016772,['ar2 limb']=6659353525,bag=
+364942410,bambi=8437203821,bamboo=3769434519,bameware=7898991882,['bb hit']=
+4645745735,['bb kill']=2636743632,bell=6534947240,bitchbot=5709456554,[
+'bitchbot body']=3744371342,Blackout=3748776946,body=3213738472,bonk=3765689841,
+bop=8829676038,bruh=4275842574,Bubble=85730811347567,button=12221967,[
+'carrier kill']=7139067012,Chomp=81906463817396,click=8053704437,clink=711751971
+,['clutch kill']=7379106527,cod=160432334,crit=296102734,['CSGO Headshot']=
+18315629371,Die=98450680047632,Ding=2868331684,['double kill']=6818527307,[
+'doublekill 1']=1950547222,['doublekill 2']=130819307,elevator=8322227967,
+emptygun=203691822,Exp=80611228518495,explosion=2101148,fart=131314452,fart2=
+6367774932,fatality=7347423703,['fatality mkx']=6721975770,['fatality original']
+=158012252,fortniteguns=3008769599,Gamesense=4817809188,Gnome=115441166024380,[
+'grenade hit']=5684745272,HEADSHOT=18362692980,headshot=8418469749,Hitmarker=
+705502934,['hitmarker 2']=8543972310,['hl crowbar']=546410481,['hl door']=
+4996094887,['hl elevator']=237877850,['hl med kit']=4720445506,['hl revolver']=
+1678424590,['Mega kill!']=92723765069002,Minecraft=6361963422,[
+'MW2019 Killsound']=7644722553,Neverlose=8726881116,['nn dog']=5902468562,OOF=
+79348298352567,['Osu!']=7151989073,['Plush toy']=136601315351295,Quake=
+1455817260,Rust=1255040462,Sans=132322331764933,Snap=93172144688075,TF2=
 8255306220,['Windows XP']=9066167010}local an={}for aq in am do table.insert(an,
 aq)end table.sort(an,function(aq,ar)return aq:lower()<ar:lower()end)ak.HitSounds
-={Ids=am,Names=an}local aq=function()local aq=workspace:FindFirstChild'Zombies'
-return aq and aq:GetChildren()or{}end local ar={'Head','UpperTorso','LowerTorso'
-,'LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm',
-'RightHand','LeftUpperLeg','LeftLowerLeg','LeftFoot','RightUpperLeg',
-'RightLowerLeg','RightFoot'}local as={Head={Parts={'Head','HumanoidRootPart'}},
-Torso={Parts={'UpperTorso','HumanoidRootPart'}},Closest={Parts=ar,ClosestPart=
-true},Legs={Parts={'LeftUpperLeg','RightUpperLeg','LeftLowerLeg','RightLowerLeg'
-,'LeftFoot','RightFoot'},ClosestPart=true}}ak.HitParts=as local at,au local av={
-}local aw=function()local aw=workspace:FindFirstChild'Characters'local ax=
-workspace:FindFirstChild'Zombies'local ay=workspace:FindFirstChild'Effects'if
-not at then at,au=RaycastParams.new(),RaycastParams.new()at.FilterType=Enum.
+={Ids=am,Names=an}local aq=function()local aq=ak.Folder'Zombies'return aq and aq
+:GetChildren()or{}end local ar={'Head','UpperTorso','LowerTorso','LeftUpperArm',
+'LeftLowerArm','LeftHand','RightUpperArm','RightLowerArm','RightHand',
+'LeftUpperLeg','LeftLowerLeg','LeftFoot','RightUpperLeg','RightLowerLeg',
+'RightFoot'}local as={Head={Parts={'Head','HumanoidRootPart'}},Torso={Parts={
+'UpperTorso','HumanoidRootPart'}},Closest={Parts=ar,ClosestPart=true},Legs={
+Parts={'LeftUpperLeg','RightUpperLeg','LeftLowerLeg','RightLowerLeg','LeftFoot',
+'RightFoot'},ClosestPart=true}}ak.HitParts=as local at,au local av={}local aw=
+function()local aw=workspace:FindFirstChild'Characters'local ax=workspace:
+FindFirstChild'Zombies'local ay=workspace:FindFirstChild'Effects'if not at then
+at,au=RaycastParams.new(),RaycastParams.new()at.FilterType=Enum.
 RaycastFilterType.Exclude au.FilterType=Enum.RaycastFilterType.Exclude end if aw
 ~=av.Characters or ax~=av.Zombies or ay~=av.Effects then av.Characters,av.
 Zombies,av.Effects=aw,ax,ay at.FilterDescendantsInstances={aw,ax,ay}end end
@@ -3280,242 +3399,898 @@ local a5=table.clone(aT)a5['Visible Only']=nil a1.Filters=ab.BuildFilters(ak.
 Checks,a5)a1.ClosestPart=false table.insert(a1.Filters,function(a6,a7,a8)local b
 =if ae['Combat/Guns/Wallbang'].Value then ae['Combat/Guns/Wallbang/Max'].Value
 else 0 return ak.Reachable(ak.PartsOf(a7,a8,a0.Parts),b)~=nil end)a2,a3=ab.
-GetClosest(a1)end aM,aL={a2,a3},aR return a2,a3 end return(ak)end function a.af(
-)local aa=game:GetService'HttpService'local ab=a.load'aa'a.load'ae'local ac=a.
-load'ab'local ad=a.load'b'local ae='Onyx/players.json'return function(af)local
-ag=ab.Window:Tab{Name='Ragebot',Icon='robot'}local ah=ab.Window:Tab{Name=
-'Legitbot',Icon='target'}local ai=ab.Window:Tab{Name='Weapons',Icon='bullet'}
-local aj=ab.Window:Tab{Name='Targets',Icon='user'}do local ak=ag:Section{Name=
-'Main',Icon='robot',Side=1,Needs='Hooks'}ak:Toggle{Name='Enabled',Default=false,
-KeybindName='Ragebot',Tooltip=
-[[Targets anyone in range, on screen or not, and only bones a shot gets to with nothing in the way. Range, team check and zombies come from the Targets tab.]]
-,Flag='Combat/Rage/Enabled'}ak:Toggle{Name='Auto Fire',Default=true,Tooltip=
-[[Fires by itself while there is a target. Off: shots still go to the target when you fire.]]
-,Flag='Combat/Rage/Fire'}ak:Slider{Name='Hit Chance',Min=0,Max=100,Default=30,
-Suffix='%',Tooltip=
-[[Holds auto fire until your spread gives at least this chance of hitting the bone. Lower it to shoot sooner, 0 fires at anything showing.]]
-,Flag='Combat/Rage/HitChance'}ak:Toggle{Name='Force Head Hits',Default=false,
-Tooltip=
-[[A ragebot hit on the body counts as a headshot. Weapons > Always Head does it for every shot.]]
-,Flag='Combat/Rage/Head'}ak:Toggle{Name='Auto Reload',Default=true,Tooltip=
-[[Reloads by itself when the gun is empty, without turning on Auto Reload.]],
-Flag='Combat/Rage/Reload'}ak:Toggle{Name='Best Gun',Default=false,Tooltip=
-[[While it shoots from your inventory, uses whichever carried gun does the most to the target from here: a shotgun up close, a rifle far off.]]
-,Flag='Combat/Rage/BestGun'}ak:Toggle{Name='Status Panel',Default=false,Tooltip=
-[[A panel of the target, the bone, your chance of hitting it and why it is not firing. Drag it while the menu is open.]]
-,Flag='Combat/Rage/Panel'}ab.RageCard=ab.Window:Card{Title='Ragebot',Icon=
-'robot',Rows=7,Top=0.25,Empty='Waiting',Shown=function()return ab.Flags[
-'Combat/Rage/Panel'].Value==true end}end do local ak=ai:Section{Name='Gun Mods',
-Icon='bullet',Side=1}ak:Toggle{Name='No Recoil',Default=false,Tooltip=
-'Removes the kick your gun and camera get when you fire.',Needs='Hooks',Flag=
-'Combat/Guns/NoRecoil'}ak:Slider{Name='Recoil Reduction',Min=0,Max=100,Default=0
-,Suffix='%',Tooltip='Cuts the kick by this share instead of removing it.',Needs=
-'Hooks',Flag='Combat/Guns/RecoilReduction'}ak:Toggle{Name='No Sway',Default=
-false,Tooltip=
-[[Holds the gun still: no bob from walking, no lag behind your mouse, no dip on crouching. This is where a scoped shot points. Recoil is its own option.]]
-,Flag='Combat/Guns/NoSway'}ak:Toggle{Name='All Fire Modes',Default=false,Tooltip
-=
-[[Every gun can switch between semi, burst and automatic. The server may not agree with modes a gun does not have.]]
-,Flag='Combat/Guns/AllFireModes'}ak:Toggle{Name='Always Suppressed',Default=
-false,Tooltip='No tracer and a quieter sound on your screen.',Needs='Hooks',Flag
-='Combat/Guns/Suppressed'}end do local ak=ai:Section{Name='Bullet Mods',Icon=
-'bomb',Side=1}local al=ak:Toggle{Name='Wallbang',Default=false,Tooltip=
-[[Shots go through walls when a player or zombie is behind them. Missed shots still hit walls. The server may reject hits through walls.]]
-,Needs='Hooks',Flag='Combat/Guns/Wallbang'}al:Settings():Slider{Name='Max Walls'
-,Min=1,Max=20,Default=8,Tooltip=
-[[The most walls one shot goes through. A path with more is left as a normal shot.]]
-,Needs='Hooks',Flag='Combat/Guns/Wallbang/Max'}ak:Toggle{Name='Manipulation',
-Default=false,Tooltip=
-[[When a shot is blocked, aims at a part or edge of the target that is not, and if need be starts it from around your head where the way is clear. Targets it can reach behind cover are picked too. The server may refuse it.]]
-,Needs='Hooks',Flag='Combat/Guns/Manipulation'}ak:Slider{Name='Shift Distance',
-Min=1.5,Max=10.5,Default=4.5,Decimals=1,Suffix='st',Needs='Hooks',Flag=
-'Combat/Guns/ManipulationRange'}local am=ak:Toggle{Name='Load Far Targets',
-Default=false,Tooltip=
-[[Shooting at someone far away builds the map around them and draws their character as if near, for a while. How often the server updates where they are is up to it.]]
-,Needs={'Hooks','Upvalues'},Flag='Combat/Guns/LoadTargets'}am:Settings():Slider{
-Name='Keep Loaded',Min=5,Max=60,Default=15,Suffix=' s',Tooltip=
-'How long after your last shot at them.',Needs={'Hooks','Upvalues'},Flag=
-'Combat/Guns/LoadTargets/Time'}ak:Toggle{Name='Shoot From Inventory',Default=
-false,KeybindName='Shoot From Inventory',Tooltip=
-[[Shoot a gun you carry without taking it out, while your hands hold no gun. The ragebot does it too, and Auto Reload reloads it where it is.]]
-,Warning=true,Needs='Hooks',Flag='Combat/Guns/FromInventory'}ak:Toggle{Name=
-'Always Head',Default=false,Tooltip=
-'Shots on a player or zombie count as headshots.',Needs='Hooks',Flag=
-'Combat/Guns/AlwaysHead'}end do local ak=ai:Section{Name='Reloading and Ammo',
-Icon='cube',Side=2}ak:Toggle{Name='Instant Reload',Default=false,Tooltip=
-'Finishes a reload straight away.',Needs='Hooks',Flag=
-'Combat/Guns/InstantReload'}ak:Toggle{Name='Switch When Empty',Default=false,
-Tooltip=
-[[When your gun runs dry, takes out your other primary or secondary that still has rounds, instead of reloading.]]
-,Flag='Combat/Guns/AutoSwitch'}ak:Toggle{Name='Auto Reload',Default=false,
-Tooltip='Reloads by itself when your gun runs empty.',Flag=
-'Combat/Guns/AutoReload'}ak:Toggle{Name='Keep Firing',Default=true,Tooltip=
-[[Holding the fire button on an automatic gun keeps shooting after a reload, without letting go.]]
-,Flag='Combat/Guns/KeepFiring'}ak:Toggle{Name='Auto Fill Mags',Default=false,
-Tooltip='Fills empty magazines from the ammo you carry.',Flag=
-'Combat/Guns/AutoFillMags'}ak:Slider{Name='Minimum Rounds',Min=1,Max=60,Default=
-10,Tooltip=
-[[A magazine is only filled when at least this many rounds would go into it.]],
-Flag='Combat/Guns/MinFillRounds'}ak:Toggle{Name='Grab Ground Ammo',Default=false
-,Tooltip='Picks up ammo within reach when you have room for it.',Needs=
-'Upvalues',Flag='Combat/Guns/GrabAmmo'}end do local ak=ai:Section{Name=
-'Hitbox Expander',Icon='cube',Side=2,Needs='Hooks'}local al=ak:Toggle{Name=
-'Enabled',Default=false,Keybind=Enum.KeyCode.H,KeybindName='Hitbox Expander',
-Color=Color3.fromRGB(255,90,90),ColorAlpha=0.6,Tooltip=
-'Makes enemy heads bigger so shots land more easily.',Flag=
-'Combat/Hitbox/Enabled'}local am=al:Settings()am:Toggle{Name='Visualize',Default
-=true,Tooltip='Shows the enlarged heads.',Flag='Combat/Hitbox/Visualize'}am:
-Segmented{Name='Material',Options={'Neon','Glass','Flat'},Default='Glass',
-Tooltip='How the shown heads look.',Flag='Combat/Hitbox/Material'}am:Slider{Name
-='Update Every',Min=0,Max=1000,Default=100,Suffix='ms',Tooltip=
-'Higher is lighter on FPS.',Flag='Combat/Hitbox/Rate'}ak:Slider{Name='Head Size'
-,Min=0,Max=100,Default=0,Suffix='st',Tooltip=
-[[Edge length of the enlarged head. Anything smaller than the real head leaves it alone.]]
-,Flag='Combat/Hitbox/Multiplier'}ak:Chips{Name='Apply To',Options={'Players',
-'Zombies','Teammates'},Default={'Players'},Multi=true,Flag=
-'Combat/Hitbox/Targets',Tooltip='Whose heads are enlarged.'}ak:Slider{Name=
-'Range',Min=50,Max=2000,Default=500,Suffix='st',Tooltip=
-'Only heads this close are enlarged.',Flag='Combat/Hitbox/Range'}end do local ak
-=ai:Section{Name='Grenades',Icon='bomb',Side=2}local al=ak:Toggle{Name=
-'Grenade Aim',Default=false,Tooltip=
-[[Lands grenades on the selected target, leading it while it runs. With Silent Aim's Use FOV on, only targets inside that circle.]]
-,Flag='Combat/Grenades/ThrowAim'}al:Settings():Slider{Name='Aim Hold Tail',Min=0
-,Max=1,Default=0.4,Decimals=2,Suffix='s',Tooltip=
-'How long the aim is kept after you let go.',Flag='Combat/Grenades/HoldTail'}ak:
-Slider{Name='Range',Min=10,Max=150,Default=60,Suffix='st',Tooltip=
-'Only targets this close are aimed at.',Flag='Combat/Grenades/Range'}ak:Slider{
-Name='Tolerance',Min=1,Max=10,Default=2,Suffix='st',Tooltip=
-[[Only aimed when the simulated landing is this close to the target.]],Flag=
-'Combat/Grenades/Tolerance'}end do local ak=ag:Section{Name='Selection',Icon=
-'search',Side=2,Needs='Hooks'}ak:Chips{Name='Hitboxes',Options={'Head','Torso',
-'Arms','Legs'},Default={'Head','Torso','Arms','Legs'},Multi=true,Tooltip=
-[[The bones it may shoot. Each is checked on its own, head first, then body, then limbs, and only one with nothing in the way is taken.]]
-,Flag='Combat/Rage/Bones'}ak:Slider{Name='Multipoint',Min=0,Max=100,Default=75,
-Suffix='%',Tooltip=
-[[How far out from the middle of the head and torso it looks for a way in. Higher finds more, lower hits more surely. 0 is the middle only.]]
-,Flag='Combat/Rage/Multipoint'}ak:Segmented{Name='Body First',Options={'Off',
-'When Hurt','Always'},Default='Off',Tooltip=
-[[Takes the torso before the head: always, or once you have them under half health.]]
-,Flag='Combat/Rage/BodyFirst'}ak:Toggle{Name='Force Body',Default=false,
-KeybindName='Force Body',Tooltip=
-[[Never goes for the head while on. Give it a key to use it for one fight.]],
-Flag='Combat/Rage/ForceBody'}ak:Dropdown{Name='Priority',Options={'Nearest',
-'Crosshair','Threat','Most Hurt','Retaliate'},Default='Nearest',Multi=false,
-Tooltip=
-[[Nearest to you or to where you look. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.]]
-,Flag='Combat/Rage/Priority'}ak:Toggle{Name='Reloading First',Default=false,
-Tooltip=
-[[Takes a player who is reloading before anyone else, whatever Priority says, if a bone of theirs is showing. Marked players still come first.]]
-,Needs='Upvalues',Flag='Combat/Rage/ReloadingFirst'}ak:Slider{Name=
-'Field Of View',Min=10,Max=360,Default=360,Suffix='\u{b0}',Tooltip=
-[[Only targets inside this angle of where you look. 360 is everyone around you.]]
-,Flag='Combat/Rage/FOV'}end local ak=function(ak)ak:Dropdown{Name='Hit Part',
+GetClosest(a1)end aM,aL={a2,a3},aR return a2,a3 end return(ak)end function a.aj(
+)local aa=game:GetService'Players'local ab=game:GetService'RunService'local ac=
+game:GetService'GuiService'local ad=a.load'aa'local ae=a.load'ac'local af=a.load
+'ad'local ag=a.load'ai'local ah=ad.Flags local ai=aa.LocalPlayer local aj={Head=
+{'Head'},Torso={'UpperTorso','LowerTorso'},Arms={'LeftUpperArm','RightUpperArm',
+'LeftLowerArm','RightLowerArm','LeftHand','RightHand'},Legs={'LeftUpperLeg',
+'RightUpperLeg','LeftLowerLeg','RightLowerLeg','LeftFoot','RightFoot'}}local ak=
+{'Head','UpperTorso','LowerTorso','LeftUpperArm','RightUpperArm','LeftUpperLeg',
+'RightUpperLeg','LeftLowerArm','RightLowerArm','LeftLowerLeg','RightLowerLeg',
+'LeftHand','RightHand','LeftFoot','RightFoot'}local al={Head=true,UpperTorso=
+true,LowerTorso=true}local am=76 local an=0.03 local aq=150 local ar=0.1 local
+as=0.5 local at=1.2 return function(au)local av=function()local av=ag.Classes.
+Players.get()return av and av.Character end local aw=function(aw)local ax=aw:
+FindFirstChildOfClass'Humanoid'return aw.Parent~=nil and(not ax or ax.Health>0)
+end local ax=0.6 local ay=15 local az=function()local az=ah['Combat/Rage/Bones']
+.Value local aA,aB={},false for aC,aD in aj do if type(az)=='table'and az[aC]
+then aB=true for aE,aF in aD do aA[aF]=true end end end local aC={}for aD,aE in
+ak do if not aB or aA[aE]then table.insert(aC,aE)end end if ah[
+'Combat/Rage/ForceBody'].Value and#aC>1 and aC[1]=='Head'then table.remove(aC,1)
+end return aC end local aA=function(aA,aB)local aC=ah['Combat/Rage/BodyFirst'].
+Value local aD=aC=='Always'or aC=='When Hurt'and aB~=nil and ag.EstimateHealth~=
+nil and ag.EstimateHealth(aB)<=as if not aD then return aA end local aE,aF={},{}
+for aG,aH in aA do table.insert(if aH=='UpperTorso'or aH=='LowerTorso'then aE
+else aF,aH)end return table.move(aF,1,#aF,#aE+1,aE)end local aB=function(aB,aC)
+local aD,aE=pcall(function()return ag.Spread(aB,aC)end)return if aD and type(aE)
+=='number'then aE else 0 end local aC=function(aC,aD,aE,aF,aG)if aF<=0 then
+return 1 end local aH=ag.HitboxRealSizes and ag.HitboxRealSizes[aD]or aD.Size
+local aI=math.min(aH.X,aH.Y)/2*aE local aJ=math.max((aD.Position-aC).Magnitude,
+0.1)local aK=math.min(math.atan(aI/aJ)/aF,1)return 1-(1-aK)^aG end local aD
+local aE=function(aE,aF,aG)if not aD then aD=RaycastParams.new()aD.FilterType=
+Enum.RaycastFilterType.Include end if not aE.Listed then aE.Listed=true aD.
+FilterDescendantsInstances={workspace:FindFirstChild'Characters',workspace:
+FindFirstChild'Zombies'}end local aH=aE.From local aI=(aF-aH).Unit for aJ=1,4 do
+local aK=workspace:Raycast(aH,aF-aH,aD)if not aK or aK.Instance:IsDescendantOf(
+aG)then return false end if not aK.Instance:IsDescendantOf(aE.Own)then return
+true end aH=aK.Position+aI*0.05 end return false end local aF=function(aF,aG,aH)
+local aI,aJ,aK local aL for aM,aN in aH do local aO=aG:FindFirstChild(aN)if not
+aO or not aO:IsA'BasePart'then continue end local aP local aQ=1 local aR=0 while
+aR<aQ do aR+=1 local aS=aO.Position if aR==1 then if al[aN]and aF.Multipoint>0
+then aQ=2 end else if not aP then aP=ag.Edges(aO,aF.From)aQ=#aP+1 if#aP==0 then
+break end end aS+=(aP[aR-1]-aO.Position)*(aF.Multipoint/am)end if aF.Traces>=aq
+then return aI,aJ,aK end aF.Traces+=1 if not ag.Arrives(aF.From,aS,nil,aF.Speed,
+0)or aE(aF,aS,aG)then continue end if not aF.Instant then aL=aL or ag.GetLead(aG
+,aF.Own)if not ag.Arrives(aF.From,aS,aL,aF.Speed,0)then continue end end local
+aT=if aR==1 then 1 else math.max(1-aF.Multipoint/100,0.05)local aV=aC(aF.From,aO
+,aT,aF.Cone,aF.Pellets)if aV>=aF.Need then return aO,aS-aO.Position,aV end if
+not aK or aV>aK then aI,aJ,aK=aO,aS-aO.Position,aV end break end end return aI,
+aJ,aK end local aG={At=-math.huge}local aH={}local aI=function()local aI=av()
+local aJ=aI and aI.Instance and aI.Instance:FindFirstChild'HumanoidRootPart'if
+not aJ then return nil end local aK=workspace.CurrentCamera local aL=ah[
+'Combat/Selection/Distance'].Value local aM=ah['Combat/Selection/Checks'].Value
+local aN=ah['Combat/Rage/Priority'].Value local aO=aN=='Crosshair'local aP=ag.
+PriorityScore(aN)local aQ=ah['Combat/Rage/ReloadingFirst'].Value local aR=aK.
+CFrame.LookVector local aS=math.rad(ah['Combat/Rage/FOV'].Value/2)local aT={af.
+Allowed}for aV,aW in ag.Checks do if aM[aV]and aV~='Visible Only'then table.
+insert(aT,aW)end end local aV=aI.Instance:FindFirstChild'Head'or aJ local aW=ag.
+ActiveGun(aI)local aX=aW and aW.FireConfig local aY={From=aV.Position,Own=aI.
+Instance,Speed=if aX then ag.MuzzleSpeed(aW)else 2000,Pellets=math.max(aX and aX
+.PelletCount or 1,1),Cone=if aX then aB(aI,aW)else 0,Need=ah[
+'Combat/Rage/HitChance'].Value/100,Multipoint=ah['Combat/Rage/Multipoint'].Value
+,Instant=ag.InstantHitActive~=nil and ag.InstantHitActive()==true,Traces=0}local
+aZ=az()local a_={}local a0,a1=aJ.Position,aK.CFrame.Position local a2=aO or aS+
+1e-3<math.pi local a3=function(a3,a4)if not a4 or a4==aI.Instance then return
+end local a5=a4:FindFirstChild'HumanoidRootPart'if not a5 then return end local
+a6=a5.Position local a7=(a6-a0).Magnitude if a7>aL or not aw(a4)then return end
+local a8=a2 and math.acos(math.clamp(aR:Dot((a6-a1).Unit),-1,1))if a2 and a8>aS+
+1e-3 then return end local b=if aO then a8 elseif aP then aP(a3,a4,0,a7)else a7
+if not aO and not aP and a4==aG.Target then b*=ax end table.insert(a_,{Player=a3
+,Model=a4,Score=b,Marked=af.IsPreferred(a3,a4),Reloading=aQ and a3~=nil and ag.
+IsReloading~=nil and ag.IsReloading(a4),Later=a3==nil and a7>ay})end for a4,a5
+in aa:GetPlayers()do if a5~=ai then a3(a5,a5.Character)end end if aM[
+'Include Zombies']then local a4=workspace:FindFirstChild'Zombies'if a4 then for
+a5,a6 in a4:GetChildren()do a3(nil,a6)end end end table.sort(a_,function(a4,a5)
+if a4.Marked~=a5.Marked then return a4.Marked end if a4.Reloading~=a5.Reloading
+then return a4.Reloading end if a4.Later~=a5.Later then return a5.Later end
+return a4.Score<a5.Score end)local a4=os.clock()local a5=0 local a6 for a7,a8 in
+a_ do local b=a8.Model if aY.Traces>=aq then break end if b~=aG.Target and a4-(
+aH[b]or-math.huge)<ar then continue end local c=true for d,e in aT do if not e(
+a8.Player,b,b:FindFirstChild'HumanoidRootPart')then c=false break end end if not
+c then continue end a5+=1 local d=aA(aZ,a8.Player)local e,f,g=aF(aY,b,d)if not e
+and a5<=4 then local h for i,j in d do h=b:FindFirstChild(j)if h then break end
+end e=h and ag.Reachable(ag.PartsOf(b,h,d),0)if e then f=Vector3.zero g=aC(aY.
+From,e,1,aY.Cone,aY.Pellets)end end if e then aH[b]=nil if g>=aY.Need then
+return a8.Player,b,e,f,g end a6=a6 or{a8.Player,b,e,f,g}elseif aY.Traces<aq then
+aH[b]=a4 end end if a6 then return table.unpack(a6,1,5)end return nil end local
+aJ=function()aG.Player,aG.Target,aG.Part,aG.Offset,aG.Chance=aI()aG.At=os.clock(
+)for aJ,aK in aH do if aG.At-aK>1 then aH[aJ]=nil end end end ag.Rage={Names=az,
+Select=function(aK)if aK or os.clock()-aG.At>an then aJ()end if aG.Target and(
+not aG.Part or aG.Part.Parent~=aG.Target or not aw(aG.Target))then aJ()end if
+not aG.Target then return nil end return aG.Target,aG.Part,aG.Part.Position+aG.
+Offset,aG.Chance end}ad.OnCleanup(function()ag.Rage=nil table.clear(aH)end)local
+aK=0 local aL=function(aL,aM,aN)local aO=ad.RageCard if not aO or not ah[
+'Combat/Rage/Panel'].Value or os.clock()-aK<0.1 then return end aK=os.clock()
+local aP={Rows={{'State',aL}}}if aM and aG.Target then local aQ=aG.Player aP.
+Name=if aQ then ag.ShownName(aQ,true)else'Zombie'aP.Sub=if aQ then'@'..ag.
+ShownName(aQ)else''if aQ and ag.ShownName(aQ)==aQ.Name then aP.UserId=aQ.UserId
+end local aR=aM.Instance:FindFirstChild'Head'table.insert(aP.Rows,{'Bone',aG.
+Part.Name})table.insert(aP.Rows,{'Chance',`{math.floor(aG.Chance*100)}% of {ah[
+'Combat/Rage/HitChance'].Value}%`})if aR then table.insert(aP.Rows,{'Distance',`{
+math.round((aG.Part.Position-aR.Position).Magnitude)} st`})end end if aN then
+table.insert(aP.Rows,{'Gun',tostring(aN.DisplayName or aN.Name)})end aO:Set(aP)
+end local aM=function(aM,aN,aO,aP)local aQ=aN.FireConfig local aR=math.max(aQ.
+PelletCount or 1,1)local aS=aQ.AutoFireRate or aQ.SemiFireRate or aQ.
+BurstFireRate or aQ.FireRate or 100 local aT=aC(aO,aP,1,aB(aM,aN),aR)return aT*(
+aQ.Damage or 1)*aR*aS/60 end local aN=function(aN,aO,aP)if not ah[
+'Combat/Rage/BestGun'].Value then ag.Holster.Prefer(nil)return end local aQ=aN.
+Instance:FindFirstChild'Head'if not aQ then return end local aR,aS=aP,aP and aM(
+aN,aP,aQ.Position,aO)*at or 0 for aT,aV in ag.Holster.Guns(aN)do local aW=aM(aN,
+aV,aQ.Position,aO)if aW>aS then aR,aS=aV,aW end end if aR then ag.Holster.
+Prefer(aR.Id)end end local aO,aP=false local aQ=0 local aR=0.8 local aS=function
+(aS)if aO then aO=false if aS and aS.Actions then task.spawn(pcall,aS.Actions.
+UseItem,aS,'End')end end end local aT=function(aT)local aV=aT.Attachments and aT
+.Attachments.Ammo if aV then return(aV.WorkingAmount or 0)<=0 end if aT.
+FireConfig and aT.FireConfig.InternalMag then return(aT.WorkingAmount or 0)<=0
+end return false end ae.Connection(ab.Heartbeat:Connect(function()local aV=av()
+if not ah['Combat/Rage/Enabled'].Value then aS(aV)if ag.Holster then ag.Holster.
+Prefer(nil)end aL('Ragebot off',nil,nil)return end local aW=aV and aV.
+EquippedItem local aX=aV~=nil and ag.Holster~=nil and ah[
+'Combat/Guns/FromInventory'].Value and(not aW or aW.Type=='Melee')local aY=aW~=
+nil and aW.Type=='Firearm'if not aV or not aV.Actions or not(aX or aY)or ag.
+SpectateTarget or ac.MenuIsOpen then aS(aV)aL('No gun to shoot',nil,nil)return
+end if not ah['Combat/Rage/Fire'].Value then aS(aV)aL('Auto Fire is off',aV,aY
+and aW or nil)return end local aZ=ah['Combat/Rage/HitChance'].Value/100 local a_
+,a0=ag.Rage.Select()if aX then aS(aV)local a1=ag.Holster.Gun(aV)if a_ and a1
+then aN(aV,a0,a1)a1=ag.Holster.Gun(aV)end if not a_ then aL('No target',aV,a1)
+return end if not a1 then ag.Holster.Reload(aV)aL('Reloading',aV,nil)return end
+if aG.Chance<aZ then aL('Hit chance too low',aV,a1)else ag.Holster.Fire(aV,a1)
+aL('Firing from inventory',aV,a1)end return end if aP~=aW then aS(aV)aP=aW end
+if aW.Reloading then aS(aV)aL('Reloading',aV,aW)return end if not a_ then aS(aV)
+aL('No target',aV,aW)return end local a1=if aT(aW)then'Empty'elseif aG.Chance<aZ
+*(if aO then aR else 1)then'Hit chance too low'else nil if a1 then aS(aV)aL(a1,
+aV,aW)return end aL('Firing',aV,aW)if aO then if aW.FireMode~='Automatic'then
+aS(aV)elseif not aV.UsingItem or not aV.UseItemInput then aS(aV)aQ=os.clock()+
+0.15 end return end if aV.UseItemInput or os.clock()<aQ or workspace:
+GetServerTimeNow()<(aW.NextShotValid or 0)then return end aO=true task.spawn(
+pcall,aV.Actions.UseItem,aV,'Begin')end))ad.OnCleanup(function()aS(av())end)end
+end function a.ak()local aa=a.load'aa'local ab=a.load'b'local ac=a.load'ai'
+return function()local ad=aa.Window:Tab{Name='Legitbot',Icon='target'}local ae=
+ab.Hooks and not ac.Missing local af=function(af)af:Dropdown{Name='Hit Part',
 Options={'Head','Torso','Legs','Closest','Mixed'},Default='Head',Multi=false,
 Tooltip=
 [[Closest takes the part nearest your mouse. Mixed rolls head or torso for each shot.]]
-,Flag='Combat/Silent/Part'}ak:Slider{Name='Head Chance',Min=0,Max=100,Default=40
+,Flag='Combat/Silent/Part'}af:Slider{Name='Head Chance',Min=0,Max=100,Default=40
 ,Suffix='%',Tooltip='How often a shot goes to the head.',Flag=
 'Combat/Silent/HeadChance',DependsOn='Combat/Silent/Part',DependsValue='Mixed'}
-end local al=function(al)al:Toggle{Name='Predict Movement',Default=true,Tooltip=
-'Leads moving targets.',Flag='Combat/Silent/Prediction'}al:Toggle{Name=
+end local ag=function(ag)ag:Toggle{Name='Predict Movement',Default=true,Tooltip=
+'Leads moving targets.',Flag='Combat/Silent/Prediction'}ag:Toggle{Name=
 'Bullet Drop',Default=true,Tooltip='Aims above for gravity.',Flag=
-'Combat/Silent/Drop'}end do local am=ah:Section{Name='Silent Aim',Icon='target',
-Side=1,Needs='Hooks'}local an=am:Toggle{Name='Enabled',Default=false,Keybind=
+'Combat/Silent/Drop'}end do local ah=ad:Section{Name='Silent Aim',Icon='target',
+Side=1,Needs='Hooks'}local ai=ah:Toggle{Name='Enabled',Default=false,Keybind=
 Enum.UserInputType.MouseButton2,KeybindMode='Hold',KeybindName='Silent Aim',
 Tooltip='Redirects your shots to the selected target while held.',Flag=
-'Combat/Silent/Enabled'}local aq=an:Settings()if ad.Hooks then ak(aq)end aq:
-Toggle{Name='Stick To Target',Default=false,Tooltip=
+'Combat/Silent/Enabled'}local aj=ai:Settings()if ae then af(aj)end aj:Toggle{
+Name='Stick To Target',Default=false,Tooltip=
 [[Keeps the same target for as long as it passes the checks and stays in the circle.]]
-,Flag='Combat/Silent/Sticky'}if ad.Hooks then al(aq)end aq:Toggle{Name=
+,Flag='Combat/Silent/Sticky'}if ae then ag(aj)end aj:Toggle{Name=
 'Only While Aiming',Default=false,Tooltip='Only while you aim or are scoped in.'
-,Flag='Combat/Shots/AimOnly'}aq:Slider{Name='Minimum Range',Min=0,Max=100,
+,Flag='Combat/Shots/AimOnly'}aj:Slider{Name='Minimum Range',Min=0,Max=100,
 Default=0,Suffix='st',Tooltip='Closer targets are shot where you aim.',Flag=
-'Combat/Shots/MinRange'}local ar=am:Toggle{Name='Use FOV',Default=true,Tooltip=
+'Combat/Shots/MinRange'}local ak=ah:Toggle{Name='Use FOV',Default=true,Tooltip=
 'Only targets inside a circle around your mouse.',Flag=
-'Combat/Silent/FOV/Enabled'}ar:Settings():Toggle{Name='Show Circle',Default=true
+'Combat/Silent/FOV/Enabled'}ak:Settings():Toggle{Name='Show Circle',Default=true
 ,Color=Color3.fromRGB(255,255,255),ColorAlpha=0,Tooltip='Draws the FOV circle.',
-Flag='Combat/Silent/FOV/Visible'}am:Slider{Name='FOV Radius',Min=10,Max=800,
+Flag='Combat/Silent/FOV/Visible'}ah:Slider{Name='FOV Radius',Min=10,Max=800,
 Default=150,Suffix='px',Tooltip='Size of the circle on screen.',Flag=
-'Combat/Silent/FOV/Radius'}am:Toggle{Name='Target Line',Default=false,Color=
+'Combat/Silent/FOV/Radius'}ah:Toggle{Name='Target Line',Default=false,Color=
 Color3.fromRGB(255,255,255),ColorAlpha=0,Tooltip=
 'Draws a line to the target while silent aim is held.',Flag=
-'Combat/Silent/Line/Visible'}am:Segmented{Name='Line From',Options={'Bottom',
+'Combat/Silent/Line/Visible'}ah:Segmented{Name='Line From',Options={'Bottom',
 'Center','Mouse'},Default='Bottom',Tooltip='Where on screen the line starts.',
-Flag='Combat/Silent/Line/Origin'}end do local am=ah:Section{Name='Camera Aim',
-Icon='robot',Side=1,Needs='Upvalues'}local an=am:Toggle{Name='Enabled',Default=
+Flag='Combat/Silent/Line/Origin'}end do local ah=ad:Section{Name='Camera Aim',
+Icon='robot',Side=1,Needs='Upvalues'}local ai=ah:Toggle{Name='Enabled',Default=
 false,Keybind=Enum.UserInputType.MouseButton2,KeybindMode='Hold',KeybindName=
 'Camera Aim',Tooltip='Turns your camera toward the selected target while held.',
-Flag='Combat/Aim/Enabled'}if not ad.Hooks then local aq=an:Settings()ak(aq)al(aq
-)end am:Slider{Name='Smoothness',Min=1,Max=100,Default=20,Suffix='%',Tooltip=
+Flag='Combat/Aim/Enabled'}if not ae then local aj=ai:Settings()af(aj)ag(aj)end
+ah:Slider{Name='Smoothness',Min=1,Max=100,Default=20,Suffix='%',Tooltip=
 'Higher turns slower and looks more natural, 1% snaps.',Flag=
-'Combat/Aim/Smoothness'}am:Slider{Name='FOV',Min=10,Max=800,Default=120,Suffix=
+'Combat/Aim/Smoothness'}ah:Slider{Name='FOV',Min=10,Max=800,Default=120,Suffix=
 'px',Tooltip='Only targets this close to your mouse are picked.',Flag=
-'Combat/Aim/FOV'}am:Toggle{Name='Sticky Target',Default=false,Tooltip=
+'Combat/Aim/FOV'}ah:Toggle{Name='Sticky Target',Default=false,Tooltip=
 'Keeps one target until you let go or it is no longer valid.',Flag=
-'Combat/Aim/Sticky'}end do local am=ah:Section{Name='Trigger Bot',Icon='bullet',
-Side=2}am:Toggle{Name='Enabled',Default=false,KeybindName='Trigger Bot',Tooltip=
-'Fires when a target is under your crosshair.',Flag='Combat/Trigger/Enabled'}am:
+'Combat/Aim/Sticky'}end do local ah=ad:Section{Name='Trigger Bot',Icon='bullet',
+Side=2}ah:Toggle{Name='Enabled',Default=false,KeybindName='Trigger Bot',Tooltip=
+'Fires when a target is under your crosshair.',Flag='Combat/Trigger/Enabled'}ah:
 Slider{Name='Delay',Min=0,Max=500,Default=60,Suffix='ms',Tooltip=
 'How long the target must stay under the crosshair first.',Flag=
-'Combat/Trigger/Delay'}am:Toggle{Name='Visible Only',Default=true,Tooltip=
+'Combat/Trigger/Delay'}ah:Toggle{Name='Visible Only',Default=true,Tooltip=
 'Off: also fires when the target is behind a wall.',Flag=
-'Combat/Trigger/Visible'}end do local am=ah:Section{Name='Auto Shoot',Icon=
-'bullet',Side=2}am:Toggle{Name='Enabled',Default=false,KeybindName='Autoshoot',
+'Combat/Trigger/Visible'}end do local ah=ad:Section{Name='Auto Shoot',Icon=
+'bullet',Side=2}ah:Toggle{Name='Enabled',Default=false,KeybindName='Autoshoot',
 Tooltip=
 [[Fires by itself whenever a target is inside the circle, even if your crosshair is off it.]]
-,Flag='Combat/Auto/Enabled'}am:Slider{Name='Delay',Min=0,Max=500,Default=40,
+,Flag='Combat/Auto/Enabled'}ah:Slider{Name='Delay',Min=0,Max=500,Default=40,
 Suffix='ms',Tooltip='How long a target must stay in the circle before it fires.'
-,Flag='Combat/Auto/Delay'}am:Slider{Name='Circle Size',Min=10,Max=600,Default=
+,Flag='Combat/Auto/Delay'}ah:Slider{Name='Circle Size',Min=10,Max=600,Default=
 150,Suffix='px',Tooltip=
 [[Only targets this close to your mouse count. Range, checks and priority come from the Targets tab.]]
-,Flag='Combat/Auto/FOV'}am:Toggle{Name='Needs Aim',Default=true,Tooltip=
+,Flag='Combat/Auto/FOV'}ah:Toggle{Name='Needs Aim',Default=true,Tooltip=
 [[Only fires while silent aim or camera aim is active (their keys held). Off: fires wherever you are looking.]]
-,Flag='Combat/Auto/NeedsAim'}end do local am=aj:Section{Name='Selection',Icon=
-'search',Side=1}am:Chips{Name='Checks',Options={'Visible Only','Team Check',
-'Include Zombies','Armed Only','Aiming At Me'},Default={'Visible Only',
-'Team Check'},Multi=true,Flag='Combat/Selection/Checks',Tooltip=
+,Flag='Combat/Auto/NeedsAim'}end end end function a.al()local aa=a.load'b'if aa.
+Immediate then return DrawingImmediate end if not aa.Drawing then return nil end
+local ab=game:GetService'RunService'local ac=a.load'aa'local ad={Fonts=Drawing.
+Fonts}local ae={}local af={}local ag,ah=0 local ai=function(ai)local aj=ae[ai]if
+not aj then aj={Number=ai,Work={},Pools={},Used={}}ae[ai]=aj table.insert(af,aj)
+table.sort(af,function(ak,al)return ak.Number<al.Number end)end return aj end
+local aj=function(aj,ak,al)if aj.Last[ak]~=al then aj.Last[ak]=al aj.Object[ak]=
+al end end local ak=function(ak)local al=ah.Pools[ak]if not al then al={}ah.
+Pools[ak]=al end local am=(ah.Used[ak]or 0)+1 ah.Used[ak]=am local an=al[am]if
+not an then an={Object=Drawing.new(ak),Last={}}al[am]=an end ag+=1 aj(an,
+'ZIndex',ah.Number*100000+ag)return an end local al=function(al,am,an)aj(al,
+'Color',am)aj(al,'Transparency',an)aj(al,'Visible',true)end function ad.Line(am,
+an,aq,ar,as)local at=ak'Line'aj(at,'From',am)aj(at,'To',an)aj(at,'Thickness',as)
+al(at,aq,ar)end local am=function(am,an,aq,ar,as,at,au)local av=ak'Circle'aj(av,
+'Position',am)aj(av,'Radius',an)aj(av,'NumSides',as)aj(av,'Filled',au)aj(av,
+'Thickness',at)al(av,aq,ar)end function ad.Circle(an,aq,ar,as,at,au)am(an,aq,ar,
+as,at,au,false)end function ad.FilledCircle(an,aq,ar,as,at)am(an,aq,ar,as,at,1,
+true)end local an=function(an,aq,ar,as,at,au,av)local aw=ak'Triangle'aj(aw,
+'PointA',an)aj(aw,'PointB',aq)aj(aw,'PointC',ar)aj(aw,'Filled',av)aj(aw,
+'Thickness',au)al(aw,as,at)end function ad.Triangle(aq,ar,as,at,au,av)an(aq,ar,
+as,at,au,av,false)end function ad.FilledTriangle(aq,ar,as,at,au)an(aq,ar,as,at,
+au,1,true)end local aq=function(aq,ar,as,at,au,av)local aw=ak'Square'aj(aw,
+'Position',aq)aj(aw,'Size',ar)aj(aw,'Filled',av)aj(aw,'Thickness',au)al(aw,as,at
+)end function ad.Rectangle(ar,as,at,au,av,aw)aq(ar,as,at,au,aw,false)end
+function ad.FilledRectangle(ar,as,at,au)aq(ar,as,at,au,1,true)end local ar=
+function(ar,as,at,au,av,aw,ax,ay,az)local aA=ak'Text'aj(aA,'Position',ar)aj(aA,
+'Font',as)aj(aA,'Size',at)aj(aA,'Text',aw)aj(aA,'Center',ax==true)aj(aA,
+'Outline',ay)if ay then aj(aA,'OutlineColor',az)end al(aA,au,av)end function ad.
+Text(as,at,au,av,aw,ax,ay)ar(as,at,au,av,aw,ax,ay,false)end function ad.
+OutlinedText(as,at,au,av,aw,ax,ay,az,aA)ar(as,at,au,av,aw,az,aA,true,ax)end
+function ad.GetPaint(as)local at=ai(as)return{Connect=function(au,av)table.
+insert(at.Work,av)return{Disconnect=function()local aw=table.find(at.Work,av)if
+aw then table.remove(at.Work,aw)end end}end}end local as=function()for as,at in
+af do ah,ag=at,0 table.clear(at.Used)for au,av in at.Work do local aw,ax=pcall(
+av)if not aw then warn('[Onyx] drawing:',ax)end end for au,av in at.Pools do for
+aw=(at.Used[au]or 0)+1,#av do aj(av[aw],'Visible',false)end end end ah=nil end
+local at=false local au=ab.RenderStepped:Connect(function()task.defer(function()
+if not at then as()end end)end)ac.OnCleanup(function()at=true au:Disconnect()for
+av,aw in af do for ax,ay in aw.Pools do for az,aA in ay do pcall(function()aA.
+Object:Remove()end)end table.clear(ay)end end end)return ad end function a.am()
+local aa=game:GetService'Players'local ab=game:GetService'RunService'local ac=
+game:GetService'GuiService'local ad=a.load'aa'local ae=a.load'b'local af=a.load
+'ac'local ag=a.load'ad'local ah=a.load'af'local ai=a.load'ai'local aj=ad.Flags
+local ak=aa.LocalPlayer local al=Color3.new(0,0,0)local am=math.rad(80)local an=
+9 local aq=a.load'al'local ar=3 return function(as)local at=ai.Libraries.Cameras
+local au,av local aw=function()local aw=at:GetCamera'Character'if not aw or at:
+GetCurrent()~=aw then return nil,nil end if ai.Missing then return aw,aw.Angles
+end local ax=aw.Step if ax~=av then av,au=ax,nil for ay,az in ae.GetUpvalues(ax)
+do if type(az)=='table'and type(rawget(az,'Pitch'))=='number'and type(rawget(az,
+'Yaw'))=='number'then au=az break end end if not au then warn
+'[Onyx] camera aim: could not find the camera angles'end end return aw,au end
+local ax=function()local ax=ai.Classes.Players.get()return ax and ax.Character
+end local ay=function(ay)local az=ay:FindFirstChildOfClass'Humanoid'return ay.
+Parent~=nil and(not az or az.Health>0)end local az={}local aA=0.04 local aB
+local aC=function(aC)local aD=aC or false local aE=az[aD]local aF=os.clock()if
+aE and aF-aE.At<aA then return aE.Target,aE.Part end local aG,aH=aB(aC)if not aE
+then aE={}az[aD]=aE end aE.At,aE.Target,aE.Part=aF,aG,aH return aG,aH end
+function aB(aD)local aE=aj['Combat/Selection/Checks'].Value local aF=aj[
+'Combat/Selection/Target'].Value local aG=ai.HitParts[aj['Combat/Silent/Part'].
+Value]or ai.HitParts.Head local aH=ai.Folder'Zombies'return ag.GetClosest{Radius
+=aj['Combat/Selection/Distance'].Value,Filters=ag.BuildFilters(ai.Checks,aE),FOV
+=aD or aj['Combat/Aim/FOV'].Value,Extra=if aE['Include Zombies']and aH then aH:
+GetChildren()else nil,Mode=if aF=='Near Crosshair'then'Mouse'elseif aF==
+'Nearest'then'Player'else'Both',Score=ai.PriorityScore(aF),Parts=aG.Parts,
+ClosestPart=aG.ClosestPart}end local aD=function(aD,aE)if not aD or not aE or aE
+.Parent~=aD or not ay(aD)then return false end local aF=aa:
+GetPlayerFromCharacter(aD)if aF and aF.Character~=aD then return false end local
+aG=ak.Character and ak.Character:FindFirstChild'HumanoidRootPart'if not aG or(aE
+.Position-aG.Position).Magnitude>aj['Combat/Selection/Distance'].Value then
+return false end local aH,aI=workspace.CurrentCamera:WorldToViewportPoint(aE.
+Position)if not aI then return false end for aJ,aK in ag.BuildFilters(ai.Checks,
+aj['Combat/Selection/Checks'].Value)do if not aK(aF,aD,aE)then return false end
+end return true end local aE=function(aE,aF,aG,aH)local aI=aH.Position local aJ=
+aE and aE.EquippedItem if not aJ or aJ.Type~='Firearm'or not aJ.FireConfig then
+return aI end local aK=aj['Combat/Silent/Prediction'].Value local aL=aj[
+'Combat/Silent/Drop'].Value if not aK and not aL then return aI end local aM if
+aF and aF.FirstPerson then aM=aF.Instance.CFrame.Position else local aN=aE.
+Animator and aE.Animator.BodyParts and aE.Animator.BodyParts.Head if not aN then
+return aI end aM=aN.CFrame*Vector3.new(0,0,0.45)end local aN=ai.Configs.Globals
+local aO=ai.MuzzleSpeed(aJ)local aP=ai.InstantHitActive and ai.InstantHitActive(
+)local aQ=if aK and not aP then ai.GetLead(aG,aE.Instance)else nil local aR=if
+aL then Vector3.new(0,aN.ProjectileGravity,0)else Vector3.zero local aS,aT,aV=ah
+.Solve(aM,aI,aQ,aO,aR)return aV or aI end local aF,aG ab:BindToRenderStep(
+'Onyx Aim',an,function(aH)if not aj['Combat/Aim/Enabled'].Value then aF,aG=nil,
+nil return end local aI=ax()local aJ,aK=aw()if not aI or not aJ or not aK or not
+aJ.Enabled or ai.SpectateTarget or ac.MenuIsOpen then aF,aG=nil,nil return end
+if not(aj['Combat/Aim/Sticky'].Value and aD(aF,aG))then aF,aG=aC()end if not aF
+then return end local aL=aJ.Instance.CFrame local aM=aE(aI,aJ,aF,aG)-aL.Position
+if aM.Magnitude<0.5 then return end aM=aM.Unit local aN=aL.LookVector local aO=(
+math.atan2(-aM.X,-aM.Z)-math.atan2(-aN.X,-aN.Z)+math.pi)%(math.pi*2)-math.pi
+local aP=math.asin(math.clamp(aM.Y,-1,1))-math.asin(math.clamp(aN.Y,-1,1))local
+aQ=math.clamp((1-aj['Combat/Aim/Smoothness'].Value/100)^2,0.005,1)local aR=1-(1-
+aQ)^(math.max(aH,0)*60)aK.Yaw+=aO*aR aK.Pitch=math.clamp(aK.Pitch+aP*aR,-am,am)
+end)ad.OnCleanup(function()pcall(ab.UnbindFromRenderStep,ab,'Onyx Aim')end)local
+aH,aI local aJ,aK=false local aL=0 local aM=function(aM)if aJ then aJ=false if
+aM and aM.Actions then task.spawn(pcall,aM.Actions.UseItem,aM,'End')end end end
+local aN=function(aN)local aO=workspace.CurrentCamera.CFrame local aP=aj[
+'Combat/Selection/Distance'].Value local aQ=aj['Combat/Selection/Checks'].Value
+local aR=ai.Folder'Characters'local aT=aQ['Include Zombies']and ai.Folder
+'Zombies'or nil local aV=RaycastParams.new()local aW={}if aj[
+'Combat/Trigger/Visible'].Value then aV.FilterType=Enum.RaycastFilterType.
+Exclude table.insert(aW,aN.Instance)table.insert(aW,workspace:FindFirstChild
+'Effects')table.insert(aW,ag.Vehicle)else aV.FilterType=Enum.RaycastFilterType.
+Include for aX,aY in{aR,aT}do if ai.Missing then table.move(aY:GetChildren(),1,#
+aY:GetChildren(),#aW+1,aW)else table.insert(aW,aY)end end end aV.
+FilterDescendantsInstances=aW local aX=workspace:Raycast(aO.Position,aO.
+LookVector*aP,aV)if not aX then return nil end local aY=aX.Instance while aY and
+not ai.InFolder(aR,aY)and not ai.InFolder(aT,aY)do aY=aY.Parent end if not aY or
+aY==aN.Instance or not aY:IsA'Model'or not ay(aY)then return nil end local aZ=aa
+:GetPlayerFromCharacter(aY)if ai.InFolder(aR,aY)and(not aZ or aZ==ak)then return
+nil end if ag.IsSpared(aZ,aY)then return nil end local a_=aX.Instance for a0,a1
+in ai.Checks do if aQ[a0]and a0~='Visible Only'and not a1(aZ,aY,a_)then return
+nil end end return aY end local aO=function()local aO=ax()local aP=aO and aO.
+EquippedItem local aQ,aR=aj['Combat/Trigger/Enabled'].Value,aj[
+'Combat/Auto/Enabled'].Value if not(aQ or aR)or not aO or not aO.Actions or not
+aP or aP.Type~='Firearm'or aP.Reloading or ai.SpectateTarget or ac.MenuIsOpen
+then aH,aI=nil,nil aM(aO)return end if aK~=aP then aM(aO)aK=aP end local aT=os.
+clock()local aV=false if aQ and aN(aO)then aH=aH or aT aV=aT-aH>=aj[
+'Combat/Trigger/Delay'].Value/1000 else aH=nil end if aR and(not aj[
+'Combat/Auto/NeedsAim'].Value or aj['Combat/Silent/Enabled'].Value or aj[
+'Combat/Aim/Enabled'].Value)and aC(aj['Combat/Auto/FOV'].Value)then aI=aI or aT
+aV=aV or aT-aI>=aj['Combat/Auto/Delay'].Value/1000 else aI=nil end if not aV
+then if not aH and not aI then aM(aO)end return end if aJ then if aP.FireMode~=
+'Automatic'then aM(aO)elseif not aO.UsingItem or not aO.UseItemInput then aM(aO)
+aL=os.clock()+0.15 end return end if aO.UseItemInput or os.clock()<aL or
+workspace:GetServerTimeNow()<(aP.NextShotValid or 0)then return end aJ=true task
+.spawn(pcall,aO.Actions.UseItem,aO,'Begin')end ad.OnCleanup(function()aM(ax())
+end)local aP,aQ={},0 local aR=function(aR,aT,aV,aW,aX,aY,aZ,a_,a0,a1)aQ+=1 local
+a2=aP[aQ]if not a2 then a2={}aP[aQ]=a2 end a2[1],a2[2],a2[3],a2[4],a2[5]=aR,aT,
+aV,aW,aX a2[6],a2[7],a2[8],a2[9],a2[10]=aY,aZ,a_,a0,a1 end local aT={Line=5,
+Circle=6,FilledCircle=5,OutlinedText=9}if aq then local aV=aq.GetPaint(ar):
+Connect(function()for aV=1,aQ do local aW=aP[aV]local aX=aW[1]aq[aX](table.
+unpack(aW,2,aT[aX]+1))end end)ad.OnCleanup(function()aQ=0 pcall(function()aV:
+Disconnect()end)end)else warn
+[[[Onyx] aim: this executor cannot draw, the target indicators will not show]]
+end local aV=function(aV,aW,aX,aY)local aZ={}local a_=ai.HitboxRealSizes if a_
+and next(a_)then for a0,a1 in ai.HitParts.Closest.Parts do local a2=aW:
+FindFirstChild(a1)if a2 then table.insert(aZ,{a2.CFrame,(a_[a2]or a2.Size)/2})
+end end else local a0,a1=aW:GetBoundingBox()table.insert(aZ,{a0,a1/2})end local
+a0,a1,a2,a3=math.huge,math.huge,-math.huge,-math.huge for a4,a5 in aZ do for a6=
+-1,1,2 do for a7=-1,1,2 do for a8=-1,1,2 do local b=aV:WorldToViewportPoint(a5[1
+]*(a5[2]*Vector3.new(a6,a7,a8)))if b.Z<=0 then return end a0,a1=math.min(a0,b.X)
+,math.min(a1,b.Y)a2,a3=math.max(a2,b.X),math.max(a3,b.Y)end end end end local a4
+=1.5+math.sin(os.clock()*5)local a5,a6=a0-a4,a1-a4 local a7,a8=a2+a4,a3+a4 local
+b=math.clamp(math.min(a7-a5,a8-a6)*0.28,4,40)for c=1,3 do local d,e,f=aX,0.3,5
+if c==2 then d,e,f=al,0.8,4 elseif c==3 then d,e,f=aX,1,2 end for g=1,4 do local
+h,i=a5,b local j,k=a6,b if g%2==0 then h,i=a7,-b end if g>2 then j,k=a8,-b end
+local l=Vector2.new(h,j)aR('Line',l,Vector2.new(h+i,j),d,aY*e,f)aR('Line',l,
+Vector2.new(h,j+k),d,aY*e,f)end end end af.Connection(ab.RenderStepped:Connect(
+function()aO()end))ab:BindToRenderStep('Onyx Aim Draw',Enum.RenderPriority.Last.
+Value,function()aQ=0 local aW=aj['Combat/Aim/Highlight']local aX=aj[
+'Combat/Aim/PredictionPoint']if not aW.Value and not aX.Value then return end
+local aY=ax()local aZ=aw()local a_=workspace.CurrentCamera if not aY or not a_
+or ai.SpectateTarget then return end local a0,a1=aF,aG if not a0 or not a1 or a1
+.Parent~=a0 then a0,a1=aC()end if not a0 or not a1 then return end if aW.Value
+then aV(a_,a0,aW.Color.Value,1-aW.Color.Alpha)end if aX.Value then local a2=a_:
+WorldToViewportPoint(aE(aY,aZ,a0,a1))if a2.Z>0 then local a3=Vector2.new(a2.X,a2
+.Y)local a4=1-aX.Color.Alpha aR('FilledCircle',a3,9+math.sin(os.clock()*5)*2,aX.
+Color.Value,a4*0.2,4)aR('FilledCircle',a3,6,al,a4*0.8,4)aR('FilledCircle',a3,4,
+aX.Color.Value,a4,4)end end end)ad.OnCleanup(function()pcall(ab.
+UnbindFromRenderStep,ab,'Onyx Aim Draw')end)do local aW,aX pcall(function()aW,aX
+=ai.Classes.Animators,ai.Configs.ItemData end)local aY={'Sight','Barrel',
+'Underbarrel'}local aZ={'Hat','Accessory','Vest','Backpack','Belt','Top',
+'Bottom'}local a_=1.5 local a0,a1=0 local a2=function(a2)local a3=aX and aX[a2]
+return if type(a3)=='table'and a3.DisplayName then a3.DisplayName else a2 end
+local a3=function()if aj['Combat/Rage/Enabled'].Value and ai.Rage then return(ai
+.Rage.Select())end if aF and aF.Parent then return aF end return(ai.GetTarget())
+end local a4=function(a4,a5)local a6,a7=pcall(function()return aW.find(a4)end)
+local a8=a6 and a7 and a7.States and a7.States.EquippedItem local b=type(a8)==
+'table'and a8.ItemName or nil if not b or b==''then local c=a4:FindFirstChild
+'Equipped'local d=c and c:FindFirstChildWhichIsA'Model'b=d and d.Name end table.
+insert(a5,{'Holding',if b then a2(b)else'Nothing'})local c=b and type(a8)==
+'table'and a8.Attachments if type(c)=='table'then for d,e in aY do local f=c[e]
+if type(f)=='string'and f~=''then table.insert(a5,{e,a2(f)})end end end end
+local a5=function(a5,a6)local a7=a5:FindFirstChild'Equipment'if not a7 then
+return end local a8={}for b,c in a7:GetChildren()do local d=c:GetAttribute
+'EquipSlot'if type(d)=='string'then table.insert(a8,{d,a2(c:GetAttribute
+'ItemName'or c.Name),table.find(aZ,d)or#aZ+1})end end table.sort(a8,function(b,c
+)if b[3]~=c[3]then return b[3]<c[3]end return b[1]<c[1]end)for b,c in a8 do
+table.insert(a6,{c[1],c[2]})end end local a6=function(a6)local a7=a6:
+FindFirstChild'HumanoidRootPart'local a8=ak.Character and ak.Character:
+FindFirstChild'HumanoidRootPart'local b=if a7 and a8 then`{math.round((a7.
+Position-a8.Position).Magnitude)} st`else'?'local c=aa:GetPlayerFromCharacter(a6
+)if not c then return{Name=a6.Name,Sub='Zombie',Rows={{'Distance',b}}}end local
+d={{'Distance',b}}local e=ai.EstimateHealth and ai.EstimateHealth(c)if e and e<1
+then table.insert(d,{'Health',`about {math.round(e*100)}%`})end a4(a6,d)a5(a6,d)
+local f=ag.IsPreferred(c)return{UserId=c.UserId,Name=c.DisplayName,Sub='@'..c.
+Name,Tag=if f then'Target'else nil,TagColor=if f then Color3.fromRGB(230,88,88)
+else nil,Rows=d}end af.NewThread(function()while true do task.wait(0.15)if not
+aj['Combat/Card/Enabled'].Value or not ad.TargetCard then a1=nil continue end
+local a7,a8=pcall(function()local a7=os.clock()local a8=a3()if a8 then a1,a0=a8,
+a7 elseif a1 and(a7-a0>a_ or not a1.Parent)then a1=nil end ad.TargetCard:Set(if
+a1 then a6(a1)else nil)end)if not a7 then warn('[Onyx] target card: '..tostring(
+a8))task.wait(5)end end end)end end end function a.an()local aa=a.load'aa'return
+function()local ab=aa.Window:Tab{Name='Weapons',Icon='bullet'}do local ac=ab:
+Section{Name='Gun Mods',Icon='bullet',Side=1}ac:Toggle{Name='No Recoil',Default=
+false,Tooltip='Removes the kick your gun and camera get when you fire.',Needs=
+'Hooks',Flag='Combat/Guns/NoRecoil'}ac:Slider{Name='Recoil Reduction',Min=0,Max=
+100,Default=0,Suffix='%',Tooltip=
+'Cuts the kick by this share instead of removing it.',Needs='Hooks',Flag=
+'Combat/Guns/RecoilReduction'}ac:Toggle{Name='No Sway',Default=false,Tooltip=
+[[Holds the gun still: no bob from walking, no lag behind your mouse, no dip on crouching. This is where a scoped shot points. Recoil is its own option.]]
+,Flag='Combat/Guns/NoSway'}ac:Toggle{Name='All Fire Modes',Default=false,Tooltip
+=
+[[Every gun can switch between semi, burst and automatic. The server may not agree with modes a gun does not have.]]
+,Flag='Combat/Guns/AllFireModes'}ac:Toggle{Name='Always Suppressed',Default=
+false,Tooltip='No tracer and a quieter sound on your screen.',Needs='Hooks',Flag
+='Combat/Guns/Suppressed'}end do local ac=ab:Section{Name='Bullet Mods',Icon=
+'bomb',Side=1}local ad=ac:Toggle{Name='Wallbang',Default=false,Tooltip=
+[[Shots go through walls when a player or zombie is behind them. Missed shots still hit walls. The server may reject hits through walls.]]
+,Needs='Hooks',Flag='Combat/Guns/Wallbang'}ad:Settings():Slider{Name='Max Walls'
+,Min=1,Max=20,Default=8,Tooltip=
+[[The most walls one shot goes through. A path with more is left as a normal shot.]]
+,Needs='Hooks',Flag='Combat/Guns/Wallbang/Max'}ac:Toggle{Name='Manipulation',
+Default=false,Tooltip=
+[[When a shot is blocked, aims at a part or edge of the target that is not, and if need be starts it from around your head where the way is clear. Targets it can reach behind cover are picked too. The server may refuse it.]]
+,Needs='Hooks',Flag='Combat/Guns/Manipulation'}ac:Slider{Name='Shift Distance',
+Min=1.5,Max=10.5,Default=4.5,Decimals=1,Suffix='st',Needs='Hooks',Flag=
+'Combat/Guns/ManipulationRange'}local ae=ac:Toggle{Name='Load Far Targets',
+Default=false,Tooltip=
+[[Shooting at someone far away builds the map around them and draws their character as if near, for a while. How often the server updates where they are is up to it.]]
+,Needs={'Hooks','Upvalues'},Flag='Combat/Guns/LoadTargets'}ae:Settings():Slider{
+Name='Keep Loaded',Min=5,Max=60,Default=15,Suffix=' s',Tooltip=
+'How long after your last shot at them.',Needs={'Hooks','Upvalues'},Flag=
+'Combat/Guns/LoadTargets/Time'}ac:Toggle{Name='Shoot From Inventory',Default=
+false,KeybindName='Shoot From Inventory',Tooltip=
+[[Shoot a gun you carry without taking it out, while your hands hold no gun. The ragebot does it too, and Auto Reload reloads it where it is.]]
+,Warning=true,Needs='Hooks',Flag='Combat/Guns/FromInventory'}ac:Toggle{Name=
+'Always Head',Default=false,Tooltip=
+'Shots on a player or zombie count as headshots.',Needs='Hooks',Flag=
+'Combat/Guns/AlwaysHead'}end do local ac=ab:Section{Name='Reloading and Ammo',
+Icon='cube',Side=2}ac:Toggle{Name='Instant Reload',Default=false,Tooltip=
+'Finishes a reload straight away.',Needs='Hooks',Flag=
+'Combat/Guns/InstantReload'}ac:Toggle{Name='Switch When Empty',Default=false,
+Tooltip=
+[[When your gun runs dry, takes out your other primary or secondary that still has rounds, instead of reloading.]]
+,Flag='Combat/Guns/AutoSwitch'}ac:Toggle{Name='Auto Reload',Default=false,
+Tooltip='Reloads by itself when your gun runs empty.',Flag=
+'Combat/Guns/AutoReload'}ac:Toggle{Name='Keep Firing',Default=true,Tooltip=
+[[Holding the fire button on an automatic gun keeps shooting after a reload, without letting go.]]
+,Flag='Combat/Guns/KeepFiring'}ac:Toggle{Name='Auto Fill Mags',Default=false,
+Tooltip='Fills empty magazines from the ammo you carry.',Flag=
+'Combat/Guns/AutoFillMags'}ac:Slider{Name='Minimum Rounds',Min=1,Max=60,Default=
+10,Tooltip=
+[[A magazine is only filled when at least this many rounds would go into it.]],
+Flag='Combat/Guns/MinFillRounds'}ac:Toggle{Name='Grab Ground Ammo',Default=false
+,Tooltip='Picks up ammo within reach when you have room for it.',Needs=
+'Upvalues',Flag='Combat/Guns/GrabAmmo'}end do local ac=ab:Section{Name=
+'Hitbox Expander',Icon='cube',Side=2,Needs='Hooks'}local ad=ac:Toggle{Name=
+'Enabled',Default=false,Keybind=Enum.KeyCode.H,KeybindName='Hitbox Expander',
+Color=Color3.fromRGB(255,90,90),ColorAlpha=0.6,Tooltip=
+'Makes enemy heads bigger so shots land more easily.',Flag=
+'Combat/Hitbox/Enabled'}local ae=ad:Settings()ae:Toggle{Name='Visualize',Default
+=true,Tooltip='Shows the enlarged heads.',Flag='Combat/Hitbox/Visualize'}ae:
+Segmented{Name='Material',Options={'Neon','Glass','Flat'},Default='Glass',
+Tooltip='How the shown heads look.',Flag='Combat/Hitbox/Material'}ae:Slider{Name
+='Update Every',Min=0,Max=1000,Default=100,Suffix='ms',Tooltip=
+'Higher is lighter on FPS.',Flag='Combat/Hitbox/Rate'}ac:Slider{Name='Head Size'
+,Min=0,Max=100,Default=0,Suffix='st',Tooltip=
+[[Edge length of the enlarged head. Anything smaller than the real head leaves it alone.]]
+,Flag='Combat/Hitbox/Multiplier'}ac:Chips{Name='Apply To',Options={'Players',
+'Zombies','Teammates'},Default={'Players'},Multi=true,Flag=
+'Combat/Hitbox/Targets',Tooltip='Whose heads are enlarged.'}ac:Slider{Name=
+'Range',Min=50,Max=2000,Default=500,Suffix='st',Tooltip=
+'Only heads this close are enlarged.',Flag='Combat/Hitbox/Range'}end do local ac
+=ab:Section{Name='Grenades',Icon='bomb',Side=2}local ad=ac:Toggle{Name=
+'Grenade Aim',Default=false,Tooltip=
+[[Lands grenades on the selected target, leading it while it runs. With Silent Aim's Use FOV on, only targets inside that circle.]]
+,Flag='Combat/Grenades/ThrowAim'}ad:Settings():Slider{Name='Aim Hold Tail',Min=0
+,Max=1,Default=0.4,Decimals=2,Suffix='s',Tooltip=
+'How long the aim is kept after you let go.',Flag='Combat/Grenades/HoldTail'}ac:
+Slider{Name='Range',Min=10,Max=150,Default=60,Suffix='st',Tooltip=
+'Only targets this close are aimed at.',Flag='Combat/Grenades/Range'}ac:Slider{
+Name='Tolerance',Min=1,Max=10,Default=2,Suffix='st',Tooltip=
+[[Only aimed when the simulated landing is this close to the target.]],Flag=
+'Combat/Grenades/Tolerance'}end end end function a.ao()local aa=game:GetService
+'RunService'local ab=a.load'aa'local ac=a.load'ac'local ad=a.load'ad'local ae=a.
+load'af'local af=a.load'ae'local ag=a.load'ai'local ah=ab.Flags local ai=
+'Onyx Throw Aim'local aj=function()local aj=ag.Classes.Players.get()return aj
+and aj.Character end local ak=function()local ak=ah['Combat/Selection/Checks'].
+Value local al=ah['Combat/Selection/Target'].Value local am=workspace:
+FindFirstChild'Zombies'return ad.GetClosest{Radius=ah['Combat/Grenades/Range'].
+Value,Filters=ad.BuildFilters(ag.Checks,ak),FOV=ah['Combat/Silent/FOV/Enabled'].
+Value and ah['Combat/Silent/FOV/Radius'].Value or nil,Extra=if ak[
+'Include Zombies']and am then am:GetChildren()else nil,Mode=if al==
+'Near Crosshair'then'Mouse'elseif al=='Nearest'then'Player'else'Both',Score=ag.
+PriorityScore(al),Parts={'HumanoidRootPart'}}end local al=function(al)local am=
+RaycastParams.new()am.FilterType=Enum.RaycastFilterType.Exclude am.
+FilterDescendantsInstances={workspace:FindFirstChild'Characters',workspace:
+FindFirstChild'Zombies',workspace:FindFirstChild'Effects',workspace:
+FindFirstChild'Corpses'}local an=workspace:Raycast(al.Position,Vector3.new(0,-15
+,0),am)local aq=ag.Libraries.Throwables.Radius or 0.3 return if an then an.
+Position+Vector3.new(0,aq,0)else al.Position-Vector3.new(0,3,0)end local am=
+function(am,an)local aq=ag.Libraries.Throwables local ar=am.RootPart local as,at
+=ak()if not ar or not as or not at or type(an.Speed)~='number'then return nil
+end local au=am.Instance and am.Instance:FindFirstChild'Head'local av=aq:
+GetThrowOrigin(if au then au.Position else ar.Position+Vector3.new(0,1.5,0),ar.
+CFrame)local aw=af.GetVelocity(as)local ax=Vector3.new(aw.X,0,aw.Z)local ay=
+function(ay)return ax*ay end local az=al(at)local aA=Vector3.new(0,-workspace.
+Gravity/2,0)local aB,aC=ae.Solve(av,az,ay,an.Speed,aA,6)if not aB then return
+nil end local aD=aB local aE=math.rad(an.UpwardAngle or 0)local aF=aB:Cross(
+Vector3.yAxis)if aE~=0 and aF.Magnitude>0.01 then aD=CFrame.fromAxisAngle(aF.
+Unit,-aE):VectorToWorldSpace(aB)end local aG,aH=aq:PredictImpact(av,aq:
+GetLaunchVelocity(aD,an),aq:BuildParams(),6,3.333333333333333E-2)local aI=az+ay(
+aC or 0)if not aH or(aH-aI).Magnitude>ah['Combat/Grenades/Tolerance'].Value then
+return nil end return aD end return function(an)local aq local ar=0 local as aa:
+BindToRenderStep(ai,Enum.RenderPriority.First.Value,function()if as then local
+at=workspace.CurrentCamera if at then at.CFrame=as end as=nil end end)ab.
+OnCleanup(function()pcall(aa.UnbindFromRenderStep,aa,ai)if as and workspace.
+CurrentCamera then workspace.CurrentCamera.CFrame=as as=nil end end)ac.
+Connection(aa.Stepped:Connect(function()if as or not ah[
+'Combat/Grenades/ThrowAim'].Value then return end if ag.RealView or ag.
+SpectateTarget or ag.FreeCamActive then return end local at=aj()local au=at and
+at.EquippedItem if au and au.Type=='Explosive'and au.ThrowConfig then aq=au end
+if not at or not aq or aq.Destroyed then aq=nil return end if aq.Holding then ar
+=os.clock()elseif os.clock()-ar>ah['Combat/Grenades/HoldTail'].Value then return
+end local av,aw=pcall(am,at,aq.ThrowConfig)local ax=workspace.CurrentCamera if
+av and aw and ax then as=ax.CFrame ax.CFrame=CFrame.lookAt(as.Position,as.
+Position+aw)end end))end end function a.ap()game:GetService'Players'local aa=
+game:GetService'RunService'local ab=game:GetService'UserInputService'local ac=
+game:GetService'GuiService'local ad=a.load'aa'local ae=a.load'b'local af=a.load
+'ac'local ag=a.load'ai'local ah=ad.Flags local ai={'Semiautomatic','Burst',
+'Automatic'}local aj=1.5 local ak=0.15 local al=function()local al=ag.Classes.
+Players.get()local am=al and al.Character local an=am and am.EquippedItem if an
+and an.Type=='Firearm'then return am,an end return am,nil end return function(am
+)local an=setmetatable({},{__mode='k'})local aq=function(aq,ar)aq.FireModes=ar.
+Modes local as=ar.Modes if as and as[1]and not table.find(as,aq.FireMode)then aq
+.FireMode=as[1]pcall(function()ag.Libraries.Network:Send('Change Firemode',aq.Id
+,aq.FireMode)end)end end af.Connection(aa.Heartbeat:Connect(function()if not ah[
+'Combat/Guns/AllFireModes'].Value and next(an)==nil then return end local ar,as=
+al()if not as then return end if ah['Combat/Guns/AllFireModes'].Value then if
+not an[as]then an[as]={Modes=as.FireModes}as.FireModes=table.clone(ai)end elseif
+an[as]then aq(as,an[as])an[as]=nil end end))local ar=function(ar)local as=ar.
+Attachments and ar.Attachments.Ammo if as then return(as.WorkingAmount or 0)<=0
+end if ar.FireConfig and ar.FireConfig.InternalMag then return(ar.WorkingAmount
+or 0)<=0 end return false end local as=0 local at,au=0 local av local aw local
+ax local ay,az=false af.Connection(aa.Heartbeat:Connect(function()local aA,aB=
+al()local aC=aB~=nil and not ar(aB)local aD=aB~=nil and aB==az and ay and not aC
+az,ay=aB,aC if aD and ah['Combat/Guns/AutoSwitch'].Value and not aB.Reloading
+and ax then local aE=ax(aA,aB)if aE then as=os.clock()+ak task.spawn(pcall,aA.
+Equip,aA,aE)return end end if os.clock()<as or not(ah['Combat/Guns/AutoReload'].
+Value or(ah['Combat/Rage/Enabled'].Value and ah['Combat/Rage/Reload'].Value))
+then return end if not(aB and not aB.Reloading and aB.OnReload and ar(aB))then
+aw=nil if aB and not ar(aB)then at,av=0,nil end return end local aE=os.clock()
+local aF=aB.Attachments and aB.Attachments.Ammo if av and av.Item==aB and av.
+Magazine==aF and aE-av.At<2 then return end if aB.FireConfig and aB.FireConfig.
+InternalMag and(aB.Amount or 0)>(aB.WorkingAmount or 0)then aw=aw or aE if aE-aw
+<1 then return end end aw=nil if aB~=au then at,au=0,aB end local aG,aH=pcall(aB
+.OnReload,aB,aA)if aG and aH then at,av=0,{Item=aB,Magazine=aF,At=aE}as=aE+ak
+else at+=1 as=aE+math.min(aj*2^(at-1),30)end end))local aA={'WobblePos',
+'WobbleRot','RotationVelocity','MoveVelocity','StanceBounce'}local aB local aC=
+function()return Vector3.zero end local aD={}local aE=function()for aE,aF in aD
+do rawset(aE,'GetPosition',aF)end table.clear(aD)aB=nil end local aF=function(aF
+)for aG,aH in aA do local aI=aF.Springs[aH]if aI then aD[aI]=rawget(aI,
+'GetPosition')rawset(aI,'GetPosition',aC)end end end af.Connection(aa.Heartbeat:
+Connect(function()if not ah['Combat/Guns/NoSway'].Value then aE()return end
+local aG=ag.Classes.Players.get()local aH=aG and aG.Character and aG.Character.
+Animator if aH~=aB then aE()if aH and aH.Springs then aF(aH)aB=aH end end end))
+ad.OnCleanup(aE)local aG=ag.Configs.Keybinds local aH=false local aI=0 local aJ=
+function()local aJ=aG.Character and aG.Character.UseItem local aK=aJ and aJ.Key
+if not aK or ab:GetFocusedTextBox()~=nil or ac.MenuIsOpen then return false end
+if aK.EnumType==Enum.KeyCode then return ab:IsKeyDown(aK)elseif aK.EnumType==
+Enum.UserInputType then return ab:IsMouseButtonPressed(aK)end return false end
+af.Connection(aa.RenderStepped:Connect(function()if not ah[
+'Combat/Guns/KeepFiring'].Value then aH=false return end local aK,aL=al()if not
+aL or aL.FireMode~='Automatic'or not aJ()then aH=false return end if aK.
+UsingItem then aH=true return end if not aH or aL.Reloading or ar(aL)or os.
+clock()-aI<0.1 then return end local aM=aK.Actions if aM and aM.UseItem then aI=
+os.clock()local aN=aL.LastShot pcall(aM.UseItem,aK,'Begin')if aL.LastShot==aN
+then aH=false end end end))local aK={Semiautomatic='SemiFireRate',Automatic=
+'AutoFireRate',Burst='BurstFireRate'}local aL=1.5 local aM local aN=false local
+aO=-math.huge local aP=0.5 local aQ local aR=-math.huge local aT={}local aV={}
+local aW=0 local aX=function(aX)if aX.FireConfig.InternalMag and(aX.
+WorkingAmount or 0)>=1 then return aX,aX.WorkingAmount end local aY=aX.
+Attachments and aX.Attachments.Ammo if aY and(aY.WorkingAmount or 0)>=1 then
+return aY,aY.WorkingAmount end return nil,0 end local aY={}local aZ,a_ local a0
+local a1=function(a1,a2)if ah['Combat/Guns/AllFireModes'].Value then return true
+end local a3=an and an[a1]local a4=if a3 then a3.Modes else a1.FireModes return
+a4==nil or table.find(a4,a2)~=nil end local a2=function(a2)local a3=aY[a2.Id]
+return if a3 and a1(a2,a3)then a3 else a2.FireMode end af.Connection(aa.
+Heartbeat:Connect(function()local a3=ag.Classes.Players.get()local a4=a3 and a3.
+Character local a5=a4 and a4.EquippedItem if not(a5 and a5.Type=='Firearm')then
+aZ=nil return end if a5~=aZ then aZ,a_=a5,a5.Id local a6=aY[a5.Id]if a6 and a5.
+FireMode~=a6 and a1(a5,a6)then a5.FireMode=a6 ag.Libraries.Network:Send(
+'Change Firemode',a5.Id,a6)end end if aY[a5.Id]==nil or a5.FireMode~=a5.
+DefaultFireMode then aY[a5.Id]=a5.FireMode end end))af.Connection(ab.InputBegan:
+Connect(function(a3,a4)local a5=aG.Character and aG.Character.FireMode local a6=
+a5 and a5.Key if a4 or not a6 or(a3.UserInputType~=a6 and a3.KeyCode~=a6)then
+return end task.defer(function()if aZ then aY[aZ.Id]=aZ.FireMode end end)end))
+local a3=function(a3)return a3~=nil and a3.Type=='Firearm'and a3.CanEquipInHands
+~=false and a3.FireConfig~=nil end local a4=function(a4)return a3(a4)and aX(a4)
+~=nil end local a5=function(a5)local a6={}local a7=a5.Inventory if not a7 then
+return a6 end local a8=a7.Equipment or{}for b,c in{'Primary','Secondary'}do if
+a3(a8[c])then table.insert(a6,a8[c])end end for b,c in{a8,a7.Utilities or{}}do
+for d,e in c do if a3(e)and not table.find(a6,e)then table.insert(a6,e)end end
+end return a6 end local a6=function(a6)local a7=a5(a6)for a8,b in{a0 or false,a_
+or false}do for c,d in a7 do if d.Id==b and aX(d)then return d end end end for
+a8,b in a7 do if aX(b)then return b end end return nil end ax=function(a7,a8)
+local b=a7.Inventory and a7.Inventory.Equipment or{}for c,d in{'Primary',
+'Secondary'}do local e=b[d]if e and e~=a8 and a4(e)then return e end end return
+nil end local a7=function(a7)if not ah['Combat/Guns/FromInventory'].Value or ac.
+MenuIsOpen or(not a7 and(ad.Window.Visible or ab:GetFocusedTextBox()))then
+return nil end local a8=ag.Classes.Players.get()local b=a8 and a8.Character if
+not b or b.Destroyed or not(b.Animator and b.Animator.BodyParts)then return nil
+end local c=b.EquippedItem if c and c.Type~='Melee'then return nil end if b.
+MoveState=='Swimming'or b.MoveState=='SprintSwimming'then return nil end local d
+=ag.Libraries.Interface if d:IsVisible'MainMenu'or d:IsVisible'Map'then return
+nil end return b end local a8=function(a8)local b=a7(a8)if not b then return nil
+end local c=a6(b)return if c then b else nil,c end local b=function()local b=aM
+if not b then return end aM=nil local c=b.Character if c.Destroyed then return
+end local d=c.EquippedItem if d==nil then ag.Libraries.Network:Send(
+'Character Unequip Item',b.Gun.Id)elseif d==b.Held then ag.Libraries.Network:
+Send('Character Equip Item',d.Id)end end local c=function(c,d)if not aM or aM.
+Gun~=d or aM.Character~=c or aM.Held~=c.EquippedItem then ag.Libraries.Network:
+Send('Character Equip Item',d.Id)end aM={Character=c,Gun=d,Held=c.EquippedItem,
+Until=os.clock()+aL}end local d=function()return ah['Combat/Guns/AutoReload'].
+Value or(ah['Combat/Rage/Enabled'].Value and ah['Combat/Rage/Reload'].Value)end
+local e=function(e)if _P and _P.cfg=='Debug'then print(`[Onyx] inventory reload: {
+e}`)end end local f=function(f,g)local h for i,j in f.Inventory.Containers do if
+not j.IsCarried then continue end for k,l in j.Occupants do local m=l.Caliber==g
+.Caliber and(l.Amount or 0)>0 if g.FireConfig.InternalMag then m=m and l.Type==
+'Ammo'and l.SubType~='Magazine'else m=m and l.SubType=='Magazine'and table.find(
+g.MagazineTypes or{},l.Name)~=nil end if m and(not h or l.Amount>h.Amount or(l.
+Amount==h.Amount and l.GridPosition[2]+l.GridPosition[1]/10<h.GridPosition[2]+h.
+GridPosition[1]/10))then h=l end end end return h end local g=function(g)local h
+=aQ if not h then return end aQ=nil aR=os.clock()pcall(h.Callback,'Stopped',
+'Manual')e(`{h.Gun.Name} {if g then'done'else'cancelled'}`)if g then aW=os.
+clock()+math.min(2^((aV[h.Gun]or 1)-1),30)else aV[h.Gun]=nil aW=os.clock()+0.2
+end if aM then aM.Until=os.clock()+aL end end local h=function(h,i)local j=i.
+FireConfig if aQ or i.Reloading or not i.OnReload or h.Sitting then return nil
+end if j.InternalMag and((j.InternalMagSize-(i.Amount or 0)<=0)or((i.Amount or 0
+)>(i.WorkingAmount or 0)and os.clock()-aO<1))then return nil end if not f(h,i)
+then e(`{i.Name} has nothing to load`)return false end c(h,i)local k,l ag.
+CaptureReload=function(m,n)k,l=m,n end local m=h.EquippedItem h.EquippedItem=
+setmetatable({},{__index=i})local n,o=pcall(i.OnReload,i,h)h.EquippedItem=m ag.
+CaptureReload=nil if not n then warn('[Onyx] inventory reload: '..tostring(o))
+return false end if not o or not l then e(`{i.Name} refused by the game`)return
+nil end local p=type(k)=='table'and k.LoopCount or 0 if ah[
+'Combat/Guns/InstantReload'].Value then for q=1,p+1 do l('Commit','Load')end l(
+'Commit','End')l('Stopped','Natrually')aR=os.clock()aW=os.clock()+math.min(2^(aV
+[i]or 0),30)e(`{i.Name} done at once`)return true end local q=ag.Configs.
+ItemData[i.Name]local r=q and q.ReloadData and q.ReloadData[type(k)=='table'and
+k.ReloadCase or'Default']local s=r and r.ThirdPerson if not s or not s[1]then
+pcall(l,'Stopped','Manual')e(`{i.Name} has no reload timing`)return false end
+local t=0 for u,v in s do t=math.max(t,v.Time)end aQ={Gun=i,Callback=l,Frames=s,
+Length=t,Time=0,Index=0,Loops=p}e(`{i.Name} started, {string.format('%.1f',t)} s`
+)return true end local i=function(i)local j=aQ if aM then aM.Until=os.clock()+aL
+end j.Time+=i while aQ==j do local k=j.Frames[j.Index+1]if not k or k.Time>j.
+Time then break end j.Index+=1 for l,m in k.Events or{}do if m.Name=='Commit'
+then j.Callback('Commit',m.Value)elseif m.Name=='Loop'and j.Loops>0 then if m.
+Value=='Start'then j.LoopStart,j.LoopIndex=k.Time,j.Index elseif m.Value=='End'
+and j.LoopStart then j.Loops-=1 j.Time,j.Index=j.LoopStart,j.LoopIndex-1 end end
+end end if aQ==j and j.Time>=j.Length then g(true)end end ag.StopSilentReload=
+function()g()end local j=function(j)for k,l in a5(j)do if not aX(l)then aT[l]=
+true end end end af.Connection(aa.Heartbeat:Connect(function(k)if aQ then local
+l,m=pcall(i,k)if not l then warn('[Onyx] inventory reload: '..tostring(m))g()end
+return end if next(aT)==nil or os.clock()<aW or not d()then return end local l=
+a7(true)if not l then return end if a6(l)and(aN or os.clock()-aO<aP)then return
+end for m,n in a5(l)do if not aT[n]then continue end if aX(n)then aT[n],aV[n]=
+nil,nil continue end local o=h(l,n)if o==false then aT[n]=nil continue end if o
+then aV[n]=(aV[n]or 0)+1 else aW=os.clock()+0.2 end return end end))af.
+Connection(ab.InputBegan:Connect(function(k,l)local m=aG.Character and aG.
+Character.Reload local n=m and m.Key if l or not n or(k.UserInputType~=n and k.
+KeyCode~=n)then return end local o=a7()if not o then return end local p=a5(o)
+local q=p[1]for r,s in p do if s.Id==a_ then q=s end end if q then h(o,q)end end
+))local k=function(k,l)local m=aX(l)if not m then return end g()c(k,l)local n=k.
+Animator.BodyParts.Head local o=n.CFrame:PointToWorldSpace(Vector3.new(0.6,-0.6,
+-1.5))local p={Muzzle={CFrame=CFrame.lookAt(o,o+workspace.CurrentCamera.CFrame.
+LookVector)}}local q=ag.Libraries.Cameras:GetCamera'Character'local r,s=ag.
+Interface.Reticle:GetFirearmTargetInfo(k,q,p)aV[l],aW=nil,0 m.WorkingAmount-=1
+aO=os.clock()l.LastShot=ag.Libraries.Bullets:Fire(k,q,l,r,s)if not aX(l)then aT[
+l]=true end end local l=function(l)local m=l.FireConfig return 60/(m[aK[a2(l)] ]
+or m.FireRate or 100)end local m=function(m,n)return workspace:GetServerTimeNow(
+)-(m.LastShot or 0)>=n end local n=function(n)local o=l(n)return m(n,if a2(n)==
+'Burst'then o*(n.FireConfig.BurstCount or 1)else o)end local o=function(o,p,q)if
+not n(p)then return end if a2(p)~='Burst'then k(o,p)return end local r=math.min(
+select(2,aX(p)),p.FireConfig.BurstCount or 1)local s=l(p)*(p.FireConfig.
+BurstFireRateModifier or 0.6)for t=1,r do k(o,p)while t<r and not m(p,s)do aa.
+RenderStepped:Wait()end if t<r and a8(q)~=o then return end end end local p=
+function()local p,q=a8()if not p then local r=a7()if r then j(r)end return end
+if _P and _P.cfg=='Debug'then print(`[Onyx] inventory shot: {q.Name}, fires {a2(
+q)}, gun says {q.FireMode}, you chose {aY[q.Id]}`)end o(p,q)while a2(q)==
+'Automatic'and aJ()do aa.RenderStepped:Wait()local r,s=a8()if not r then local t
+=a7()if not t then return end j(t)if not(ah['Combat/Guns/KeepFiring'].Value and
+d()and(aQ or next(aT)~=nil or os.clock()-aR<1.5))then return end continue end if
+a2(s)=='Automatic'and m(s,l(s))then k(r,s)q=s end end end local q=function(q,...
+)aN=true local r,s=pcall(q,...)aN=false if not r then warn(
+'[Onyx] shoot from inventory: '..tostring(s))end end af.Connection(ab.InputBegan
+:Connect(function(r,s)local t=aG.Character and aG.Character.UseItem local u=t
+and t.Key if s or aN or not u or(r.UserInputType~=u and r.KeyCode~=u)then return
+end q(p)end))ag.Holster={Gun=function(r)return if a7(true)==r then a6(r)else nil
+end,Guns=function(r)local s={}for t,u in a5(r)do if aX(u)then table.insert(s,u)
+end end return s end,Prefer=function(r)a0=r end,Fire=function(r,s)if not aN and
+n(s)then task.spawn(q,o,r,s,true)end end,Reload=j}af.Connection(aa.Heartbeat:
+Connect(function()if aM and not aN and not aQ and os.clock()>=aM.Until then b()
+end end))ad.OnCleanup(function()ag.Holster=nil ag.StopSilentReload=nil pcall(g)
+pcall(b)end)local r={}local s={}af.NewThread(function()while true do task.wait(1
+)if not ah['Combat/Guns/AutoFillMags'].Value then continue end local t=ag.
+Classes.Players.get()local u=t and t.Character local v=u and u.Inventory if not
+v or not v.Containers then continue end if ag.Flying and ag.Flying()then for w,x
+in v.Items or{}do local y=x.Type=='Firearm'and x.Attachments and x.Attachments.
+Ammo if y and y.Id then s[y.Id]=true end end end local w,x,y={},{},{}for z,A in
+v.Containers do if A.IsCarried then for B,C in A.Occupants do if C.Type=='Ammo'
+then if C.SubType=='Magazine'then if s[C.Id]or(C.WorkingAmount and C.
+WorkingAmount<C.Amount)then table.insert(y,C)elseif C.Capacity and C.Amount<C.
+Capacity then table.insert(x,C)end elseif C.Amount>0 then w[C.Caliber]=(w[C.
+Caliber]or 0)+C.Amount end end end end end for z,A in y do if os.clock()-(r[A.Id
+]or 0)>4 then r[A.Id]=os.clock()s[A.Id]=nil pcall(v.RequestAndWait,v,
+'UnloadAmmo',A.Id)pcall(v.Request,v,'FillAmmo',A.Id)task.wait(0.3)end end for z,
+A in x do local B=A.Capacity-A.Amount local C=w[A.Caliber]or 0 local D=math.min(
+B,C)if D>=ah['Combat/Guns/MinFillRounds'].Value and os.clock()-(r[A.Id]or 0)>4
+then r[A.Id]=os.clock()w[A.Caliber]=C-D pcall(v.Request,v,'FillAmmo',A.Id)task.
+wait(0.3)end end end end)local t=9 local u={}local v=function()for v,w in ae.
+GetUpvalues(ag.Libraries.Entities.Find)do if type(w)=='table'then return w end
+end return nil end af.NewThread(function()local w while true do task.wait(0.35)
+if not ah['Combat/Guns/GrabAmmo'].Value then continue end local x=ag.Classes.
+Players.get()local y=x and x.Character local z=y and y.Inventory local A=y and y
+.RootPart if not z or not A or(y.Health and y.Health:Get()<=0)then continue end
+w=w or v()if not w then continue end local B=ag.Configs.ItemData local C=os.
+clock()local D for E,F in w do if type(F)~='table'or F.Type~='Loot Node'or type(
+F.Interactables)~='table'then continue end if typeof(F.Position)=='Vector3'and(F
+.Position-A.Position).Magnitude>t+6 then continue end local G=F:GetState
+'DrawItems'if type(G)~='table'then continue end for H,I in F.Interactables do
+local J=G[H]local K=J and B[J.Name]if not K or K.Type~='Ammo'or J.BagEmpty~=nil
+or type(I.InteractAction)~='function'then continue end if C-(u[I.Id]or 0)<3 then
+continue end local L,M=pcall(I.GetPosition,I)if not L or typeof(M)~='Vector3'or(
+M-A.Position).Magnitude>t then continue end local N,O=pcall(z.ItemPickupCheck,z,
+z:FindItem(H)or K)if N and O then D=I break end end if D then break end end if D
+then u[D.Id]=C local E=table.pack(pcall(D.InteractAction,y,false))if E[1]then
+local F=ag.Libraries.Network pcall(F.Send,F,'Client Interacted',D.Id,false,nil,
+table.unpack(E,2,E.n))end end end end)ad.OnCleanup(function()for w,x in an do
+aq(w,x)end table.clear(an)end)end end function a.aq()local aa=game:GetService
+'Players'local ab=game:GetService'RunService'local ac=a.load'aa'local ad=a.load
+'b'local ae=a.load'ac'local af=a.load'ai'local ag=a.load'ad'local ah=ac.Flags
+local ai=aa.LocalPlayer local aj={Neon=Enum.Material.Neon,Glass=Enum.Material.
+Glass,Flat=Enum.Material.SmoothPlastic}return function(ak)local al=af.Classes.
+Animators local am={}local an={}local aq=setmetatable({},{__mode='k'})local ar=
+false local as=setmetatable({},{__mode='k'})af.HitboxRealSizes=as local at=
+function(at,au)local av=aq[at]if av~=nil then return av end local aw=al.find(at)
+local ax=aw and rawget(aw,'Maid')local ay=ax and rawget(ax,'Items')if type(ay)~=
+'table'then return nil end for az,aA in ay do local aB=type(aA)=='table'and
+rawget(aA,'Action')if type(aB)=='function'then for aC,aD in ad.GetUpvalues(aB)do
+if type(aD)=='table'and type(rawget(aD,au))=='number'then aq[at]=aD return aD
+end end end end aq[at]=false return false end local au=function(au)local av=an[
+au]if not av then return end an[au]=nil local aw=av.Head as[aw]=nil if av.Visual
+then av.Visual:Destroy()end pcall(function()if av.Baseline then av.Baseline[aw]=
+av.BaselineValue end aw.Size=av.Size aw.CanCollide=av.CanCollide aw.Massless=av.
+Massless aw.LocalTransparencyModifier=av.LocalTransparency if av.Mesh then av.
+Mesh.Scale=av.MeshScale end end)end local av=function(av,aw)local ax=ah[
+'Combat/Hitbox/Enabled']if not ah['Combat/Hitbox/Visualize'].Value then if av.
+Visual then av.Visual:Destroy()av.Visual=nil end return end local ay=av.Visual
+if not ay or not ay.Parent then ay=Instance.new'Part'ay.Name='Hitbox'ay.Anchored
+=false ay.CanCollide=false ay.CanQuery=false ay.CanTouch=false ay.Massless=true
+ay.CastShadow=false ay.CFrame=av.Head.CFrame ay.Size=aw local az=Instance.new
+'WeldConstraint'az.Part0=ay az.Part1=av.Head az.Parent=ay ay.Parent=av.Head av.
+Visual=ay end local az=aj[ah['Combat/Hitbox/Material'].Value]or Enum.Material.
+Glass local aA,aB=ax.Color.Value,ax.Color.Alpha if ay.Size~=aw then ay.Size=aw
+end if ay.Material~=az then ay.Material=az end if ay.Color~=aA then ay.Color=aA
+end if ay.Transparency~=aB then ay.Transparency=aB end end local aw=function(aw,
+ax,ay,az)local aA=an[aw]if aA and aA.Head~=ax then au(aw)aA=nil end if not aA
+then local aB=ax:FindFirstChildOfClass'SpecialMesh'aA={Head=ax,Size=ax.Size,
+CanCollide=ax.CanCollide,Massless=ax.Massless,LocalTransparency=ax.
+LocalTransparencyModifier,Mesh=aB,MeshScale=aB and aB.Scale,Baseline=az or nil,
+BaselineValue=az and az[ax]}an[aw]=aA as[ax]=aA.Size end local aB=aA.Size local
+aC=Vector3.new(math.max(ay,aB.X),math.max(ay,aB.Y),math.max(ay,aB.Z))if ax.Size
+~=aC then if aA.Baseline then aA.Baseline[ax]=aC.Magnitude end ax.Size=aC end if
+ax.CanCollide then ax.CanCollide=false end if not ax.Massless then ax.Massless=
+true end if aA.Mesh then if aA.Mesh.MeshType~=Enum.MeshType.FileMesh then local
+aD=aA.MeshScale*aB/aC if aA.Mesh.Scale~=aD then aA.Mesh.Scale=aD end end elseif
+ax:IsA'MeshPart'and ax.LocalTransparencyModifier~=1 then ax.
+LocalTransparencyModifier=1 end av(aA,aC)end local ax=function(ax,ay,az,aA,aB,aC
+)if ay=='Zombie'then if not az.Zombies then return nil end elseif ax==ai.
+Character then return nil end local aD=ax:FindFirstChild'Head'if not aD or not
+aD:IsA'BasePart'or aD.Transparency>=1 then return nil end local aE=an[ax]and an[
+ax].Size or aD.Size if aC<=math.max(aE.X,aE.Y,aE.Z)then return nil end if(aD.
+Position-aA).Magnitude>aB then return nil end if ay=='Zombie'then return az.
+Zombies and aD or nil end if ax==ai.Character then return nil end local aF=ax:
+FindFirstChildOfClass'Humanoid'if aF and aF.Health<=0 then return nil end if ag.
+IsSpared(nil,ax)then return nil end local aG,aH=pcall(af.Interface.PlayerList.
+IsSquadCharacter,af.Interface.PlayerList,ax)if aG and aH then return az.
+Teammates and aD or nil end return az.Players and aD or nil end local ay=
+function()local ay=ah['Combat/Hitbox/Multiplier'].Value if not ah[
+'Combat/Hitbox/Enabled'].Value or ay<=0 then for az in an do au(az)end return
+end local az=ah['Combat/Hitbox/Targets'].Value local aA=ah['Combat/Hitbox/Range'
+].Value local aB=ai.Character and ai.Character:FindFirstChild'HumanoidRootPart'
+local aC=if aB then aB.Position else workspace.CurrentCamera.CFrame.Position for
+aD,aE in am do local aF=ax(aD,aE,az,aC,aA,ay)local aG if aF and aE=='Player'and
+not af.Missing then aG=at(aD,aF)if aG==false and not ar then ar=true warn
+[[[Onyx] hitbox expander: could not find the body part size check, players are left alone]]
+end if not aG then aF=nil end end if aF then aw(aD,aF,ay,aG)elseif an[aD]then
+au(aD)end end end local az=function(az,aA)local aB=function(aB)if aB:IsA'Model'
+then am[aB]=aA end end ae.Connection(az.ChildAdded:Connect(aB))ae.Connection(az.
+ChildRemoved:Connect(function(aC)am[aC]=nil aq[aC]=nil au(aC)end))for aC,aD in
+az:GetChildren()do aB(aD)end end ae.Connection(ab.RenderStepped:Connect(function
+()local aA=workspace.CurrentCamera if not aA then return end local aB=aA.CFrame.
+Position local aC=ah['Combat/Hitbox/Enabled'].Color.Alpha for aD,aE in an do
+local aF=aE.Visual if aF and aF.Parent then local aG=aF.CFrame:
+PointToObjectSpace(aB)local aH=aF.Size/2+Vector3.new(2,2,2)local aI=math.abs(aG.
+X)<=aH.X and math.abs(aG.Y)<=aH.Y and math.abs(aG.Z)<=aH.Z local aJ=if aI then 1
+else aC if aF.Transparency~=aJ then aF.Transparency=aJ end end end end))ae.
+NewThread(function()az(af.Folder'Characters'or workspace:WaitForChild
+'Characters','Player')az(af.Folder'Zombies'or workspace:WaitForChild'Zombies',
+'Zombie')while true do task.wait(math.max(ah['Combat/Hitbox/Rate'].Value,0)/1000
+)local aA,aB=pcall(ay)if not aA then warn('[Onyx] hitbox expander: '..tostring(
+aB))end end end)ac.OnCleanup(function()for aA in an do au(aA)end if af.
+HitboxRealSizes==as then af.HitboxRealSizes=nil end end)end end function a.ar()
+local aa=game:GetService'HttpService'local ab=a.load'aa'local ac=a.load'ad'local
+ad='Onyx/players.json'return function()local ae=ab.Window:Tab{Name='Targets',
+Icon='user'}do local af=ae:Section{Name='Selection',Icon='search',Side=1}af:
+Chips{Name='Checks',Options={'Visible Only','Team Check','Include Zombies',
+'Armed Only','Aiming At Me'},Default={'Visible Only','Team Check'},Multi=true,
+Flag='Combat/Selection/Checks',Tooltip=
 [[Visible Only skips targets behind walls, Team Check skips your squad, Include Zombies also targets zombies, Armed Only skips players without a gun out, Aiming At Me takes only players scoped in on you.]]
-}local an=am:Dropdown{Name='Priority',Options={'Hit Chance','Near Crosshair',
+}local ag=af:Dropdown{Name='Priority',Options={'Hit Chance','Near Crosshair',
 'Nearest','Threat','Most Hurt','Retaliate'},Default='Hit Chance',Multi=false,
 Tooltip=
 [[Hit Chance mixes near crosshair and near you with a chance roll. Near Crosshair is closest to your mouse, Nearest is closest to you. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.]]
-,Flag='Combat/Selection/Target'}am:RangeSlider{Name='Hit Chance',Min=0,Max=100,
+,Flag='Combat/Selection/Target'}af:RangeSlider{Name='Hit Chance',Min=0,Max=100,
 Default={20,80},Suffix='%',Tooltip=
 [[Each shot's chance to be redirected is picked between these two.]],Needs=
-'Hooks',Flag='Combat/Selection/Chance',DependsOn=an,DependsValue='Hit Chance'}am
+'Hooks',Flag='Combat/Selection/Chance',DependsOn=ag,DependsValue='Hit Chance'}af
 :Slider{Name='Max Distance',Min=50,Max=10000,Default=800,Suffix='st',Tooltip=
-'Targets further away are ignored.',Flag='Combat/Selection/Distance'}am:Slider{
+'Targets further away are ignored.',Flag='Combat/Selection/Distance'}af:Slider{
 Name='Prediction Strength',Min=0,Max=150,Default=100,Suffix='%',Tooltip=
 [[How far moving targets are led, by silent aim, the ragebot and camera aim alike. Lower it if you overshoot them, raise it if you trail them.]]
-,Flag='Combat/Silent/Strength'}end do local am=aj:Section{Name='Indicators',Icon
-='layout',Side=1}am:Toggle{Name='Highlight Target',Default=false,Color=Color3.
+,Flag='Combat/Silent/Strength'}end do local af=ae:Section{Name='Indicators',Icon
+='layout',Side=1}af:Toggle{Name='Highlight Target',Default=false,Color=Color3.
 fromRGB(255,80,80),Tooltip=
 'Locks four glowing corners onto the selected target.',Flag=
-'Combat/Aim/Highlight'}am:Toggle{Name='Prediction Point',Default=false,Color=
+'Combat/Aim/Highlight'}af:Toggle{Name='Prediction Point',Default=false,Color=
 Color3.fromRGB(80,200,255),Tooltip=
 'Marks where shots are aimed after prediction.',Needs='Draws',Flag=
-'Combat/Aim/PredictionPoint'}am:Toggle{Name='Target Card',Default=false,Tooltip=
+'Combat/Aim/PredictionPoint'}af:Toggle{Name='Target Card',Default=false,Tooltip=
 [[A panel on the current target: distance, what they hold and wear. Drag it while the menu is open.]]
 ,Flag='Combat/Card/Enabled'}ab.TargetCard=ab.Window:Card{Title='Target',Icon=
 'user',Rows=14,Top=0.45,Empty='No target',Shown=function()return ab.Flags[
-'Combat/Card/Enabled'].Value==true end}end do local am=aj:Section{Name='Players'
-,Icon='user',Side=2}local an local aq=function()pcall(function()writefile(ae,aa:
-JSONEncode(an.Value))end)end an=am:PlayerList{Name='Players',Tooltip=
+'Combat/Card/Enabled'].Value==true end}end do local af=ae:Section{Name='Players'
+,Icon='user',Side=2}local ag local ah=function()pcall(function()writefile(ad,aa:
+JSONEncode(ag.Value))end)end ag=af:PlayerList{Name='Players',Tooltip=
 [[Whitelisted players are never targeted. Targets are picked first.]],Height=154
-,Actions={'Whitelist','Target'},NoSave=true,Callback=function(ar,as)local at=if
-as=='Target'then'Whitelist'else'Target'local au=an.Tags[ar.UserId]if au and au[
-as]and au[at]then an:SetTag(ar,at,false,true)end aq()end}am:Button{Name=
+,Actions={'Whitelist','Target'},NoSave=true,Callback=function(ai,aj)local ak=if
+aj=='Target'then'Whitelist'else'Target'local al=ag.Tags[ai.UserId]if al and al[
+aj]and al[ak]then ag:SetTag(ai,ak,false,true)end ah()end}af:Button{Name=
 'Clear All Marks',Tooltip=
 [[Removes everyone from the whitelist and the targets, including people who have left.]]
-,Callback=function()an:Set({},true)aq()end}pcall(function()if isfile(ae)then an:
-Set(aa:JSONDecode(readfile(ae)),true)end end)ac.Marks=an.Tags ab.OnCleanup(
-function()ac.Marks={}end)end end end function a.ag()local aa=a.load'aa'return
-function()local ab=aa.Window:Tab{Name='Aim Assist',Icon='crosshair'}do local ac=
-ab:Section{Name='Aim Assist',Icon='crosshair',Side=1}ac:Toggle{Name='Enabled',
-Default=false,KeybindName='Aim Assist',Tooltip='Hold right mouse to aim.',Flag=
-'Aim/Enabled'}ac:Toggle{Name='Aim For Head',Default=true,Tooltip=
-'Off: aims at the torso.',Flag='Aim/Head'}ac:Toggle{Name='Prediction',Default=
-true,Tooltip=
+,Callback=function()ag:Set({},true)ah()end}pcall(function()if isfile(ad)then ag:
+Set(aa:JSONDecode(readfile(ad)),true)end end)ac.Marks=ag.Tags ab.OnCleanup(
+function()ac.Marks={}end)end end end function a.as()local aa=game:GetService
+'RunService'local ab=game:GetService'UserInputService'local ac=a.load'aa'local
+ad=a.load'b'local ae=a.load'ac'local af=a.load'ai'local ag=a.load'ad'local ah=ac
+.Flags return function(ai)local aj=function(aj,ak,al,am)if ak[al]~=am then ak[al
+]=am aj[al]=am end end do local ak=0 local al=function()local al=os.clock()if al
+-ak<ah['Combat/Ping/Interval'].Value then return end local am=af.Classes.Players
+.get()local an=am and am.Character if not an or an.Destroyed then return end
+local aq,ar=af.GetTarget()local as=workspace:FindFirstChild'Zombies'if not ar or
+not ar.Parent or(as and ar:IsDescendantOf(as))then return end local at=ar:
+FindFirstAncestorOfClass'Model'local au=at and at:FindFirstChild
+'HumanoidRootPart'if not au or(au.Position-an.RootPart.Position).Magnitude>ah[
+'Combat/Ping/Distance'].Value then return end if not ag.IsVisible(aq,at,ar)then
+return end local av=an.LastPingIndex or an.DefaultPingIndex if not av then
+return end ak=al local aw=af.Libraries.Network pcall(aw.Send,aw,'Set World Ping'
+,av,au.Position)end ae.NewThread(function()while true do task.wait(0.2)if ah[
+'Combat/Ping/Enabled'].Value then local am,an=pcall(al)if not am then warn(
+'[Onyx] auto ping: '..tostring(an))task.wait(5)end end end end)end if ad.Drawing
+then local ak=ae.Drawing('Line',{Visible=false,Thickness=1,Color=ah[
+'Combat/Silent/Line/Visible'].Color.Value,Transparency=1-ah[
+'Combat/Silent/Line/Visible'].Color.Alpha})local al={Visible=false}ae.
+Connection(aa.RenderStepped:Connect(function()local am=ah[
+'Combat/Silent/Line/Visible']local an,aq if am.Value and ah[
+'Combat/Silent/Enabled'].Value then an,aq=af.GetTarget()end if not aq then aj(ak
+,al,'Visible',false)return end local ar=workspace.CurrentCamera local as=ar.
+ViewportSize local at=ah['Combat/Silent/Line/Origin'].Value local au=if at==
+'Mouse'then ab:GetMouseLocation()elseif at=='Center'then as/2 else Vector2.new(
+as.X/2,as.Y)local av,aw=ar:WorldToViewportPoint(aq.Position)aj(ak,al,'From',au)
+aj(ak,al,'To',Vector2.new(av.X,av.Y))aj(ak,al,'Color',am.Color.Value)aj(ak,al,
+'Transparency',1-am.Color.Alpha)aj(ak,al,'Visible',aw)end))end if ad.Drawing
+then local ak=(ae.Drawing('Circle',{Visible=ah['Combat/Silent/FOV/Visible'].
+Value and ah['Combat/Silent/FOV/Enabled'].Value,Radius=ah[
+'Combat/Silent/FOV/Radius'].Value,Thickness=1,NumSides=64,Color=ah[
+'Combat/Silent/FOV/Visible'].Color.Value,Transparency=1-ah[
+'Combat/Silent/FOV/Visible'].Color.Alpha,Filled=false}))local al={}ae.
+Connection(aa.RenderStepped:Connect(function()local am=ah[
+'Combat/Silent/FOV/Visible'].Value and ah['Combat/Silent/FOV/Enabled'].Value aj(
+ak,al,'Visible',am)if not am then return end aj(ak,al,'Position',ab:
+GetMouseLocation())aj(ak,al,'Radius',ah['Combat/Silent/FOV/Radius'].Value)aj(ak,
+al,'Color',ah['Combat/Silent/FOV/Visible'].Color.Value)aj(ak,al,'Transparency',1
+-ah['Combat/Silent/FOV/Visible'].Color.Alpha)end))end end end function a.at()
+local aa=a.load'aa'return function()local ab=aa.Window:Tab{Name='Aim Assist',
+Icon='crosshair'}do local ac=ab:Section{Name='Aim Assist',Icon='crosshair',Side=
+1}ac:Toggle{Name='Enabled',Default=false,KeybindName='Aim Assist',Tooltip=
+'Hold right mouse to aim.',Flag='Aim/Enabled'}ac:Toggle{Name='Aim For Head',
+Default=true,Tooltip='Off: aims at the torso.',Flag='Aim/Head'}ac:Toggle{Name=
+'Prediction',Default=true,Tooltip=
 [[Leads moving targets and allows for bullet drop with the held gun.]],Flag=
 'Aim/Prediction'}ac:Slider{Name='Speed',Min=1,Max=30,Default=12,Tooltip=
 'Higher snaps to the target faster.',Flag='Aim/Speed'}end do local ac=ab:Section
@@ -3525,10 +4300,48 @@ Default=120,Suffix='px',Flag='Aim/FOV'}end do local ac=ab:Section{Name='Targets'
 ,Icon='user',Side=2}ac:Toggle{Name='Visible Only',Default=true,Flag=
 'Aim/Visible'}ac:Toggle{Name='Skip Squad',Default=true,Flag='Aim/Squad'}ac:
 Slider{Name='Max Distance',Min=50,Max=2000,Default=600,Suffix='st',Flag=
-'Aim/Distance'}end end end function a.ah()local aa=a.load'aa'return function(ab)
-local ac=aa.Window:Tab{Name='Players',Icon='user'}do local ad=ac:Section{Name=
-'ESP',Icon='user',Side=1}ad:Toggle{Name='Enabled',Default=false,KeybindName=
-'Player ESP',Tooltip='Draws information over other players.',Needs='Draws',Flag=
+'Aim/Distance'}end end end function a.au()local aa=game:GetService'RunService'
+local ab=game:GetService'UserInputService'local ac=a.load'aa'local ad=a.load'ai'
+local ae=a.load'ad'local af=a.load'ae'local ag=a.load'af'local ah=ac.Flags
+return function()if typeof(mousemoverel)~='function'then ac.Notify(
+[[Aimbot needs mousemoverel, which your executor does not have.]],'info')return
+end local ai='Onyx Aim Assist'local aj local ak=true local al=Vector2.zero local
+am=false local an if typeof(Drawing)=='table'then an=Drawing.new'Circle'an.
+Thickness=1 an.NumSides=64 an.Filled=false an.Color=Color3.fromRGB(255,255,255)
+an.Visible=false end local aq=function()local aq={ae.Allowed}if ah['Aim/Squad'].
+Value then table.insert(aq,ad.Checks['Team Check'])end if ah['Aim/Visible'].
+Value then table.insert(aq,ad.Checks['Visible Only'])end local ar={Radius=ah[
+'Aim/Distance'].Value,FOV=ah['Aim/FOV'].Value,Filters=aq,Mode='Mouse',Parts=if
+ah['Aim/Head'].Value then{'Head'}else{'UpperTorso','Torso'}}if aj then local as=
+table.clone(ar)as.Filters=table.clone(aq)table.insert(as.Filters,1,function(at,
+au)return au==aj end)local at,au=ae.GetClosest(as)if at then return at,au end
+end return ae.GetClosest(ar)end local ar=function(ar,as)local at=ar:
+FindFirstChild'HumanoidRootPart'if not at or ad.Missing or not ah[
+'Aim/Prediction'].Value then return as.Position end af.Record(ar,at.Position)
+local au=ad.Classes.Players.get()local av=ad.ActiveGun(au and au.Character)if
+not av or not av.FireConfig then return as.Position end local aw=af.GetVelocity(
+ar)local ax=Vector3.new(aw.X,0,aw.Z)local ay,az,aA=ag.Solve(workspace.
+CurrentCamera.CFrame.Position,as.Position,function(ay)return ax*ay end,ad.
+MuzzleSpeed(av),Vector3.new(0,ad.Configs.Globals.ProjectileGravity,0))return aA
+or as.Position end local as=function(as)local at=workspace.CurrentCamera local
+au=ab:GetMouseLocation()local av=ah['Aim/Enabled'].Value if an then an.Visible=
+av and ah['Aim/ShowFOV'].Value an.Position=au an.Radius=ah['Aim/FOV'].Value end
+if not av or not at or not ak or ab:GetFocusedTextBox()or not ab:
+IsMouseButtonPressed(Enum.UserInputType.MouseButton2)then aj,al=nil,Vector2.zero
+return end local aw,ax=aq()aj=aw if not aw or not ax then al=Vector2.zero return
+end local az,aA=at:WorldToViewportPoint(ar(aw,ax))if not aA then return end
+local aB=1-math.exp(-ah['Aim/Speed'].Value*as)local aC=(Vector2.new(az.X,az.Y)-
+au)*aB+al if aC.X~=aC.X or aC.Y~=aC.Y then return end local aD,aE=math.round(aC.
+X),math.round(aC.Y)al=aC-Vector2.new(aD,aE)if aD~=0 or aE~=0 then mousemoverel(
+aD,aE)end end aa:BindToRenderStep(ai,Enum.RenderPriority.Camera.Value+1,function
+(at)local au,av=pcall(as,at)if not au and not am then am=true warn(`[Onyx] aimbot: {
+av}`)end end)local at=ab.WindowFocused:Connect(function()ak=true end)local au=ab
+.WindowFocusReleased:Connect(function()ak=false end)ac.OnCleanup(function()aa:
+UnbindFromRenderStep(ai)at:Disconnect()au:Disconnect()if an then an:Remove()end
+end)end end function a.av()local aa=a.load'aa'return function(ab)local ac=aa.
+Window:Tab{Name='Players',Icon='user'}do local ad=ac:Section{Name='ESP',Icon=
+'user',Side=1}ad:Toggle{Name='Enabled',Default=false,KeybindName='Player ESP',
+Tooltip='Draws information over other players.',Needs='Draws',Flag=
 'Visuals/Players/Enabled'}local ae=ad:Toggle{Name='Boxes',Default=false,Color=
 Color3.fromRGB(255,255,255),Tooltip='A box fitted to the body from every angle.'
 ,Needs='Draws',Flag='Visuals/Players/Boxes'}ae:Settings():Segmented{Name=
@@ -3629,26 +4442,611 @@ Section{Name='Filters',Icon='search',Side=2}ad:Chips{Name='Show',Options={
 'Players further away are not drawn.',Flag='Visuals/Players/MaxDistance'}ad:
 Colorpicker{Name='Squad Color',Default=Color3.fromRGB(96,200,120),Tooltip=
 'Replaces every color for squad members.',Flag='Visuals/Players/SquadColor'}end
-end end function a.ai()local aa=a.load'aa'local ab=a.load'ae'local ac=aa.Flags
-local ad={'Rare','Special','Legacy','Event'}local ae={{9,'Big Boss'},{6,'Boss'},
-{4,'Mini-Boss'}}local af={}af.Options={'Mini-Boss','Boss','Big Boss','Rare',
-'Special','Legacy','Event'}local ag={}local ah=function(ah,ai)local aj,ak=pcall(
-function()return ah[ai]end)return if aj then ak else nil end function af.Of(ai)
-local aj=ag[ai]if aj then return aj end local ak,al={},{}local am,an=pcall(
-function()return ab.Configs.Zombies:Get(ai)end)if am and type(an)=='table'then
-for aq,ar in ad do if ah(an,ar..'Tag')then table.insert(ak,ar)al[ar]=true end
-end local aq=tonumber(ah(an,'ThreatLevel'))for ar,as in ae do if aq and aq>=as[1
-]then al[as[2] ]=true break end end end aj={Tags=ak,Is=al,Label=if#ak>0 then
-string.format('%s [%s]',ai,table.concat(ak,', '))else ai}ag[ai]=aj return aj end
-function af.Passes(ai)local aj=ac['Visuals/Zombies/Only']local ak=aj and aj.
-Value if type(ak)~='table'then return true end local al=false for am,an in ak do
-if an then if ai.Is[am]then return true end al=true end end return not al end
-return af end function a.aj()local aa=a.load'aa'local ab=a.load'ai'return
-function(ac)local ad=aa.Window:Tab{Name='Zombies',Icon='skull'}do local ae=ad:
-Section{Name='ESP',Icon='smile',Side=1}ae:Toggle{Name='Enabled',Default=false,
-KeybindName='Zombie ESP',Tooltip='Draws information over zombies.',Needs='Draws'
-,Flag='Visuals/Zombies/Enabled'}local af=ae:Toggle{Name='Boxes',Default=false,
-Color=Color3.fromRGB(255,170,60),Tooltip=
+end end function a.aw()local aa=game:GetService'RunService'local ab=game:
+GetService'TextService'local ac=a.load'aa'local ad,ae=Color3.new(1,1,1),Color3.
+new(0,0,0)local af=Color3.fromRGB(255,40,40)local ag=Color3.fromRGB(255,220,40)
+local ah=Color3.fromRGB(60,255,60)local ai={Plex='Arial',UI='SourceSans',System=
+'Arial',Mono='RobotoMono'}local aj={Plex='ArialBold',UI='SourceSansBold',System=
+'ArialBold',Mono='RobotoMono'}local ak=0.2 local al=1.5 local am=15 local an=70
+local aq=0.8 local ar=pcall(function()Instance.new'UIShadow':Destroy()end)local
+as=function(as)return if as>0.5 then ag:Lerp(ah,as*2-1)else af:Lerp(ag,as*2)end
+local at=function(at,au,av)local aw=Instance.new(at)if aw:IsA'GuiObject'then aw.
+BorderSizePixel=0 end if av then for ax,az in av do aw[ax]=az end end aw.Parent=
+au return{Object=aw,Last={}}end local au=function(au,av,aw)if au.Last[av]~=aw
+then au.Last[av]=aw au.Object[av]=aw end end local av=function(av,aw,ax)if av.X
+~=aw or av.Y~=ax then av.X,av.Y=aw,ax av.Object.Position=UDim2.fromOffset(aw,ax)
+end end local aw=function(aw,ax,az)if aw.Width~=ax or aw.Height~=az then aw.
+Width,aw.Height=ax,az aw.Object.Size=UDim2.fromOffset(ax,az)end end local ax=
+function(ax)return math.floor((1-math.clamp(ax,0,1))*50+0.5)/50 end local az=
+function(az,aA,aB)local aC=at('Frame',az,aB)aC.Object.ZIndex=aA return aC end
+local aA=function(aA)at('UICorner',aA.Object,{CornerRadius=UDim.new(0.5,0)})end
+local aB=function(aB,aC,aD)return at('UIStroke',aB.Object,{ApplyStrokeMode=Enum.
+ApplyStrokeMode.Border,LineJoinMode=Enum.LineJoinMode.Miter,Color=aC,Thickness=
+aD})end local aC=function(aC,aD,aE)local aF={Rotation=aD}if aE then aF.
+Transparency=aE end return at('UIGradient',aC.Object,aF)end local aD=function(aD
+,aE,aF)if aD.Tint~=aE then aD.Tint=aE aD.Object.Color=aF(aE)end end local aE=
+function(...)local aE={}local aF={...}for aG,aH in aF do table.insert(aE,
+ColorSequenceKeypoint.new((aG-1)/(#aF-1),aH))end return ColorSequence.new(aE)end
+local aF=function(aF)return aE(aF,aF:Lerp(ad,0.4),aF,aF:Lerp(ae,0.15),aF)end
+local aG=function(aG)return aE(aG:Lerp(ae,0.4),aG)end local aH=function(aH,aI,aJ
+,aK,aL)if not ar then return nil end return at('UIShadow',aH.Object,{BlurRadius=
+UDim.new(0,aI),Spread=UDim2.fromOffset(aJ,aJ),Inset=aK==true,ShowBehindParent=aL
+==true})end local aI=function(aI,aJ,aK,aL)if aI then au(aI,'Enabled',aL)if aL
+then au(aI,'Color',aJ)au(aI,'Transparency',ax(aK))end end end local aJ=function(
+aJ)local aK={}for aL,aM in aJ do table.insert(aK,NumberSequenceKeypoint.new(aM[1
+],aM[2]))end return NumberSequence.new(aK)end local aK=Vector2.new(0.5,0.5)
+return function(aL,aM)local aN=at('ScreenGui',nil,{Name='OnyxEsp',ResetOnSpawn=
+false,IgnoreGuiInset=true,ScreenInsets=Enum.ScreenInsets.None,ZIndexBehavior=
+Enum.ZIndexBehavior.Sibling,DisplayOrder=10+aL}).Object local aO=typeof(gethui)
+=='function'and pcall(function()aN.Parent=gethui()end)if not aO then aN.Parent=
+game:GetService'CoreGui'end local aP={}local aQ={}local aR,aT local aV,aW,aX=0,0
+,false local aY,aZ=os.clock(),0 local a_={Font='Plex',TextSize=15,Outline=true,
+Glow=true,Animate=true}local a0,a1={},0 local a2=function()local a2=az(aN,1,{
+BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})return{Root=a2,Pools={},Used
+={},Seen=0,Shown=-math.huge,Born=aY,Phase=math.random(),Ease=1,Flash=0}end local
+a3=function(a3)local a4 if a3==nil then aR=aR or a2()a4=aR else a4=aQ[a3]if not
+a4 then a4=a2()aQ[a3]=a4 end end aT=a4 if a4.Seen==aV then return end if aY-a4.
+Shown>al then a4.Born=aY a4.Health=nil a4.FlashAt=nil end a4.Seen,a4.Shown=aV,aY
+table.clear(a4.Used)aW+=1 au(a4.Root,'ZIndex',if a4==aR then 100000 else aW)a4.
+Ease=if a_.Animate and a4~=aR then math.clamp((aY-a4.Born)/ak,0,1)else 1 a4.
+Flash=if a_.Animate and a4.FlashAt then math.clamp(1-(aY-a4.FlashAt)/0.35,0,1)
+else 0 a4.Accent=nil end local a4=function(a4,a5)local a6=aT.Pools[a4]if not a6
+then a6={}aT.Pools[a4]=a6 end local a7=(aT.Used[a4]or 0)+1 aT.Used[a4]=a7 local
+a8=a6[a7]if not a8 then a8=a5(aT.Root.Object)a6[a7]=a8 end au(a8.Root,'Visible',
+true)return a8 end function aP.Begin(a5)if a5 then a_.Font,a_.TextSize=a5.Font,
+a5.TextSize a_.Outline,a_.Glow,a_.Animate=a5.Outline,a5.Glow,a5.Animate end
+local a6=os.clock()aZ=math.min(a6-aY,0.1)aY=a6 aV+=1 aW,aX=0,true a3(nil)end
+function aP.Clear()aP.Begin(nil)end function aP.Body(a5)a3(a5)end local a5=
+function()if not aX then return end aX=false local a5=function(a5)for a6,a7 in
+a5.Pools do for a8=(a5.Used[a6]or 0)+1,#a7 do au(a7[a8].Root,'Visible',false)end
+end end if aR then a5(aR)end for a6,a7 in aQ do if a7.Seen==aV then au(a7.Root,
+'Visible',true)a5(a7)else au(a7.Root,'Visible',false)if aY-a7.Shown>am then a7.
+Root.Object:Destroy()aQ[a6]=nil end end end end local a6=false local a7=aa.
+RenderStepped:Connect(function()task.defer(function()if not a6 then a5()end end)
+end)function aP.Hide()for a8,b in aQ do b.Root.Object:Destroy()aQ[a8]=nil end if
+aR then aR.Root.Object:Destroy()aR=nil end aX=false end aM(function()a6=true a7:
+Disconnect()aN:Destroy()end)local a8=function(a8)local b=az(a8,2)aC(b,90,aJ{{0,
+0.98},{1,0.78}})return b end local b=function(b,c,d,e,f,g,h,i)au(b,'Visible',i)
+if i then av(b,c,d)aw(b,e,f)au(b,'BackgroundColor3',g)au(b,
+'BackgroundTransparency',ax(h))end end local c=function(c)local d={Root=az(c,3,{
+BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})}local e=d.Root.Object d.
+Halo=az(e,1,{BackgroundTransparency=1})d.Glow=aH(d.Halo,9,2,false,false)d.Fill=
+a8(e)d.Outline=az(e,3,{BackgroundTransparency=1})d.OutlineStroke=aB(d.Outline,ae
+,1)d.Inline=az(e,3,{BackgroundTransparency=1})d.InlineStroke=aB(d.Inline,ae,1)d.
+Rim=az(e,4,{BackgroundTransparency=1})d.Line=aB(d.Rim,ad,1)d.Sweep=at(
+'UIGradient',d.Line.Object)return d end local d=function(d)local e={Root=az(d,3,
+{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)}),Bars={}}local f=e.Root.
+Object e.Fill=a8(f)for g=1,8 do local h=az(f,4)e.Bars[g]={Node=h,Edge=aB(h,ae,1)
+,Glow=aH(h,8,3,false,true)}end return e end local e=function()return if a_.
+Animate then 0.85+0.15*math.sin(aY*3+aT.Phase*6.3)else 1 end function aP.Box(f,g
+,h,i,j,k,l,m)aT.Accent=j local n,o=h-f,i-g local p=j:Lerp(ad,aT.Flash)local q=k*
+aT.Ease local r=a_.Glow and o>=24 if l=='Corners'then local s=a4('Corners',d)b(s
+.Fill,f,g,n,o,p,q,m==true)local t=math.max(math.floor(math.min(n,o)*0.25),3)for
+u,v in s.Bars do local w=math.ceil(u/2)local x=u%2==0 local y,z=w%2==0,w>2 local
+A=if y then h else f local B=if z then i else g local C,D=t,1 if x then C,D=1,t
+end av(v.Node,if y then A-C+1 else A,if z then B-D+1 else B)aw(v.Node,C,D)au(v.
+Node,'BackgroundColor3',p)au(v.Node,'BackgroundTransparency',ax(q))au(v.Edge,
+'Transparency',ax(q))aI(v.Glow,p,q*e(),r)end return end local s=a4('Box',c)b(s.
+Fill,f,g,n,o,p,q,m==true)av(s.Outline,f,g)aw(s.Outline,n,o)au(s.OutlineStroke,
+'Transparency',ax(q))av(s.Rim,f+1,g+1)aw(s.Rim,n-2,o-2)au(s.Line,'Transparency',
+ax(q))av(s.Inline,f+2,g+2)aw(s.Inline,n-4,o-4)au(s.InlineStroke,'Transparency',
+ax(q*0.85))aD(s.Sweep,p,aF)au(s.Sweep,'Rotation',if a_.Animate then math.floor((
+aY*an+aT.Phase*360)%360)else 90)av(s.Halo,f,g)aw(s.Halo,n,o)aI(s.Glow,p,q*0.6*e(
+),r)end local f=function(f,g,h)local i=g..h local j=a0[i]if not j then j={}a0[i]
+=j end local k=j[f]if not k then local l,m=pcall(ab.GetTextSize,ab,f,g,Enum.Font
+[h],Vector2.new(2000,2000))k=if l then math.ceil(m.X)else math.ceil(#f*g*0.55)j[
+f]=k a1+=1 if a1>3000 then table.clear(a0)a1=0 end end return k end local g=
+function(g)local h=at('TextLabel',g,{ZIndex=8,BackgroundTransparency=1,
+TextXAlignment=Enum.TextXAlignment.Center})return{Root=h,Edge=at('UIStroke',h.
+Object,{ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual,Color=ae,Thickness=1})}
+end local h=function(h,i)if i=='Flag'then return math.max(h-3,9)elseif i=='Info'
+then return math.max(h-5,9)end return h-3 end local i=function(i,j,k,l,m,n,o,p)
+local q=a4('Text',g)local r=p=='Info'or p=='Flag'local s=if r then aj[a_.Font]or
+aj.Plex else ai[a_.Font]or ai.Plex local t=h(o,p)if r then i=string.upper(i)end
+local u=f(i,t,s)+4 u+=u%2 local v=n*aT.Ease local w=q.Root au(w,'TextXAlignment'
+,if l==0 then Enum.TextXAlignment.Left elseif l==1 then Enum.TextXAlignment.
+Right else Enum.TextXAlignment.Center)av(w,math.floor(j-u*l),math.floor(k))aw(w,
+u,t+2)au(w,'Font',Enum.Font[s])au(w,'TextSize',t)au(w,'Text',i)au(w,'TextColor3'
+,m)au(w,'TextTransparency',ax(v))au(q.Edge,'Transparency',ax(if a_.Outline then
+v else 0))end function aP.Text(j,k,l,m,n,o)i(j,k.X,k.Y,if o then 0 else 0.5,l,m,
+n or a_.TextSize)end function aP.Stack(j,k,l,m,n,o)o=o or#j local p=a_.TextSize-
+1 local q=if n then l-o*p else l for r=1,o do i(j[r][1],k,q+(r-1)*p,0.5,j[r][2],
+m,a_.TextSize)end end function aP.Side(j,k,l,m,n,o,p)local q=m-2 if j=='Top'then
+q=m-4-p for r,s in k do q-=h(s[4],s[5])+1 end elseif j=='Bottom'then q=o+3+p end
+for r,s in k do local t,u=(l+n)/2,0.5 if j=='Right'then t,u=n+4+p,0 elseif j==
+'Left'then t,u=l-4-p,1 end i(s[1],t,q,u,s[2],s[3],s[4],s[5])q+=h(s[4],s[5])+1
+end end local j=function(j)local k=at('TextLabel',j,{ZIndex=8,
+BackgroundTransparency=1,Font=Enum.Font.ArialBold,Size=UDim2.fromOffset(30,12)})
+return k,at('UIStroke',k.Object,{ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual
+,Color=ae,Thickness=1})end local k=function(k)local l={Root=az(k,5,{
+BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})}local m=l.Root.Object l.
+Track=az(m,5,{BackgroundColor3=Color3.fromRGB(20,20,20)})l.TrackEdge=aB(l.Track,
+ae,1)l.Chip=az(m,6,{BackgroundColor3=ad})l.Under=az(m,6)l.Glow=aH(l.Under,8,3,
+false,true)l.Colors=aC(l.Under,0)l.Text,l.TextEdge=j(m)l.Damage,l.DamageEdge=j(m
+)return l end function aP.Health(l,m,n,o,p,q,r)local s=aT.Health if not s then s
+={Shown=p,Chip=p,Last=p,HitAt=-math.huge,Damage=0}aT.Health=s end if p<s.Last-
+0.01 then local t=aY-s.HitAt<aq s.Damage=(if t then s.Damage else 0)+(s.Last-p)s
+.HitAt=aY aT.FlashAt=aY end s.Last=p if a_.Animate then s.Shown+=(p-s.Shown)*
+math.min(aZ*16,1)if s.Chip<s.Shown then s.Chip=s.Shown elseif aY-s.HitAt>0.4
+then s.Chip+=(s.Shown-s.Chip)*math.min(aZ*6,1)end else s.Shown,s.Chip=p,p end
+local t=a4('Health',k)local u=r=='Top'or r=='Bottom'local v=if u then n-l else o
+-m local w=math.floor(v*s.Shown+0.5)local x=math.floor(v*s.Chip+0.5)local y=q*aT
+.Ease local z=as(s.Shown)local A=p<0.995 local B,C if u then B,C=l,if r=='Top'
+then m-6 else o+4 else B,C=if r=='Right'then n+4 else l-6,m end local D=function
+(D,E)if u then av(D,B,C)aw(D,E,2)else av(D,B,C+v-E)aw(D,2,E)end end D(t.Track,v)
+au(t.Track,'BackgroundTransparency',ax(y*0.85))au(t.TrackEdge,'Transparency',ax(
+y))D(t.Chip,x)au(t.Chip,'Visible',x>w)au(t.Chip,'BackgroundTransparency',ax(y))
+local E=math.floor(s.Shown*100+0.5)if t.Tone~=E then t.Tone=E t.Colors.Object.
+Color=aG(as(E/100))end D(t.Under,w)au(t.Under,'BackgroundColor3',ad)au(t.Under,
+'BackgroundTransparency',ax(y))au(t.Colors,'Rotation',if u then 0 else-90)local
+F=if p<0.3 and a_.Animate then 0.3+0.7*math.abs(math.sin(aY*7))else 0.55 aI(t.
+Glow,z,y*F,a_.Glow)local G,H if u then G,H=B+w,C+1 else G,H=B+1,C+v-w end au(t.
+Text,'Visible',A)if A then av(t.Text,G-15,H-6)au(t.Text,'TextSize',math.max(a_.
+TextSize-6,9))au(t.Text,'Text',tostring(math.floor(s.Shown*100+0.5)))au(t.Text,
+'TextColor3',ad)au(t.Text,'TextTransparency',ax(y))au(t.TextEdge,'Transparency',
+ax(y))end local I=(aY-s.HitAt)/aq local J=a_.Animate and I<1 au(t.Damage,
+'Visible',J)if J then local K=if r=='Right'then 4 else-34 av(t.Damage,G+K,math.
+floor(H-10-18*(1-(1-I)^2)))au(t.Damage,'TextSize',math.max(a_.TextSize-2,11))au(
+t.Damage,'Text','-'..math.floor(s.Damage*100+0.5))au(t.Damage,'TextColor3',ad:
+Lerp(af,math.min(I*2,1)))au(t.Damage,'TextTransparency',ax(y*(1-I*I)))au(t.
+DamageEdge,'Transparency',ax(y*(1-I*I)))end if u then return 6 end return if A
+then 14 else 6 end local l=function(l)local m=az(l,4,{AnchorPoint=aK})return{
+Root=m,Edge=aB(m,ae,1)}end local m=function(m,n,o)local p,q=o.X-n.X,o.Y-n.Y
+local r=math.sqrt(p*p+q*q)av(m,math.floor((n.X+o.X)/2+0.5),math.floor((n.Y+o.Y)/
+2+0.5))aw(m,math.floor(r+1),1)au(m,'Rotation',math.floor(math.deg(math.atan2(q,p
+))*2+0.5)/2)end local n=function(n,o,p,q,r)local s=a4('Segment',l)m(s.Root,n,o)
+au(s.Root,'BackgroundColor3',p)au(s.Root,'BackgroundTransparency',ax(q*aT.Ease))
+au(s.Edge,'Enabled',r)au(s.Edge,'Transparency',ax(q*aT.Ease*0.55))end function
+aP.Line(o,p,q,r)n(o,p,q,r,false)end function aP.Stroke(o,p,q,r)n(o,p,q,r,a_.
+Outline)end function aP.Lines(o,p,q,r,s)local t=q:Lerp(ad,aT.Flash)for u=1,p,2
+do n(o[u],o[u+1],t,r,a_.Outline and not s)end end local o=function(o)local p={
+Root=az(o,4,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})}local q=p.Root
+.Object p.Outline=az(q,3,{AnchorPoint=aK,BackgroundTransparency=1})p.
+OutlineStroke=aB(p.Outline,ae,1)p.Glow=aH(p.Outline,10,2,false,false)aA(p.
+Outline)p.Rim=az(q,4,{AnchorPoint=aK,BackgroundTransparency=1})p.Line=aB(p.Rim,
+ad,1)aA(p.Rim)return p end function aP.Ring(p,q,r,s)local t=a4('Ring',o)local u=
+math.floor(q*2+0.5)local v=r:Lerp(ad,aT.Flash)local w=s*aT.Ease local x,y=math.
+floor(p.X+0.5),math.floor(p.Y+0.5)av(t.Rim,x,y)aw(t.Rim,u,u)au(t.Line,'Color',v)
+au(t.Line,'Transparency',ax(w))av(t.Outline,x,y)aw(t.Outline,u+2,u+2)au(t.
+OutlineStroke,'Transparency',ax(if a_.Outline then w else 0))aI(t.Glow,v,w*0.7,
+a_.Glow and u>=8)end local p=function(p)local q=az(p,0,{AnchorPoint=aK})aC(q,0,
+aJ{{0,0.85},{1,0}})return{Root=q}end function aP.Snapline(q,r,s,t)local u=a4(
+'Snap',p)m(u.Root,q,r)au(u.Root,'BackgroundColor3',s)au(u.Root,
+'BackgroundTransparency',ax(t*aT.Ease))end local q=function(q)local r=az(q,4,{
+AnchorPoint=aK,Size=UDim2.fromOffset(4,4)})return{Root=r,Edge=aB(r,ae,1),Glow=
+aH(r,10,5,false,true)}end function aP.Dot(r,s,t,u)local v=a4('Dot',q)local w=u*
+aT.Ease av(v.Root,math.floor(r+0.5),math.floor(s+0.5))au(v.Root,
+'BackgroundColor3',t)au(v.Root,'BackgroundTransparency',ax(w))au(v.Edge,
+'Transparency',ax(w))aI(v.Glow,t,w*0.8,a_.Glow)end local r=function(r)local s=ac
+.Icons.arrow local t=if s then at('ImageLabel',r,{ZIndex=9,AnchorPoint=aK,
+BackgroundTransparency=1,Image=s,Size=UDim2.fromOffset(40,40)})else at(
+'TextLabel',r,{ZIndex=9,AnchorPoint=aK,BackgroundTransparency=1,Font=Enum.Font.
+GothamBold,TextSize=22,Text=utf8.char(9654),Size=UDim2.fromOffset(40,40)})return
+{Root=t,Picture=s~=nil}end function aP.Arrow(s,t,u,v)local w=a4('Arrow',r)local
+x=if a_.Animate then 0.75+0.25*math.sin(aY*5+aT.Phase*6.3)else 1 local y=v*aT.
+Ease*x av(w.Root,math.floor(s.X+0.5),math.floor(s.Y+0.5))au(w.Root,'Rotation',
+math.floor(math.deg(math.atan2(t.Y,t.X))+0.5))if w.Picture then au(w.Root,
+'ImageColor3',u)au(w.Root,'ImageTransparency',ax(y))else au(w.Root,'TextColor3',
+u)au(w.Root,'TextTransparency',ax(y))end end return aP end end function a.ax()
+local aa=Color3.new(0,0,0)local ab=Color3.fromRGB(255,40,40)local ac=Color3.
+fromRGB(255,220,40)local ad=Color3.fromRGB(60,255,60)local ae=0.35 local af=0.45
+local ag,ah=0.02,0.4 local ai,aj=8,10 local ak=24 local al,am=4,12 local an=6
+local aq=Color3.new(1,1,1)local ar={Small=13,Medium=15,Large=18}local as={UI=
+'UI',System='System',Plex='Plex',Mono='Monospace'}local at={Line=5,Circle=6,
+FilledCircle=5,Triangle=6,FilledTriangle=5,Rectangle=6,FilledRectangle=5,Text=7,
+OutlinedText=9}return function(au,av,aw)local ax=a.load'al'local az=(ax and ax.
+Fonts)or(Drawing and Drawing.Fonts)or{}local aA={Ready=ax~=nil,TextSize=15}local
+aB,aC={},0 local aD=az.Plex or az.UI or 2 local aE=true local aF=true local aG=
+true local aH=function(aH,aI,aJ,aK,aL,aM,aN,aO,aP,aQ)aC+=1 local aR=aB[aC]if not
+aR then aR={}aB[aC]=aR end aR[1],aR[2],aR[3],aR[4],aR[5]=aH,aI,aJ,aK,aL aR[6],aR
+[7],aR[8],aR[9],aR[10]=aM,aN,aO,aP,aQ end aA.Push=aH if ax then local aI=ax.
+GetPaint(aw):Connect(function()for aI=1,aC do local aJ=aB[aI]local aK=aJ[1]ax[aK
+](table.unpack(aJ,2,at[aK]+1))end end)av(function()aC=0 pcall(function()aI:
+Disconnect()end)end)end function aA.Body()end local aI={'Line','Lines','Stroke',
+'Snapline','Ring','Text','Stack','Box','Side','Health','Dot','Arrow','Body'}
+local aJ={}local aK,aL=false local aM={}local aN=function()local aN=au[
+'Visuals/Players/ScreenGui']local aO=aN~=nil and aN.Value==true if aO==aK then
+return end aK=aO if aO then aL=aL or a.load'aw'(aw,av)for aP,aQ in aI do aJ[aQ]=
+aJ[aQ]or aA[aQ]aA[aQ]=aL[aQ]end else for aP,aQ in aI do aA[aQ]=aJ[aQ]end aL.
+Hide()end end function aA.Clear()aN()aC=0 if aK then aL.Clear()end end function
+aA.Begin()aN()aC=0 aD=az[as[au['Visuals/Players/Font'].Value]or'Plex']or az.Plex
+or 2 aA.TextSize=ar[au['Visuals/Players/TextSize'].Value]or ar.Medium aE=au[
+'Visuals/Players/TextOutline'].Value aF=au['Visuals/Players/Fade'].Value aG=au[
+'Visuals/Players/Glow'].Value if aK then aM.Font,aM.TextSize=au[
+'Visuals/Players/Font'].Value,aA.TextSize aM.Outline,aM.Glow=aE,aG aM.Animate=au
+['Visuals/Players/GuiAnimations'].Value aL.Begin(aM)end end function aA.Fade(aO,
+aP)if not aF then return 1 end local aQ=(aO/math.max(aP,1)-ae)/(1-ae)return 1-
+math.clamp(aQ,0,1)*(1-af)end function aA.Line(aO,aP,aQ,aR)aH('Line',aO,aP,aQ,aR,
+1)end function aA.Lines(aO,aP,aQ,aR,aT)if aE and not aT then for aV=1,aP,2 do
+aH('Line',aO[aV],aO[aV+1],aa,aR*0.75,3)end end for aV=1,aP,2 do aH('Line',aO[aV]
+,aO[aV+1],aQ,aR,1)end end local aO={}function aA.Stroke(aP,aQ,aR,aT)aO[1],aO[2]=
+aP,aQ aA.Lines(aO,2,aR,aT)end function aA.Snapline(aP,aQ,aR,aT)local aV=(aQ-aP)/
+an local aW=aP for aX=1,an do local aY=if aX==an then aQ else aP+aV*aX aH('Line'
+,aW,aY,aR,aT*(0.15+0.85*aX/an),1)aW=aY end end function aA.Ring(aP,aQ,aR,aT)if
+aE then aH('Circle',aP,aQ,aa,aT*0.75,20,3)end aH('Circle',aP,aQ,aR,aT,20,1)end
+function aA.Text(aP,aQ,aR,aT,aV,aW)aV=aV or aA.TextSize if aE then aH(
+'OutlinedText',aQ,aD,aV,aR,aT,aa,aT,aP,not aW)else aH('Text',aQ,aD,aV,aR,aT,aP,
+not aW)end end function aA.Stack(aP,aQ,aR,aT,aV,aW)aW=aW or#aP local aX=aA.
+TextSize-1 local aY=if aV then aR-aW*aX else aR for aZ=1,aW do aA.Text(aP[aZ][1]
+,Vector2.new(aQ,aY+(aZ-1)*aX),aP[aZ][2],aT)end end function aA.Box(aP,aQ,aR,aT,
+aV,aW,aX,aY)local aZ,a_=aR-aP,aT-aQ local a0=aG and a_>=ak local a1,a2 if a0 or
+aX~='Corners'then a1,a2=Vector2.new(aP,aQ),Vector2.new(aZ,a_)end if aY then
+local a3=math.clamp(a_//ai,1,aj)local a4=aQ for a5=1,a3 do local a6=aQ+math.
+floor(a_*a5/a3+0.5)local a7=ag+(ah-ag)*(a5-0.5)/a3 aH('FilledRectangle',Vector2.
+new(aP,a4),Vector2.new(aZ,a6-a4),aV,aW*a7,0)a4=a6 end end if aX=='Corners'then
+local a3=math.max(math.floor(math.min(aZ,a_)*0.25),3)for a4=if a0 then 1 else 2,
+2 do local a5,a6,a7=aa,1,3 if a4==1 then a5,a6,a7=aV,0.45,5 end for a8=1,4 do
+local b,c=aP,1 local d,e=aQ,1 if a8%2==0 then b,c=aR,-1 end if a8>2 then d,e=aT,
+-1 end aH('Line',Vector2.new(b-c,d),Vector2.new(b+c*(a3+1),d),a5,aW*a6,a7)aH(
+'Line',Vector2.new(b,d-e),Vector2.new(b,d+e*(a3+1)),a5,aW*a6,a7)end end for a4=1
+,4 do local a5,a6=aP,a3 local a7,a8=aQ,a3 if a4%2==0 then a5,a6=aR,-a3 end if a4
+>2 then a7,a8=aT,-a3 end local b=Vector2.new(a5,a7)aH('Line',b,Vector2.new(a5+a6
+,a7),aV,aW,1)aH('Line',b,Vector2.new(a5,a7+a8),aV,aW,1)end else if a0 then aH(
+'Rectangle',a1,a2,aV,aW*0.14,0,7)aH('Rectangle',a1,a2,aV,aW*0.3,0,5)end aH(
+'Rectangle',a1,a2,aa,aW,0,3)aH('Rectangle',a1,a2,aV,aW,0,1)end end function aA.
+Side(aP,aQ,aR,aT,aV,aW,aX)local aY=aT-2 if aP=='Top'then aY=aT-3-aX for aZ,a_ in
+aQ do aY-=a_[4]-1 end elseif aP=='Bottom'then aY=aW+2+aX end for aZ,a_ in aQ do
+local a0,a1=a_[1],a_[4]if aP=='Right'then aA.Text(a0,Vector2.new(aV+4+aX,aY),a_[
+2],a_[3],a1,true)elseif aP=='Left'then aA.Text(a0,Vector2.new(aR-4-aX-#a0*a1*
+0.25,aY),a_[2],a_[3],a1)else aA.Text(a0,Vector2.new((aR+aV)/2,aY),a_[2],a_[3],a1
+)end aY+=a1-1 end end local aP=function(aP)return if aP>0.5 then ac:Lerp(ad,aP*2
+-1)else ab:Lerp(ac,aP*2)end function aA.Health(aQ,aR,aT,aV,aW,aX,aY)local aZ=aW<
+0.995 local a_=if aZ then tostring(math.floor(aW*100+0.5))else''local a0=math.
+max(aA.TextSize-2,11)local a1=aY=='Top'or aY=='Bottom'local a2=if a1 then aT-aQ
+else aV-aR local a3=math.floor(a2*aW+0.5)local a4=math.clamp(a2//al,1,am)local
+a5,a6,a7,a8 if a1 then a6=if aY=='Top'then aR-7 else aV+3 aH('FilledRectangle',
+Vector2.new(aQ-1,a6),Vector2.new(a2+2,4),aa,aX,0)a7,a8=aT+3+#a_*a0*0.25,a6+2-a0/
+2 else a5=if aY=='Right'then aT+3 else aQ-7 aH('FilledRectangle',Vector2.new(a5,
+aR-1),Vector2.new(4,a2+2),aa,aX,0)a7=if aY=='Right'then a5+6+#a_*a0*0.25 else a5
+-2-#a_*a0*0.25 a8=aV-a3-a0/2 end local b=0 for c=1,a4 do local d=math.min(math.
+floor(a2*c/a4+0.5),a3)if d<=b then break end local e=aP((c-0.5)/a4)if a1 then
+aH('FilledRectangle',Vector2.new(aQ+b,a6+1),Vector2.new(d-b,2),e,aX,0)else aH(
+'FilledRectangle',Vector2.new(a5+1,aV-d),Vector2.new(2,d-b),e,aX,0)end b=d end
+if aZ then aA.Text(a_,Vector2.new(a7,a8),aq,aX,a0)end if aY=='Top'or aY==
+'Bottom'then return 7 end return if aZ then 25 else 7 end function aA.Dot(aQ,aR,
+aT,aV)local aW=Vector2.new(aQ,aR)if aG then aH('FilledCircle',aW,8,aT,aV*0.2,4)
+end aH('FilledCircle',aW,5,aa,aV,4)aH('FilledCircle',aW,3.5,aT,aV,4)end function
+aA.Arrow(aQ,aR,aT,aV,aW)local aX=Vector2.new(-aR.Y,aR.X)local aY=aQ+aR*aW local
+aZ=aQ-aR*aW*0.2 local a_=aZ+aX*aW*0.7 local a0=aZ-aX*aW*0.7 local a1=aQ+aR*aW*
+0.2 if aG then aH('Line',aY,a_,aT,aV*0.22,6)aH('Line',a_,a1,aT,aV*0.22,6)aH(
+'Line',a1,a0,aT,aV*0.22,6)aH('Line',a0,aY,aT,aV*0.22,6)end aH('FilledTriangle',
+aY,a_,a1,aT,aV)aH('FilledTriangle',aY,a1,a0,aT,aV)aH('Line',aY,a_,aa,aV,1)aH(
+'Line',a_,a1,aa,aV,1)aH('Line',a1,a0,aa,aV,1)aH('Line',a0,aY,aa,aV,1)end return
+aA end end function a.ay()local aa=game:GetService'RunService'local ab=game:
+GetService'Players'local ac=game:GetService'CoreGui'local ad=a.load'aa'local ae=
+a.load'ac'local af=a.load'ax'local ag=a.load'ai'local ah=a.load'ad'local ai=ad.
+Flags local aj=ab.LocalPlayer local ak=0.1 local al=6 local am=1 local an=6
+local aq=12 local ar=Color3.new(1,1,1)local as=Color3.fromRGB(210,210,210)local
+at=1.04 local au=0.12 local av=4 local aw=0.07 local ax={Crouching='CROUCH',
+Running='RUN',Swimming='SWIM',SprintSwimming='SWIM',Climbing='CLIMB',Sitting=
+'SIT'}local az=Color3.fromRGB(255,90,90)local aA=Color3.fromRGB(255,220,90)local
+aB=Color3.fromRGB(110,215,255)local aC=Color3.fromRGB(255,160,60)local aD=Color3
+.fromRGB(190,140,255)local aE={'Sight','Barrel','Underbarrel'}local aF={'Head',
+'UpperTorso','LowerTorso','LeftUpperArm','LeftLowerArm','LeftHand',
+'RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg',
+'LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'}local aG={Neck={'Head',
+'Neck'},Waist={'UpperTorso','Waist'},LeftShoulder={'LeftUpperArm','LeftShoulder'
+},LeftElbow={'LeftLowerArm','LeftElbow'},LeftWrist={'LeftHand','LeftWrist'},
+RightShoulder={'RightUpperArm','RightShoulder'},RightElbow={'RightLowerArm',
+'RightElbow'},RightWrist={'RightHand','RightWrist'},LeftHip={'LeftUpperLeg',
+'LeftHip'},LeftKnee={'LeftLowerLeg','LeftKnee'},LeftAnkle={'LeftFoot',
+'LeftAnkle'},RightHip={'RightUpperLeg','RightHip'},RightKnee={'RightLowerLeg',
+'RightKnee'},RightAnkle={'RightFoot','RightAnkle'}}local aH={{'Head','Neck'},{
+'Neck','Waist'},{'Neck','LeftShoulder'},{'LeftShoulder','LeftElbow'},{
+'LeftElbow','LeftWrist'},{'LeftWrist','LeftHand'},{'Neck','RightShoulder'},{
+'RightShoulder','RightElbow'},{'RightElbow','RightWrist'},{'RightWrist',
+'RightHand'},{'Waist','LeftHip'},{'LeftHip','LeftKnee'},{'LeftKnee','LeftAnkle'}
+,{'LeftAnkle','LeftFoot'},{'Waist','RightHip'},{'RightHip','RightKnee'},{
+'RightKnee','RightAnkle'},{'RightAnkle','RightFoot'}}local aI={Head='Head',
+LeftHand='LeftHand',RightHand='RightHand',LeftFoot='LeftFoot',RightFoot=
+'RightFoot'}return function(aJ)local aK=ag.Classes.Animators local aL=ag.
+Interface.PlayerList local aM pcall(function()aM=ag.Configs.ItemData end)local
+aN=ac if typeof(gethui)=='function'then pcall(function()aN=gethui()end)end local
+aO={}local aP={}local aQ=af(ai,ad.OnCleanup,2)if not aQ.Ready then warn
+[[[Onyx] player ESP: this executor cannot draw, only chams will show]]end local
+aR=function(aR)if aR.ChamsShown then for aT,aV in aR.Chams do aV.Visible=false
+end aR.ChamsShown=false end end local aT=function(aT)for aV,aW in aT.Chams do
+pcall(function()aW:Destroy()end)end table.clear(aT.Chams)aT.ChamsShown=false aT.
+ChamState=nil end local aV=function(aV)for aW,aX in aV.SizeWatch do aX:
+Disconnect()end table.clear(aV.SizeWatch)table.clear(aV.Sizes)end local aW=
+function(aW)for aX,aY in aW.Connections do aY:Disconnect()end aV(aW)aT(aW)aO[aW.
+Model]=nil end local aX=function(aX)local aY=aX.Model local aZ,a_={},{}for a0,a1
+in aF do local a2=aY:FindFirstChild(a1)if a2 and a2:IsA'BasePart'then table.
+insert(aZ,a2)a_[a1]=a2 end end if#aZ==0 then for a0,a1 in aY:GetChildren()do if
+a1:IsA'BasePart'and a1.Name~='HumanoidRootPart'then table.insert(aZ,a1)end end
+end local a0={}for a1,a2 in aG do local a3=a_[a2[1] ]local a4=a3 and a3:
+FindFirstChild(a2[2])if a4 and a4:IsA'Motor6D'then a0[a1]=a4 end end local a1=aX
+.Parts local a2=a1~=nil and#a1==#aZ if a2 then for a3,a4 in aZ do if a1[a3]~=a4
+then a2=false break end end end if not a2 then aV(aX)for a3,a4 in aZ do table.
+insert(aX.SizeWatch,a4:GetPropertyChangedSignal'Size':Connect(function()aX.Sizes
+[a3]=nil end))end end aX.Parts=if a2 then a1 else aZ aX.Named=a_ aX.Motors=a0 aX
+.Root=aY:FindFirstChild'HumanoidRootPart'or aY.PrimaryPart or aZ[1]aX.Humanoid=
+aY:FindFirstChildOfClass'Humanoid'aX.Dirty=#aZ<#aF aX.NextRebuild=os.clock()+am
+end local aY=function(aY,aZ,a_)local a0=aO[aY]if a0 then a0.Player=aZ return a0
+end a0={Model=aY,Player=aZ,Dead=a_,Chams={},ChamsShown=false,Connections={},
+Sizes={},SizeWatch={},Dirty=true,NextRebuild=0}local a1=function()a0.Dirty=true
+a0.NextRebuild=0 end table.insert(a0.Connections,aY.ChildAdded:Connect(a1))table
+.insert(a0.Connections,aY.ChildRemoved:Connect(a1))aO[aY]=a0 return a0 end local
+aZ=function(aZ)for a_,a0 in aZ:GetChildren()do if a0:IsA'Model'then aP[a0]=true
+end end ae.Connection(aZ.ChildAdded:Connect(function(a_)if a_:IsA'Model'then aP[
+a_]=true end end))ae.Connection(aZ.ChildRemoved:Connect(function(a_)aP[a_]=nil
+end))end ae.NewThread(function()local a_=workspace:WaitForChild('Corpses',30)if
+a_ then aZ(a_)end end)local a_=function(a_,a0)local a1=a_.Animator if a1 and a1.
+States and not a1.Destroyed then return a1 end if a0<(a_.NextAnimator or 0)then
+return nil end a_.NextAnimator=a0+am local a2,a3=pcall(aK.find,a_.Model)a_.
+Animator=if a2 then a3 else nil return a_.Animator end local a0=function(a0)
+local a1=aM and aM[a0]return if type(a1)=='table'and a1.DisplayName then a1.
+DisplayName else a0 end local a1=function(a1,a2,a3)local a4=a_(a1,a2)local a5=a4
+and a4.States and a4.States.EquippedItem local a6=type(a5)=='table'and a5.
+ItemName or nil if not a6 or a6==''then local a7=a1.Model:FindFirstChild
+'Equipped'local a8=a7 and a7:FindFirstChildWhichIsA'Model'a6=a8 and a8.Name end
+if not a6 and ag.Missing then local a7=a1.Model:FindFirstChildWhichIsA'Tool'a6=
+a7 and a7.Name end if not a6 then return nil end local a7=a3 and type(a5)==
+'table'and a5.Attachments if type(a7)~='table'then return a0(a6)end local a8=a1.
+Held if not a8 then a8={Fitted={}}a1.Held=a8 end local b=a8.Name==a6 for c,d in
+aE do local e=a7[d]if a8.Fitted[d]~=e then a8.Fitted[d]=e b=false end end if b
+then return a8.Text end local c={}for d,e in aE do local f=a7[e]if type(f)==
+'string'and f~=''then table.insert(c,a0(f))end end local d=a0(a6)if#c>0 then d
+..=` [{table.concat(c,', ')}]`end a8.Name,a8.Text=a6,d return d end local a2=
+function(a2)return a2==true or(type(a2)=='string'and a2~='')end local a3=
+function(a3,a4)local a5=a_(a3,a4)local a6=a5 and a5.States local a7=a6~=nil and
+a6.InventorySearch==true local a8=a6~=nil and(a6.Zooming==true or a2(a6.
+Binoculars))if not a7 then a3.ClosedInventory=nil elseif a8 and a3.WasAiming==
+false then a3.ClosedInventory=true end a3.WasAiming=a8 a3.InInventory=a7 and not
+a8 and not a3.ClosedInventory end local a4={Top={},Bottom={},Left={},Right={}}
+local a5={Top=0,Bottom=0,Left=0,Right=0}local a6,a7={},0 local a8=function()a7=0
+for a8,b in a4 do table.clear(b)a5[a8]=0 end end local b=function(b,c,d,e,f,g)a7
++=1 local h=a6[a7]if not h then h={}a6[a7]=h end h[1],h[2],h[3],h[4],h[5]=c,d,e,
+f or aQ.TextSize,g table.insert(a4[b],h)end local c=function(c,d,e,f,g)if ag.
+IsReloading and ag.IsReloading(c.Model)then b(e,'RELOAD',aC,f,g,'Flag')end local
+h=a_(c,d)local i=h and h.States if not i then return end if i.Zooming==true then
+b(e,'AIM',az,f,g,'Flag')end local j=ax[i.MoveState]if j then b(e,j,ar,f,g,'Flag'
+)end if a2(i.Light)then b(e,'LIGHT',aA,f,g,'Flag')end if a2(i.Binoculars)then b(
+e,'BINOCS',aB,f,g,'Flag')end if c.InInventory then b(e,'INVENTORY',aD,f,g,'Flag'
+)end end local d=function(d,e,f,g)local h=a_(d,e)local i=h and h.States if not i
+or i.Zooming~=true then return false end local j=i.LookDirection if typeof(j)~=
+'Vector3'or j.Magnitude<0.01 then return false end j=j.Unit local k=g-f.Position
+local l=k:Dot(j)return l>0 and(k-j*l).Magnitude<=math.max(av,l*aw)end local e=
+function(e,f,g)local h=a_(e,f)local i=h and h.States and h.States.LookDirection
+if typeof(i)=='Vector3'and i.Magnitude>0.01 then return i.Unit end return g.
+CFrame.LookVector end local f=function(f,g)if g<(f.NextSquad or 0)then return f.
+Squad==true end f.NextSquad=g+0.5 local h,i=pcall(aL.IsSquadCharacter,aL,f.Model
+)f.Squad=h and i==true return f.Squad end local g=CFrame.identity local h,i,j=0,
+0,1 local k,l,m,n=1,1,1,1 local o=function(o)local p=-o.Z return Vector2.new(h+o
+.X/p*j,i-o.Y/p*j)end local p=function(p,q)local r,s=-p.Z,-q.Z if r<=ak and s<=ak
+then return nil,nil end if r<=ak then p=p:Lerp(q,(ak-r)/(s-r))elseif s<=ak then
+q=q:Lerp(p,(ak-s)/(r-s))end return o(p),o(q)end local q=function(q)local r=-q.Z
+if r<-al then return false end return math.abs(q.X)<=r*k+al*m and math.abs(q.Y)
+<=r*l+al*n end local r=function(r)local s,t=r.Sizes,ag.HitboxRealSizes local u,v
+,w,x=math.huge,math.huge,-math.huge,-math.huge for y,z in r.Parts do local A=g*z
+.CFrame local B=t and t[z]if B then s[y]=nil else B=s[y]if not B then B=z.Size s
+[y]=B end end local C=B*0.5 local D=A.Position local E,F,G=A.XVector*C.X,A.
+YVector*C.Y,A.ZVector*C.Z for H=1,4 do local I=if H<=2 then D+E else D-E I=if H%
+2==1 then I+F else I-F local J,K=I+G,I-G local L,M=-J.Z,-K.Z if L<=ak or M<=ak
+then return nil end local N,O=J.X/L,K.X/M if N>O then N,O=O,N end if N<u then u=
+N end if O>w then w=O end local P,Q=J.Y/L,K.Y/M if P>Q then P,Q=Q,P end if P<v
+then v=P end if Q>x then x=Q end end end if u==math.huge then return nil end
+return h+u*j,i-x*j,h+w*j,i-v*j end local s=function(s)local t=ai[s]return t.
+Color.Value,1-t.Color.Alpha end local t={Whitelist=Color3.fromRGB(96,200,120),
+Target=Color3.fromRGB(230,88,88)}local u local v=function(v)if ah.IsSpared(v)
+then return t.Whitelist end return if ah.IsPreferred(v)then t.Target else nil
+end local w=function(w,x,y,z)return u or(if w then x.SquadColor else y),z end
+local x local y=function(y,z)local A=x if A then for B,C in A do if type(C)==
+'table'and C.Character==z and type(C.Health)=='table'then local D=C.Health[1]if
+type(D)=='number'then return math.clamp(D/100,0,1)end end end end local B=y.
+Humanoid if B and B.Parent and B.MaxHealth>0 and B.Health<B.MaxHealth then
+return math.clamp(B.Health/B.MaxHealth,0,1)end if y.Player and ag.EstimateHealth
+then return ag.EstimateHealth(y.Player)end return nil end local z=function(z,A)
+local B=aI[A]if B then local C=z.Named[B]return C and C.Position end local C=z.
+Motors[A]local D=C and C.Part1 if D then return D.CFrame*C.C1.Position end local
+E=z.Named[aG[A][1] ]return E and E.Position end local A={}local B=function(B,C)
+local D=A[C]if not D then local E=z(B,C)D=E and g*E A[C]=D end return D end
+local C={}local D=60 local E=function(E,F,G,H)table.clear(A)local I=0 for J,K in
+aH do local L,M=B(E,K[1]),B(E,K[2])if L and M then local N,O=p(L,M)if N then C[I
++1],C[I+2]=N,O I+=2 end end end aQ.Lines(C,I,F,G,H)end local F=function(F,G,H)
+local I=Vector2.new(F.X,-F.Y)I=if I.Magnitude>0.001 then I.Unit else Vector2.
+new(0,1)local J=Vector2.new(h,i)+I*(math.min(h,i)*0.8)aQ.Arrow(J,I,G,H,aq)end
+local G=RaycastParams.new()G.FilterType=Enum.RaycastFilterType.Exclude G.
+IgnoreWater=true G.RespectCanCollide=true local H=function(H,I,J)if J<(H.
+NextSight or 0)then return H.Seen end H.NextSight=J+au local K=H.Named.Head or H
+.Root local L=I.CFrame.Position local M={H.Model,I}if aj.Character then table.
+insert(M,aj.Character)end local N=workspace:FindFirstChild'Characters'if N then
+table.insert(M,N)end local O=workspace:FindFirstChild'Effects'if O then table.
+insert(M,O)end if ah.Vehicle then table.insert(M,ah.Vehicle)end G.
+FilterDescendantsInstances=M H.Seen=workspace:Raycast(L,K.Position-L,G)==nil
+return H.Seen end local I=function(I,J,K,L,M,N,O)if not J or not K.Chams then
+aR(I)return end if I.ChamsShown and I.ChamsFor==I.Parts and not I.Dead and not
+q(O)then return end if I.ChamsFor~=I.Parts then aT(I)I.ChamsFor=I.Parts for P,Q
+in I.Parts do local R=Instance.new'BoxHandleAdornment'R.Adornee=Q R.ZIndex=5 R.
+Visible=false R.Parent=aN I.Chams[Q]=R end end local P if u then P=u elseif L
+then P=K.SquadColor elseif K.Rainbow then P=K.RainbowColor elseif K.VisibleCheck
+and H(I,M,N)then P=K.VisibleColor else P=K.ChamsColor end local Q=1-K.Fill*K.
+ChamsOpacity*K.Pulse local R=I.ChamState if not R then R={Sizes={},NextSize=0}I.
+ChamState=R end local S=N>=R.NextSize if S then R.NextSize=N+0.25 end local T=R.
+Color~=P local U=R.Transparency==nil or math.abs(R.Transparency-Q)>0.004 local V
+=R.Walls~=K.Walls local W=not I.ChamsShown local X=ag.HitboxRealSizes if not(S
+or T or U or V or W)then return end for Y,Z in I.Chams do if S then local _=((X
+and X[Y])or Y.Size)*at if R.Sizes[Y]~=_ then R.Sizes[Y]=_ Z.Size=_ end end if T
+then Z.Color3=P end if V then Z.AlwaysOnTop=K.Walls end if U then Z.Transparency
+=Q end if W then Z.Visible=true end end R.Color,R.Walls=P,K.Walls if U then R.
+Transparency=Q end I.ChamsShown=true end local a9=function(J,K,L,M,N)local O=J.
+Model if J.Dirty and M>=J.NextRebuild then aX(J)end local P=J.Root if not P or
+not P.Parent or#J.Parts==0 then aR(J)return end local Q=J.Dead local R=not Q and
+f(J,M)u=J.Player and v(J.Player)or nil local S=if Q then K.Show['Dead Players']
+elseif R then K.Show['Squad Members']else K.Show.Enemies local T=P.Position
+local U=(T-L).Magnitude local V=g*T S=S==true and U<=K.MaxDistance I(J,S,K,R,N,M
+,V)J.Distance=U if not Q then a3(J,M)end if not S or not K.Enabled then return
+end aQ.Body(J)local W=aQ.Fade(U,K.MaxDistance)local X=J.Named.Head local Y=K.
+Warn and not Q and not R and X~=nil and K.Mine~=nil and d(J,M,X,K.Mine)local Z,_
+,a9,ba local bb=not q(V)if not bb then Z,_,a9,ba=r(J)if Z and(a9<0 or Z>h*2 or
+ba<0 or _>i*2)then Z,bb=nil,true elseif not Z and V.Z>0 then bb=true end end if
+not Z then if bb and K.Arrows and not Q then local bc,bd=w(R,K,K.ArrowColor,K.
+ArrowOpacity)if Y then bc,bd=K.WarnColor,K.WarnOpacity end F(V,bc,bd*W)end
+return end Z,_=math.floor(Z)-1,math.floor(_)-1 a9,ba=math.ceil(a9)+1,math.ceil(
+ba)+1 local bc=(Z+a9)/2 local bd if Y then bd=K.WarnColor elseif K.Sight and not
+u and not R and not Q and H(J,N,M)then bd=K.SightColor end if K.Snaplines and
+not Q then local be,bf=w(R,K,K.SnaplineColor,K.SnaplineOpacity)aQ.Snapline(
+Vector2.new(h,i*2),Vector2.new(bc,ba),bd or be,bf*W)end if K.Boxes then local be
+,bf=w(R,K,K.BoxColor,K.BoxOpacity)be=bd or be aQ.Box(Z,_,a9,ba,be,bf*W,K.
+BoxStyle,K.BoxFill)end if K.Skeleton then local be,bf=w(R,K,K.SkeletonColor,K.
+SkeletonOpacity)E(J,bd or be,bf*W,ba-_<D)end if K.HeadDot and X then local be=g*
+X.Position local bf=-be.Z if bf>ak then local bg,bh=w(R,K,K.HeadDotColor,K.
+HeadDotOpacity)local bi=math.clamp(((ag.HitboxRealSizes and ag.HitboxRealSizes[X
+])or X.Size).Y*0.5/bf*j,2,60)aQ.Ring(o(be),bi,bg,bh*W)end end if K.Look and X
+and not Q then local be=X.Position local bf,bg=p(g*be,g*(be+e(J,M,X)*an))if bf
+then local bh,bi=w(R,K,K.LookColor,K.LookOpacity)aQ.Stroke(bf,bg,bh,bi*W)end end
+local be=K.Layout a8()if K.Health and not Q then local bf=y(J,O)if bf then a5[be
+.Health]=aQ.Health(Z,_,a9,ba,bf,W,be.Health)end end if K.Names then local bf=if
+Q then'Corpse'elseif J.Player then ag.ShownName(J.Player,K.DisplayName)else O.
+Name local bg,bh=w(R,K,K.NameColor,K.NameOpacity)b(be.Name,bf,bg,bh*W,nil,'Name'
+)end if K.Distance then local bf=math.round(U)if J.Studs~=bf then J.Studs,J.
+StudsText=bf,string.format('%d studs',bf)end b(be.Distance,J.StudsText,ar,W,nil,
+'Info')end if(K.Item or K.Attachments)and not Q then local bf=a1(J,M,K.
+Attachments)if bf then b(be.Item,bf,as,W,nil,'Info')end end if not Q and(K.Flags
+or Y)then local bf=math.max(aQ.TextSize-3,11)if Y then b(be.Flags,
+'AIMING AT YOU',K.WarnColor,W,bf,'Flag')end if K.Flags then c(J,M,be.Flags,W,bf)
+end end for bf,bg in a4 do if#bg>0 then aQ.Side(bf,bg,Z,_,a9,ba,a5[bf])end end
+end local ba={}local bb={}local bc={}local bd=false local be=function(be,bf)
+return(be.Distance or 0)>(bf.Distance or 0)end ae.Connection(aa.RenderStepped:
+Connect(function()local bf=ai['Visuals/Players/Enabled'].Value local bg=ai[
+'Visuals/Chams/Enabled'].Value aQ.Begin()if not bf and not bg then if not bd
+then for bh,bi in aO do aW(bi)end bd=true end return end bd=false local bh=
+workspace.CurrentCamera if not bh then return end local bi=bh.ViewportSize g=bh.
+CFrame:Inverse()h,i=bi.X/2,bi.Y/2 l=math.tan(math.rad(bh.FieldOfView)/2)k=l*bi.X
+/math.max(bi.Y,1)m,n=math.sqrt(1+k*k),math.sqrt(1+l*l)j=i/l ba.Enabled=bf ba.
+Show=ai['Visuals/Players/Show'].Value or{}ba.MaxDistance=ai[
+'Visuals/Players/MaxDistance'].Value ba.SquadColor=ai[
+'Visuals/Players/SquadColor'].Value ba.Boxes=ai['Visuals/Players/Boxes'].Value
+ba.BoxColor,ba.BoxOpacity=s'Visuals/Players/Boxes'ba.BoxStyle=ai[
+'Visuals/Players/BoxStyle'].Value ba.BoxFill=ai['Visuals/Players/BoxFill'].Value
+ba.Names=ai['Visuals/Players/Names'].Value ba.NameColor,ba.NameOpacity=s
+'Visuals/Players/Names'local J=ai['Visuals/Players/Info'].Value or{}ba.Health=J[
+'Health Bar']==true ba.Distance=J.Distance==true ba.Item=J['Held Item']==true ba
+.Attachments=J.Attachments==true ba.Flags=ai['Visuals/Players/Flags'].Value ba.
+Sight=ai['Visuals/Players/Visible'].Value ba.SightColor=ai[
+'Visuals/Players/Visible'].Color.Value ba.Warn=ai['Visuals/Players/AimWarning'].
+Value ba.WarnColor,ba.WarnOpacity=s'Visuals/Players/AimWarning'ba.Snaplines=ai[
+'Visuals/Players/Snaplines'].Value ba.SnaplineColor,ba.SnaplineOpacity=s
+'Visuals/Players/Snaplines'ba.Skeleton=ai['Visuals/Players/Skeleton'].Value ba.
+SkeletonColor,ba.SkeletonOpacity=s'Visuals/Players/Skeleton'ba.Arrows=ai[
+'Visuals/Players/Arrows'].Value ba.ArrowColor,ba.ArrowOpacity=s
+'Visuals/Players/Arrows'ba.HeadDot=ai['Visuals/Players/HeadDot'].Value ba.
+HeadDotColor,ba.HeadDotOpacity=s'Visuals/Players/HeadDot'ba.Look=ai[
+'Visuals/Players/Look'].Value ba.LookColor,ba.LookOpacity=s
+'Visuals/Players/Look'x=nil if ba.Health then local K=aL and aL.IsSquadCharacter
+if typeof(K)=='function'then local L,M=pcall(debug.getupvalue,K,1)if L and type(
+M)=='table'then x=M end end end ba.DisplayName=ai['Visuals/Players/NameSource'].
+Value=='Display Name'ba.Layout=ai['Visuals/Players/Layout'].Value ba.Chams=bg ba
+.ChamsColor,ba.ChamsOpacity=s'Visuals/Chams/Enabled'ba.Walls=ai[
+'Visuals/Chams/Walls'].Value ba.Fill=ai['Visuals/Chams/Fill'].Value ba.
+VisibleCheck=ai['Visuals/Chams/Visible'].Value ba.VisibleColor=ai[
+'Visuals/Chams/Visible'].Color.Value local K=ai['Visuals/Chams/Effect'].Value ba
+.Pulse=if K=='Pulse'then 0.55+0.45*math.sin(os.clock()*4)else 1 ba.Rainbow=K==
+'Rainbow'ba.RainbowColor=Color3.fromHSV((os.clock()*0.25)%1,0.75,1)local L=aj.
+Character and aj.Character:FindFirstChild'HumanoidRootPart'local M=if L then L.
+Position else bh.CFrame.Position local N=os.clock()ba.Mine=L and L.Position
+table.clear(bb)table.clear(bc)for O,P in ab:GetPlayers()do local Q=P~=aj and P.
+Character if Q and Q.Parent then bb[Q]=true table.insert(bc,aY(Q,P,false))end
+end if ba.Show['Dead Players']then for O in aP do if O.Parent then bb[O]=true
+table.insert(bc,aY(O,nil,true))end end end table.sort(bc,be)for O,P in bc do a9(
+P,ba,M,N,bh)end for O,P in aO do if not bb[O]then aW(P)end end end))ad.
+OnCleanup(function()for bf,bg in aO do aW(bg)end table.clear(aO)table.clear(aP)
+end)end end function a.az()local aa=game:GetService'Players'local ab=game:
+GetService'RunService'local ac=a.load'aa'local ad=a.load'b'local ae=a.load'ac'
+local af=a.load'ad'local ag=a.load'ai'local ah=ac.Flags local ai=aa.LocalPlayer
+local aj=10 local ak=10 local al=2.5 local am=5 local an=30 local aq=0.7 return
+function(ar)local as for at,au in ad.GetUpvalues(ag.Libraries.Network.Add)do if
+type(au)=='table'and rawget(au,'Replicate Shot')then as=au break end end if not
+as then warn'[Onyx] shot warning: could not find the network handlers'return end
+local at=false local au=function(au,av)local aw=as[au]if not aw then warn(
+'[Onyx] no network handler '..au)return end local ax=function(...)local ax=table
+.pack(aw(...))local az,aA=true if not at then az,aA=pcall(av,...)end if not az
+then warn(`[Onyx] {au}:`,aA)end return table.unpack(ax,1,ax.n)end as[au]=ax ac.
+OnCleanup(function()if as[au]==ax then as[au]=aw end end)end local av={}local aw
+={}local ax={}ag.ShotAtBy=function(az)local aA=av[az]return if aA and os.clock()
+-aA<ak then aA else nil end local az=function()local az=ai.Character return az
+and(az:FindFirstChild'Head'or az:FindFirstChild'HumanoidRootPart')end local aA=
+function(aA,aB,aC,aD)local aE=aB.Unit local aF=(aC-aA):Dot(aE)if aF<=0 then
+return nil end local aG=aA+aE*aF local aH=ag.Configs.ItemData[aD]local aI=type(
+aH)=='table'and aH.FireConfig and(aH.FireConfig.MuzzleVelocity or 0)if aI and aI
+>0 then local aJ=aF/(aI*ag.Configs.Globals.MuzzleVelocityMod)aG+=Vector3.new(0,
+ag.Configs.Globals.ProjectileGravity*aJ*aJ,0)end return(aG-aC).Magnitude end
+local aB=function(aB)local aC=aB.Character if af.IsSpared(aB,aC)then return true
+end local aD,aE=pcall(ag.Interface.PlayerList.IsSquadCharacter,ag.Interface.
+PlayerList,aC)return aD and aE==true end local aC=function(aC,aD,aE)local aF=ax[
+aC]if not aF then local aG=Drawing.new'Triangle'aG.Filled=true aG.Visible=false
+aF={Drawing=aG}ax[aC]=aF end aF.From,aF.Until=aD,os.clock()+al if os.clock()-(aw
+[aC]or-math.huge)>=am then aw[aC]=os.clock()ac.Notify(`{aC.Name} is shooting at you, {
+math.round(aE)} studs`,'info')end end local aD={}local aE=function(aE,aF)local
+aG=ag.Configs.ItemData[aE]local aH=type(aG)=='table'and aG.ReloadData and aG.
+ReloadData[type(aF)=='table'and aF.ReloadCase or'Default']local aI=aH and aH.
+ThirdPerson if not aI then return nil end local aJ,aK,aL=0 for aM,aN in aI do aJ
+=math.max(aJ,aN.Time)for aO,aP in aN.Events or{}do if aP.Name=='Loop'and aP.
+Value=='Start'then aK=aN.Time elseif aP.Name=='Loop'and aP.Value=='End'then aL=
+aN.Time end end end local aM=type(aF)=='table'and tonumber(aF.LoopCount)or 0 if
+aK and aL then aJ+=math.max(aM,0)*math.max(aL-aK,0)end return math.min(aJ,an)end
+local aF=function(aF)local aG=aD[aF]if not aG then return false end local aH=os.
+clock()local aI=aH>=aG.Until or not aF.Parent local aJ,aK=pcall(ag.Classes.
+Animators.find,aF)local aL=aJ and aK and aK.States if not aI and aL then local
+aM=aL.EquippedItem local aN=type(aM)=='table'and aM.ItemName or nil if aN==aG.
+Gun then aG.Seen=true elseif aG.Seen then aI=true end local aO=aL.Zooming==true
+if aO and aG.Zooming==false then aI=true end aG.Zooming=aO aG.Falling=if aL.
+MoveState=='Falling'then aG.Falling or aH else nil if aG.Falling and aH-aG.
+Falling>aq or type(aL.MoveState)=='string'and aL.MoveState:find'Swimming'then aI
+=true end end if aI then aD[aF]=nil end return not aI end ag.IsReloading=aF au(
+'Animator Action Run',function(aG,aH,aI,aJ)if typeof(aG)~='Instance'then return
+end if aH=='Stop Firearm Reload'then aD[aG]=nil elseif aH=='Play Firearm Reload'
+then local aK=os.clock()for aL,aM in aD do if aK>=aM.Until then aD[aL]=nil end
+end local aL=type(aI)=='string'and aE(aI,aJ)aD[aG]=if aL then{Gun=aI,Until=aK+aL
+}else nil aF(aG)end end)au('Replicate Shot',function(aG,aH,aI,aJ)if typeof(aG)==
+'Instance'and aG~=ai and aG.Character then aD[aG.Character]=nil end if typeof(aG
+)~='Instance'or aG==ai or typeof(aI)~='Vector3'or typeof(aJ)~='Vector3'then
+return end local aK=az()local aL=aK and aA(aI,aJ,aK.Position,aH)if not aL or aL>
+aj or aB(aG)then return end av[aG]=os.clock()if ah['Misc/ShotWarning'].Value
+then aC(aG,aI,(aI-aK.Position).Magnitude)end end)local aG local aH local aI=
+false local aJ local aK=function()if aI then aI=false aH.Visible=false end end
+au('Killed By Player',function(aL)if typeof(aL)~='Instance'or aL==ai then return
+end aG=aL if ah['Visuals/Players/Killer'].Value then ac.Notify(`Killed by {aL.
+Name}: they are marked.`,'info')end end)ae.Connection(ab.RenderStepped:Connect(
+function()local aL=workspace.CurrentCamera if next(ax)then local aM=aL.
+ViewportSize/2 local aN=ah['Misc/ShotWarning'].Color.Value for aO,aP in ax do if
+os.clock()>aP.Until or not ah['Misc/ShotWarning'].Value then aP.Drawing:Remove()
+ax[aO]=nil continue end local aQ=aL.CFrame:VectorToObjectSpace(aP.From-aL.CFrame
+.Position)local aR=math.atan2(aQ.X,-aQ.Z)local aT=Vector2.new(math.sin(aR),-math
+.cos(aR))local aV=Vector2.new(-aT.Y,aT.X)aP.Drawing.PointA=aM+aT*150 aP.Drawing.
+PointB=aM+aT*128+aV*10 aP.Drawing.PointC=aM+aT*128-aV*10 aP.Drawing.Color=aN aP.
+Drawing.Visible=true end end if not aG or not ah['Visuals/Players/Killer'].Value
+then aK()return end local aM=aG.Character local aN=aM and(aM:FindFirstChild
+'Head'or aM:FindFirstChild'HumanoidRootPart')if not aN then aK()return end local
+aO,aP=aL:WorldToViewportPoint(aN.Position+Vector3.new(0,2.5,0))if not aP then
+aK()return end if not aH then aH=Drawing.new'Text'aH.Center=true aH.Outline=true
+aH.Size=14 end local aQ=math.round((aN.Position-aL.CFrame.Position).Magnitude)if
+aQ~=aJ then aJ=aQ aH.Text=`YOUR KILLER [{aQ}]`end aH.Color=ah[
+'Visuals/Players/Killer'].Color.Value aH.Position=Vector2.new(aO.X,aO.Y-14)if
+not aI then aI=true aH.Visible=true end end))ae.Connection(aa.PlayerRemoving:
+Connect(function(aL)av[aL],aw[aL]=nil,nil if aL==aG then aG=nil end end))ac.
+OnCleanup(function()at=true for aL,aM in ax do aM.Drawing:Remove()end table.
+clear(ax)if aH then aH:Remove()aH=nil end table.clear(aD)ag.IsReloading=nil ag.
+ShotAtBy=nil end)end end function a.aA()local aa=a.load'aa'local ab=a.load'ai'
+local ac=aa.Flags local ad={'Rare','Special','Legacy','Event'}local ae={{9,
+'Big Boss'},{6,'Boss'},{4,'Mini-Boss'}}local af={}af.Options={'Mini-Boss','Boss'
+,'Big Boss','Rare','Special','Legacy','Event'}local ag={}local ah=function(ah,ai
+)local aj,ak=pcall(function()return ah[ai]end)return if aj then ak else nil end
+function af.Of(ai)local aj=ag[ai]if aj then return aj end local ak,al={},{}local
+am,an=pcall(function()return ab.Configs.Zombies:Get(ai)end)if am and type(an)==
+'table'then for aq,ar in ad do if ah(an,ar..'Tag')then table.insert(ak,ar)al[ar]
+=true end end local aq=tonumber(ah(an,'ThreatLevel'))for ar,as in ae do if aq
+and aq>=as[1]then al[as[2] ]=true break end end end aj={Tags=ak,Is=al,Label=if#
+ak>0 then string.format('%s [%s]',ai,table.concat(ak,', '))else ai}ag[ai]=aj
+return aj end function af.Passes(ai)local aj=ac['Visuals/Zombies/Only']local ak=
+aj and aj.Value if type(ak)~='table'then return true end local al=false for am,
+an in ak do if an then if ai.Is[am]then return true end al=true end end return
+not al end return af end function a.aB()local aa=a.load'aa'local ab=a.load'aA'
+return function(ac)local ad=aa.Window:Tab{Name='Zombies',Icon='skull'}do local
+ae=ad:Section{Name='ESP',Icon='smile',Side=1}ae:Toggle{Name='Enabled',Default=
+false,KeybindName='Zombie ESP',Tooltip='Draws information over zombies.',Needs=
+'Draws',Flag='Visuals/Zombies/Enabled'}local af=ae:Toggle{Name='Boxes',Default=
+false,Color=Color3.fromRGB(255,170,60),Tooltip=
 'A box fitted to the body from every angle.',Needs='Draws',Flag=
 'Visuals/Zombies/Boxes'}af:Settings():Segmented{Name='Box Style',Options={'Full'
 ,'Corners'},Default='Full',Tooltip='The whole box or its corners.',Flag=
@@ -3712,12 +5110,196 @@ Default=8,Tooltip='How many zombies close together count as a horde.',Flag=
 'Visuals/Zombies/HordeSize'}ae:Toggle{Name='Special Zombie Alert',Default=false,
 Tooltip=
 [[Notifies you when a Rare, Special, Legacy or Event zombie comes within Max Distance.]]
-,Flag='Visuals/Zombies/Special'}end end end function a.ak()local aa=a.load'aa'
-return function(ab)local ac=aa.Window:Tab{Name='Loot',Icon='box'}do local ad=ac:
-Section{Name='Loot ESP',Icon='search',Side=1,Needs='Draws'}ad:Toggle{Name=
-'Enabled',Default=false,KeybindName='Loot ESP',Tooltip=
-'Marks lootable containers and items.',Flag='World/Loot/Enabled'}ad:Toggle{Name=
-'Containers',Default=true,Color=Color3.fromRGB(255,220,90),Tooltip=
+,Flag='Visuals/Zombies/Special'}end end end function a.aC()local aa=game:
+GetService'RunService'local ab=game:GetService'Players'local ac=game:GetService
+'CoreGui'local ad=a.load'aa'local ae=a.load'ac'local af=a.load'ax'local ag=a.
+load'ai'local ah=a.load'aA'local ai=ad.Flags local aj=ab.LocalPlayer local ak=
+0.1 local al=6 local am=1 local an=1.04 local aq=0.25 local ar=0.5 local as=60
+local at=60 local au=0.5 local av=20 local aw=30 local ax=Color3.new(1,1,1)local
+az=Color3.fromRGB(210,210,210)local aA=Color3.fromRGB(255,90,60)local aB={
+Attacking={'CHASING',Color3.fromRGB(255,70,70)},Investigating={'ALERT',Color3.
+fromRGB(255,215,70)}}local aC={'AgroState','Buried'}local aD={Rare=Color3.
+fromRGB(255,215,90),Special=Color3.fromRGB(255,95,200),Legacy=Color3.fromRGB(255
+,140,50),Event=Color3.fromRGB(70,235,215)}local aE={'Head','UpperTorso',
+'LowerTorso','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperArm',
+'RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg','LeftFoot',
+'RightUpperLeg','RightLowerLeg','RightFoot'}local aF={Neck={'Head','Neck'},Waist
+={'UpperTorso','Waist'},LeftShoulder={'LeftUpperArm','LeftShoulder'},LeftElbow={
+'LeftLowerArm','LeftElbow'},LeftWrist={'LeftHand','LeftWrist'},RightShoulder={
+'RightUpperArm','RightShoulder'},RightElbow={'RightLowerArm','RightElbow'},
+RightWrist={'RightHand','RightWrist'},LeftHip={'LeftUpperLeg','LeftHip'},
+LeftKnee={'LeftLowerLeg','LeftKnee'},LeftAnkle={'LeftFoot','LeftAnkle'},RightHip
+={'RightUpperLeg','RightHip'},RightKnee={'RightLowerLeg','RightKnee'},RightAnkle
+={'RightFoot','RightAnkle'}}local aG={{'Head','Neck'},{'Neck','Waist'},{'Neck',
+'LeftShoulder'},{'LeftShoulder','LeftElbow'},{'LeftElbow','LeftWrist'},{
+'LeftWrist','LeftHand'},{'Neck','RightShoulder'},{'RightShoulder','RightElbow'},
+{'RightElbow','RightWrist'},{'RightWrist','RightHand'},{'Waist','LeftHip'},{
+'LeftHip','LeftKnee'},{'LeftKnee','LeftAnkle'},{'LeftAnkle','LeftFoot'},{'Waist'
+,'RightHip'},{'RightHip','RightKnee'},{'RightKnee','RightAnkle'},{'RightAnkle',
+'RightFoot'}}local aH={Head='Head',LeftHand='LeftHand',RightHand='RightHand',
+LeftFoot='LeftFoot',RightFoot='RightFoot'}return function(aI)local aJ pcall(
+function()aJ=ag.Interface.Inspect end)local aK=ac if typeof(gethui)=='function'
+then pcall(function()aK=gethui()end)end local aL={}local aM={}local aN=af(ai,ad.
+OnCleanup,1)if not aN.Ready then warn
+[[[Onyx] zombie ESP: this executor cannot draw, only the highlight and alerts will work]]
+end local aO=function(aO,aP)if aP<aO.NextName then return aO.KnownName end aO.
+NextName=aP+ar aO.KnownName='Infected'if aJ and aJ.GetKnownName then local aQ,aR
+=pcall(aJ.GetKnownName,aJ,aO.Model)if aQ and type(aR)=='string'then aO.KnownName
+=aR end end return aO.KnownName end local aP=function(aP,aQ,aR)local aT=aP.
+States if aR>=aP.NextStates then aP.NextStates=aR+ar local aV=aP.Model:
+FindFirstChild'Animator'for aW,aX in aC do local aY=aV and aV:FindFirstChild(aX)
+aT[aX]=if aY and aY:IsA'ValueBase'then aY else nil end end local aV=aT[aQ]return
+if aV then(aV).Value else nil end local aQ=function(aQ)if aQ.ChamsShown then for
+aR,aT in aQ.Chams do aT.Visible=false end aQ.ChamsShown=false end end local aR=
+function(aR)for aT,aV in aR.Chams do pcall(function()aV:Destroy()end)end table.
+clear(aR.Chams)aR.ChamsShown=false aR.ChamsFor=nil aR.ChamState=nil end local aT
+=function(aT)for aV,aW in aT.Connections do aW:Disconnect()end aR(aT)aM[aT.Model
+]=nil aT.Gone=true end local aV=function(aV,aW)if aV.ChamsFor~=aV.Parts then aR(
+aV)aV.ChamsFor=aV.Parts for aX,aY in aV.Parts do local aZ=Instance.new
+'BoxHandleAdornment'aZ.Adornee=aY aZ.ZIndex=5 aZ.AlwaysOnTop=aW.ChamsWalls aZ.
+Visible=false aZ.Parent=aK aV.Chams[aY]=aZ end end local aX=aW.HighlightColor
+local aY=1-aW.HighlightOpacity*0.5 local aZ=aV.ChamState if not aZ then aZ={
+Sizes={},NextSize=0}aV.ChamState=aZ end local a_=os.clock()local a0=a_>=aZ.
+NextSize if a0 then aZ.NextSize=a_+0.25 end if aZ.Walls~=aW.ChamsWalls then aZ.
+Walls=aW.ChamsWalls for a1,a2 in aV.Chams do a2.AlwaysOnTop=aW.ChamsWalls end
+end local a1=aZ.Color~=aX local a2=aZ.Transparency==nil or math.abs(aZ.
+Transparency-aY)>0.004 local a3=not aV.ChamsShown local a4=ag.HitboxRealSizes if
+not(a0 or a1 or a2 or a3)then return end for a5,a6 in aV.Chams do if a0 then
+local a7=((a4 and a4[a5])or a5.Size)*an if aZ.Sizes[a5]~=a7 then aZ.Sizes[a5]=a7
+a6.Size=a7 end end if a1 then a6.Color3=aX end if a2 then a6.Transparency=aY end
+if a3 then a6.Visible=true end end aZ.Color=aX if a2 then aZ.Transparency=aY end
+aV.ChamsShown=true end local aW=function(aW)local aX=aW.Model local aY,aZ={},{}
+for a_,a0 in aE do local a1=aX:FindFirstChild(a0)if a1 and a1:IsA'BasePart'then
+table.insert(aY,a1)aZ[a0]=a1 end end if#aY==0 and ag.Missing then for a_,a0 in
+aX:GetChildren()do if a0:IsA'BasePart'and a0.Name~='HumanoidRootPart'then table.
+insert(aY,a0)end end end local a_={}for a0,a1 in aF do local a2=aZ[a1[1] ]local
+a3=a2 and a2:FindFirstChild(a1[2])if a3 and a3:IsA'Motor6D'then a_[a0]=a3 end
+end local a0=aW.Parts local a1=a0~=nil and#a0==#aY if a1 then for a2,a3 in aY do
+if a0[a2]~=a3 then a1=false break end end end aW.Parts=if a1 then a0 else aY aW.
+Named=aZ aW.Motors=a_ aW.Root=aX:FindFirstChild'HumanoidRootPart'or aX.
+PrimaryPart or aY[1]aW.Dirty=#aY<#aE aW.NextRebuild=os.clock()+am end local aX=
+function(aX)local aY=aM[aX]if aY then return aY end aY={Model=aX,Type=ah.Of(aX.
+Name),Parts={},Named={},Motors={},Chams={},ChamsShown=false,Connections={},Dirty
+=true,NextRebuild=0,Distance=0,Skip=0,States={},NextStates=0,NextName=0,Halves={
+},Frames={},NextMeasure=0,JointLimbs={},JointOffsets={},NextJoints=0}local aZ=
+function()aY.Dirty=true aY.NextRebuild=0 end table.insert(aY.Connections,aX.
+ChildAdded:Connect(aZ))table.insert(aY.Connections,aX.ChildRemoved:Connect(aZ))
+aM[aX]=aY return aY end local aY=function(aY)for aZ,a_ in aY:GetChildren()do if
+a_:IsA'Model'then aL[a_]=true end end ae.Connection(aY.ChildAdded:Connect(
+function(aZ)if aZ:IsA'Model'then aL[aZ]=true end end))ae.Connection(aY.
+ChildRemoved:Connect(function(aZ)aL[aZ]=nil local a_=aM[aZ]if a_ then aT(a_)end
+end))end ae.NewThread(function()local aZ=ag.Folder'Zombies'or workspace:
+WaitForChild('Zombies',30)if aZ then aY(aZ)end end)local aZ=CFrame.identity
+local a_,a0,a1=0,0,1 local a2,a3,a4,a5=1,1,1,1 local a6=function(a6)local a7=-a6
+.Z return Vector2.new(a_+a6.X/a7*a1,a0-a6.Y/a7*a1)end local a7=function(a7,a8)
+local a9,b=-a7.Z,-a8.Z if a9<=ak and b<=ak then return nil,nil end if a9<=ak
+then a7=a7:Lerp(a8,(ak-a9)/(b-a9))elseif b<=ak then a8=a8:Lerp(a7,(ak-b)/(a9-b))
+end return a6(a7),a6(a8)end local a8=function(a8)local a9=-a8.Z if a9<-al then
+return false end return math.abs(a8.X)<=a9*a2+al*a4 and math.abs(a8.Y)<=a9*a3+al
+*a5 end local a9=function(a9,b)local ba=ag.HitboxRealSizes for bb,bc in a9.Parts
+do a9.Halves[bb]=((ba and ba[bc])or bc.Size)*0.5 end a9.MeasuredFor=a9.Parts a9.
+NextMeasure=b+aq*(0.75+math.random()*0.5)end local b=function(b,ba)if b.
+MeasuredFor~=b.Parts or ba>=b.NextMeasure then a9(b,ba)end local bb,bc=b.Halves,
+b.Frames local bd,be,bf,bg=math.huge,math.huge,-math.huge,-math.huge for bh,bi
+in b.Parts do local c=aZ*bi.CFrame bc[bh]=c local d=c.Position local e=bb[bh]
+local f,g,h=c.XVector*e.X,c.YVector*e.Y,c.ZVector*e.Z for i=1,4 do local j=if i
+<=2 then d+f else d-f j=if i%2==1 then j+g else j-g local k,l=j+h,j-h local m,n=
+-k.Z,-l.Z if m<=ak or n<=ak then return nil end local o,p=k.X/m,l.X/n if o>p
+then o,p=p,o end if o<bd then bd=o end if p>bf then bf=p end local q,r=k.Y/m,l.Y
+/n if q>r then q,r=r,q end if q<be then be=q end if r>bg then bg=r end end end
+if bd==math.huge then return nil end return a_+bd*a1,a0-bg*a1,a_+bf*a1,a0-be*a1
+end local ba=function(ba)local bb=ai[ba]return bb.Color.Value,1-bb.Color.Alpha
+end local bb=function(bb,bc)local bd,be=bb.JointLimbs,bb.JointOffsets table.
+clear(bd)for bf,bg in aF do local bh=bb.Motors[bf]local bi=bh and bh.Part1 local
+c=bi and table.find(bb.Parts,bi)if c then bd[bf],be[bf]=c,bh.C1.Position else bd
+[bf],be[bf]=table.find(bb.Parts,bb.Named[bg[1] ]),Vector3.zero end end for bf,bg
+in aH do bd[bf],be[bf]=table.find(bb.Parts,bb.Named[bg]),Vector3.zero end bb.
+JointsFor=bb.Parts bb.NextJoints=bc+aq*(0.75+math.random()*0.5)end local bc,bd={
+},{}local be={}local bf=60 local bg=function(bg,bh,bi,c,d)if bg.JointsFor~=bg.
+Parts or bh>=bg.NextJoints then bb(bg,bh)end table.clear(bc)table.clear(bd)local
+e=0 for f,g in bg.JointLimbs do local h=bg.Frames[g]*bg.JointOffsets[f]bc[f]=h
+if-h.Z>ak then bd[f]=a6(h)end end for f,g in aG do local h,i=g[1],g[2]local j,k=
+bd[h],bd[i]if not(j and k)then j=nil if bc[h]and bc[i]then j,k=a7(bc[h],bc[i])
+end end if j then be[e+1],be[e+2]=j,k e+=2 end end aN.Lines(be,e,bi,c,d)end
+local bh={Name='Top',Distance='Bottom',Item='Bottom',Flags='Right'}local bi={Top
+={},Bottom={},Left={},Right={}}local c,d={},0 local e=function()d=0 for e,f in
+bi do table.clear(f)end end local f=function(f,g,h,i,j,k)d+=1 local l=c[d]if not
+l then l={}c[d]=l end l[1],l[2],l[3],l[4],l[5]=g,h,i,j or aN.TextSize,k table.
+insert(bi[f],l)end local g=function(g,h,...)f(g[h]or bh[h],...)end local h=
+function(h)local i=math.round(h.Distance)if h.Studs~=i then h.Studs,h.StudsText=
+i,string.format('%d studs',i)end return h.StudsText end local i=function(i,j,k)
+local l,m,n,o=b(i,k)if not l or n<0 or l>a_*2 or o<0 or m>a0*2 then return end l
+,m=math.floor(l)-1,math.floor(m)-1 n,o=math.ceil(n)+1,math.ceil(o)+1 local p=(l+
+n)/2 aN.Body(i)local q=aD[i.Type.Tags[1] ]local r=aN.Fade(i.Distance,j.
+MaxDistance)if j.Boxes then aN.Box(l,m,n,o,j.BoxColor,j.BoxOpacity*r,j.BoxStyle,
+j.BoxFill)end if j.Skeleton then bg(i,k,j.SkeletonColor,j.SkeletonOpacity*r,o-m<
+bf)end local s=j.Layout e()if j.Names then g(s,'Name',aO(i,k),q or j.NameColor,j
+.NameOpacity*r,nil,'Name')end if j.Distance then g(s,'Distance',h(i),az,r,nil,
+'Info')end if j.Type then local t=i.Type.Label if aP(i,'Buried',k)==true then t
+..=' (buried)'end g(s,'Item',t,q or ax,r,nil,'Info')end local t=j.Chase and aB[
+aP(i,'AgroState',k)]if t then g(s,'Flags',t[1],t[2],r,math.max(aN.TextSize-3,11)
+,'Flag')end for u,v in bi do if#v>0 then aN.Side(u,v,l,m,n,o,0)end end end local
+j={}local k=0 local l=-math.huge local m=function(m,n)table.clear(j)local o=#m
+local p=table.create(o,0)for q=1,o do p[q]=q end local q=function(q)while p[q]~=
+q do p[q]=p[p[q] ]q=p[q]end return q end local r=av*av for s=1,o-1 do local t=m[
+s]local u,v=t.Position,t.Distance+av+0.01 for w=s+1,o do local x=m[w]if x.
+Distance>v then break end local y=x.Position-u if y:Dot(y)<=r then local z,A=q(s
+),q(w)if z~=A then p[z]=A end end end end local s={}for t,u in m do local v=q(t)
+local w=s[v]if not w then w={}s[v]=w end table.insert(w,u)end for t,u in s do if
+#u>=n then table.insert(j,u)end end end local n=function(n,o)aN.Body()local p,q=
+math.huge,0 for r,s in j do local t,u=Vector3.zero,0 for v,w in s do local x=w.
+Root if x and x.Parent then t+=x.Position u+=1 end end if u>0 then local v=t/u
+local w=(v-o).Magnitude if w<p then p,q=w,u end local x=aZ*(v+Vector3.new(0,8,0)
+)if-x.Z>ak then local y=a6(x)local z=string.format('HORDE x%d   %d studs',u,math
+.round(w))aN.Text(z,y,aA,1,aN.TextSize+2)end end end return p,q end local o={}
+local p,q={},{}local r=false local s=0 local t,u,v=0,0 local w=function(w,x,y)w.
+LookedAt=y if w.Dirty and y>=w.NextRebuild then aW(w)end local z=w.Root if z and
+#w.Parts>0 then local A=z.Position local B=(A-x).Magnitude if B>o.MaxDistance
+then w.Skip=s+math.min(B-o.MaxDistance,at)elseif z.Parent and w.Model.Parent
+then w.Position,w.Distance=A,B table.insert(p,w)return end end aQ(w)end local x=
+function()for x=2,#p do local y=p[x]local z=y.Distance local A=x-1 while A>0 and
+p[A].Distance>z do p[A+1]=p[A]A-=1 end if A+1~=x then p[A+1]=y end end end ae.
+Connection(aa.RenderStepped:Connect(function()local y=ai[
+'Visuals/Zombies/Enabled'].Value local z=ai['Visuals/Zombies/Highlight'].Value
+local A=ai['Visuals/Zombies/Horde'].Value local B=ai['Visuals/Zombies/Special'].
+Value aN.Begin()if not y and not z and not A and not B then if not r then for C,
+D in aM do aR(D)end table.clear(j)table.clear(p)r=true end return end r=false
+local C=workspace.CurrentCamera if not C then return end local D=C.ViewportSize
+aZ=C.CFrame:Inverse()a_,a0=D.X/2,D.Y/2 a3=math.tan(math.rad(C.FieldOfView)/2)a2=
+a3*D.X/math.max(D.Y,1)a4,a5=math.sqrt(1+a2*a2),math.sqrt(1+a3*a3)a1=a0/a3 o.
+MaxDistance=ai['Visuals/Zombies/MaxDistance'].Value o.MaxCount=ai[
+'Visuals/Zombies/MaxCount'].Value o.Boxes=ai['Visuals/Zombies/Boxes'].Value o.
+BoxColor,o.BoxOpacity=ba'Visuals/Zombies/Boxes'o.BoxStyle=ai[
+'Visuals/Zombies/BoxStyle'].Value o.BoxFill=ai['Visuals/Zombies/BoxFill'].Value
+o.Names=ai['Visuals/Zombies/Names'].Value o.NameColor,o.NameOpacity=ba
+'Visuals/Zombies/Names'o.Skeleton=ai['Visuals/Zombies/Skeleton'].Value o.
+SkeletonColor,o.SkeletonOpacity=ba'Visuals/Zombies/Skeleton'o.HighlightColor,o.
+HighlightOpacity=ba'Visuals/Zombies/Highlight'o.Type=ai['Visuals/Zombies/Type'].
+Value o.Chase=ai['Visuals/Zombies/Chase'].Value o.Distance=ai[
+'Visuals/Zombies/Distance'].Value o.ChamsWalls=ai['Visuals/Zombies/ChamsWalls'].
+Value o.Layout=ai['Visuals/Zombies/Layout'].Value local E=aj.Character and aj.
+Character:FindFirstChild'HumanoidRootPart'local F=if E then E.Position else C.
+CFrame.Position local G=os.clock()if v then s+=(F-v).Magnitude+(G-t)*as+math.
+max(o.MaxDistance-u,0)end v,t,u=F,G,o.MaxDistance p,q=q,p table.clear(p)for H,I
+in q do if not I.Gone then w(I,F,G)end end for H in aL do local I=aX(H)if I.
+LookedAt~=G and s>=I.Skip then w(I,F,G)end end x()if B then for H,I in p do if
+not I.Announced and#I.Type.Tags>0 then I.Announced=true ad.Notify{Text=string.
+format('%s zombie nearby: %s  |  %d studs',table.concat(I.Type.Tags,', '),I.
+Model.Name,math.round(I.Distance)),Icon='info'}end end end if A then if G>=k
+then k=G+au local H=#j>0 m(p,ai['Visuals/Zombies/HordeSize'].Value)if not H and#
+j>0 and G-l>=aw then l=G local I=0 for J,K in j do I=math.max(I,#K)end ad.Notify
+{Text=string.format('Horde nearby: %d zombies close together',I),Icon='info'}end
+end elseif#j>0 then table.clear(j)end local H=0 for I,J in p do J.Picked=H<o.
+MaxCount and ah.Passes(J.Type)if J.Picked then H+=1 end end for I=#p,1,-1 do
+local J=p[I]if not J.Picked then aQ(J)continue end local K=a8(aZ*J.Position)if
+not z then aQ(J)elseif K then aV(J,o)end if y and K then i(J,o,G)end end if A
+then n(o,F)end end))ad.OnCleanup(function()for y,z in aM do aT(z)end table.
+clear(aM)table.clear(aL)table.clear(j)table.clear(p)table.clear(q)end)end end
+function a.aD()local aa=a.load'aa'return function(ab)local ac=aa.Window:Tab{Name
+='Loot',Icon='box'}do local ad=ac:Section{Name='Loot ESP',Icon='search',Side=1,
+Needs='Draws'}ad:Toggle{Name='Enabled',Default=false,KeybindName='Loot ESP',
+Tooltip='Marks lootable containers and items.',Flag='World/Loot/Enabled'}ad:
+Toggle{Name='Containers',Default=true,Color=Color3.fromRGB(255,220,90),Tooltip=
 'Furniture you can search.',Flag='World/Loot/Containers'}ad:Toggle{Name='Items',
 Default=true,Color=Color3.fromRGB(120,200,255),Tooltip=
 'Items lying in the world.',Flag='World/Loot/Items'}ad:Toggle{Name=
@@ -3745,10 +5327,157 @@ Section{Name='Item Alert',Icon='bomb',Side=2}ad:Toggle{Name='Item Alert',Default
 [[Notifies you once when an item that passes the filters comes in range. Works without the ESP.]]
 ,Flag='World/Loot/Alert'}ad:Slider{Name='Alert Range',Min=25,Max=500,Default=100
 ,Suffix='st',Tooltip='How close an item must be to notify you.',Flag=
-'World/Loot/AlertRange'}end end end function a.al()local aa=a.load'aa'return
-function(ab)local ac=aa.Window:Tab{Name='World',Icon='globe'}do local ad=ac:
-Section{Name='Vehicle ESP',Icon='cube',Side=1}ad:Toggle{Name='Enabled',Default=
-false,KeybindName='Vehicle ESP',Tooltip=
+'World/Loot/AlertRange'}end end end function a.aE()local aa=game:GetService
+'RunService'local ab=game:GetService'Players'local ac=game:GetService
+'CollectionService'local ad=a.load'aa'local ae=a.load'b'local af=a.load'ac'local
+ag=a.load'ax'local ah=a.load'ai'local ai=ad.Flags local aj=ab.LocalPlayer local
+ak=0.25 local al=250 local am=3 local an=5 local aq=80 local ar={Weapons=Color3.
+fromRGB(255,100,100),Ammo=Color3.fromRGB(255,205,80),Attachments=Color3.fromRGB(
+90,210,255),Medical=Color3.fromRGB(90,235,140),Food=Color3.fromRGB(255,150,70),
+Clothing=Color3.fromRGB(185,140,255),Other=Color3.fromRGB(200,210,225)}local as=
+{Rare=Color3.fromRGB(255,225,90),Special=Color3.fromRGB(255,95,200),Legacy=
+Color3.fromRGB(255,120,40),Event=Color3.fromRGB(70,235,215)}local at,au,av=
+'Entity Loot Node','Entity Loot Group','Entity Deployable'local aw={Firearm=
+'Weapons',Melee='Weapons',Explosive='Weapons',['Placed Explosive']='Weapons',
+Detonator='Weapons',Ammo='Ammo',Attachment='Attachments',Medical='Medical',
+Consumable='Food',Backpack='Clothing'}local ax={Accessory=true,Belt=true,Bottom=
+true,Hat=true,Top=true,Vest=true}local az={Rare='RareItem',Special='SpecialItem'
+,Legacy='LegacyItem',Event='EventItem'}local aA=function()local aA={}local aB=
+ag(ai,ad.OnCleanup,0)local aC=function(aC)aC=string.gsub(tostring(aC),'<[^>]->',
+'')aC=string.gsub(aC,'%s+',' ')return(string.match(aC,'^%s*(.-)%s*$'))end local
+aD=function(aD,aE)local aF,aG,aH for aI,aJ in debug.getupvalues(aE)do if type(aJ
+)=='table'then aF=aJ end end for aI,aJ in debug.getupvalues(aD)do if typeof(aJ)
+=='CFrame'then aG=aJ elseif typeof(aJ)=='Vector3'then aH=aJ end end if not aF or
+not aG or not aH then return end for aI,aJ in aF do local aK=aJ:FindFirstChild
+'TextLabel'local aL=aJ.Position local aM=aG:PointToWorldSpace(Vector3.new(aL.X.
+Scale*aH.X,0,aL.Y.Scale*aH.Z))if aK and not aA[aI]then aA[aI]={Name=aC(aK.Text),
+Position=aM,Flat=true}end end end af.NewThread(function()local aE if not ae.
+Upvalues then return end while not aE do for aF,aG in debug.getupvalues(ah.
+Libraries.Network.Add)do if type(aG)=='table'and rawget(aG,'Add Map Marker')and
+rawget(aG,'Remove Map Marker')then aE=aG break end end if not aE then task.wait(
+2)end end local aF,aG=aE['Add Map Marker'],aE['Remove Map Marker']local aH=
+function(aH,aI,...)pcall(function()aA[aH]={Name=aC(aI.MapText),Position=aI.
+WorldPosition,Flat=false}end)return aF(aH,aI,...)end local aI=function(aI,...)aA
+[aI]=nil return aG(aI,...)end aE['Add Map Marker'],aE['Remove Map Marker']=aH,aI
+ad.OnCleanup(function()if aE['Add Map Marker']==aH then aE['Add Map Marker']=aF
+end if aE['Remove Map Marker']==aI then aE['Remove Map Marker']=aG end end)local
+aJ,aK=pcall(aD,aF,aG)if not aJ then warn(
+'[Onyx] event finder: could not read the map: '..tostring(aK))end end)local aE=
+function(aE,aF)local aG=aE.Position if aE.Flat then aG=Vector3.new(aG.X,aF.
+CFrame.Position.Y,aG.Z)end local aH=aj.Character and aj.Character:FindFirstChild
+'HumanoidRootPart'return aG,(aG-(if aH then aH.Position else aF.CFrame.Position)
+).Magnitude end if aB.Ready then af.Connection(aa.RenderStepped:Connect(function
+()aB.Clear()local aF=ai['World/Events/Markers']local aG=workspace.CurrentCamera
+if not aF.Value or not aG or not next(aA)then return end aB.Begin()local aH,aI=
+aF.Color.Value,1-aF.Color.Alpha for aJ,aK in aA do local aL,aM=aE(aK,aG)local aN
+=aG:WorldToViewportPoint(aL)if aN.Z>0 then aB.Stack({{aK.Name,aH},{`{math.round(
+aM)} st`,aH}},aN.X,aN.Y,aI,true)end end end))end af.NewThread(function()while
+true do task.wait(0.5)local aF=workspace.CurrentCamera if not ai[
+'World/Events/List'].Value or not ad.EventCard or not aF then continue end local
+aG={}for aH,aI in aA do local aJ,aK=aE(aI,aF)table.insert(aG,{aI.Name,`{math.
+round(aK)} st`,nil,aK})end table.sort(aG,function(aH,aI)return aH[4]<aI[4]end)ad
+.EventCard:Set(if#aG>0 then{Rows=aG}else nil)end end)end return function(aB)aA()
+local aC=ah.Libraries.Entities local aD pcall(function()aD=ah.Configs.ItemData
+end)local aE=function(aE)if not aE then return'Other'end if aE.SubType==
+'Magazine'then return'Ammo'end if aE.EquipSlot and ax[aE.EquipSlot]then return
+'Clothing'end return aw[aE.Type]or'Other'end local aF=function(aF,aG,aH)if not
+aH then return aG end local aI if aF then for aJ,aK in az do if aF[aK]then aI=aJ
+break end end end return(aI and as[aI])or ar[aE(aF)]or aG end local aG=function(
+aG,aH,aI)if not aI[aE(aG)]then return false end local aJ=false if aG then for aK
+,aL in az do if aG[aL]then aJ=true if aH[aK]then return true end end end end
+return not aJ and aH.Normal==true end local aH=function()local aH={}for aI in
+string.gmatch(string.lower(ai['World/Loot/Watchlist'].Value or''),'[^,]+')do
+local aJ=string.match(aI,'^%s*(.-)%s*$')if aJ~=''then table.insert(aH,aJ)end end
+return aH end local aI=function(aI,aJ)if not aJ[1]then return false end local aK
+=string.lower(aI)for aL,aM in aJ do if string.find(aK,aM,1,true)then return true
+end end return false end local aJ={[at]={},[au]={},[av]={}}for aK,aL in aJ do
+local aM=function(aM)if aM:IsDescendantOf(workspace)then aL[aM]=aM:IsA'BasePart'
+end end for aN,aO in ac:GetTagged(aK)do aM(aO)end af.Connection(ac:
+GetInstanceAddedSignal(aK):Connect(aM))af.Connection(ac:
+GetInstanceRemovedSignal(aK):Connect(function(aN)aL[aN]=nil end))end local aK=
+function(aK)local aL=aC:Find(aK)if aL and not aL.Destroyed and aL.GetState then
+return aL end return nil end local aL=function(aL)if aL:IsA'BasePart'then return
+aL end if aL:IsA'Model'then return aL.PrimaryPart or aL:FindFirstChildWhichIsA(
+'BasePart',true)end return nil end local aM=function(aM)local aN=aD and aD[aM]
+return aN and aN.DisplayName or aM,aN end local aN={}pcall(function()for aO,aP
+in aD do if type(aP)=='table'and type(aP.DeployableModelName)=='string'and aP.
+DisplayName then aN[aP.DeployableModelName]=aP.DisplayName end end end)local aO,
+aP={},0 local aQ={}local aR=function(aR,aT,aV,aW,aX,aY,aZ)aP+=1 local a_=aO[aP]
+if not a_ then a_={}aO[aP]=a_ end a_.Part,a_.Label,a_.Color,a_.Opacity,a_.
+Distance,a_.Loot=aR,aT,aV,aW,aX,aY a_.Watched=aZ==true end local aT=function(aT)
+local aV=ai[aT]return aV.Color.Value,1-aV.Color.Alpha end local aV=function()aP=
+0 local aV=ai['World/Loot/Enabled'].Value local aW=aV and ai[
+'World/Loot/Containers'].Value local aX=aV and ai['World/Loot/Items'].Value
+local aY=ai['World/Deployables'].Value local aZ=ai['World/Loot/Alert'].Value
+local a_=ai['World/Corpses'].Value if not(aW or aX or aY or a_ or aZ)then return
+end local a0=workspace.CurrentCamera local a1=aj.Character and aj.Character:
+FindFirstChild'HumanoidRootPart'local a2=if a1 then a1.Position elseif a0 then
+a0.CFrame.Position else nil if not a2 then return end local a3=ai[
+'World/Loot/MaxDistance'].Value local a4=ai['World/Loot/AlertRange'].Value local
+a5=ai['World/Loot/Rarity'].Value or{}local a6=ai['World/Loot/Category'].Value or
+{}if aX or aZ then local a7=math.max(if aX then a3 else 0,if aZ then a4 else 0)
+local a8,a9=aT'World/Loot/Items'local b=ai['World/Loot/CategoryColors'].Value
+local ba=aH()local bb=ai['World/Loot/WatchColor'].Value local bc,bd={},0 for be,
+bf in aJ[at]do if not bf or(be.Position-a2).Magnitude>a7+10 then continue end
+local bg=aK(be)local bh=bg and bg:GetState'DrawItems'if type(bh)~='table'then
+continue end local bi=bg.LootModels or{}for c,d in bh do if type(d)~='table'or
+type(d.Name)~='string'then continue end local e=bi[c]if e and not e.Parent then
+continue end local f=e and e.PrimaryPart or be local g=(f.Position-a2).Magnitude
+local h,i=aM(d.Name)local j=aI(h,ba)if not j and not aG(i,a5,a6)then continue
+end if aX and g<=a3 then local k=if j then bb else aF(i,a8,b)aR(f,if d.BagEmpty
+==true then h..' (empty)'else h,k,a9,g,true,j)end if aZ and g<=a4 then local k=
+tostring(bg.Id)..tostring(c)if not aQ[k]then aQ[k]=true if#bc<am then table.
+insert(bc,`{h} nearby ({math.floor(g)} studs)`)else bd+=1 end end end end end
+for be,bf in bc do ad.Notify{Text=bf,Icon='search'}end if bd>0 then ad.Notify{
+Text=`{bd} more items nearby`,Icon='search'}end end if aW then local a7,a8=aT
+'World/Loot/Containers'for a9 in aJ[au]do local b=a9:IsA'Model'and a9.
+PrimaryPart if not b then continue end local ba=(b.Position-a2).Magnitude local
+bb=ba<=a3 and aK(a9)if not bb then continue end local bc=bb.Interactable local
+bd=bc and bc.VicinityTitle or'Container'if bb:GetState'Locked'==true then bd..=
+' (locked)'end aR(b,bd,a7,a8,ba,true)end end if aY then local a7,a8=aT
+'World/Deployables'for a9 in aJ[av]do local b=aL(a9)if not b then continue end
+local ba=(b.Position-a2).Magnitude if ba<=a3 and aK(a9)then aR(b,aN[a9.Name]or(
+aM(a9.Name)),a7,a8,ba)end end end local a7=a_ and workspace:FindFirstChild
+'Corpses'if a7 then local a8,a9=aT'World/Corpses'for b,ba in a7:GetChildren()do
+local bb=aL(ba)if not bb then continue end local bc=(bb.Position-a2).Magnitude
+if bc<=a3 then aR(bb,if ab:FindFirstChild(ba.Name)then`{ba.Name}'s body`else
+'Corpse',a8,a9,bc)end end end for a8=aP+1,#aO do aO[a8].Part=nil end local a8=
+table.move(aO,1,aP,1,{})table.sort(a8,function(a9,b)if a9.Watched~=b.Watched
+then return a9.Watched end return a9.Distance<b.Distance end)table.move(a8,1,aP,
+1,aO)end af.NewThread(function()while true do local aW,aX=pcall(aV)if not aW
+then aP=0 warn('[Onyx] loot ESP:',aX)end task.wait(ak)end end)local aW=ag(ai,ad.
+OnCleanup,0)if not aW.Ready then warn
+[[[Onyx] loot ESP: this executor cannot draw, nothing will be shown]]return end
+ad.OnCleanup(function()aP=0 table.clear(aO)end)local aX={}local aY,aZ={},0 local
+a_=function(a_,a0,a1)a_.Used+=1 local a2=a_.Lines[a_.Used]if not a2 then a2={}a_
+.Lines[a_.Used]=a2 end a2[1],a2[2]=a0,a1 end local a0=function(a0,a1,a2,a3,a4,a5
+,a6)local a7 for a8=1,aZ do local a9=aY[a8]if math.abs(a9.X-a0)<aq and math.abs(
+a9.Y-a1)<a6 then a7=a9 break end end if not a7 then aZ+=1 a7=aY[aZ]if not a7
+then a7={Lines={}}aY[aZ]=a7 end a7.X,a7.Y,a7.Used,a7.Extra,a7.Opacity=a0,a1,0,0,
+a5 end if a7.Used<an then local a8=math.floor(a3)if a2.Studs~=a8 or a2.Named~=a2
+.Label then a2.Studs,a2.Named,a2.Text=a8,a2.Label,`{a2.Label} [{a8}]`end a_(a7,
+a2.Text,a4)else a7.Extra+=1 end end af.Connection(aa.RenderStepped:Connect(
+function()aW.Clear()local a1=workspace.CurrentCamera if aP==0 or not a1 then
+return end aW.Begin()local a2=ai['World/Loot/Names'].Value local a3=ai[
+'World/Loot/MaxDistance'].Value local a4=aj.Character and aj.Character:
+FindFirstChild'HumanoidRootPart'local a5=if a4 then a4.Position else a1.CFrame.
+Position local a6=a1.ViewportSize local a7=a1.CFrame:Inverse()local a8,a9=a6.X/2
+,a6.Y/2 local b=a9/math.tan(math.rad(a1.FieldOfView)/2)local ba=0 for bb=1,aP do
+if ba>=al then break end local bc=aO[bb]local bd=bc.Part if not bd then continue
+end local be=bd.Position local bf=a7*be local bg=-bf.Z if bg<=0.1 then continue
+end local bh,bi=a8+bf.X/bg*b,a9-bf.Y/bg*b if bh<0 or bh>a6.X or bi<0 or bi>a6.Y
+then continue end if not bd:IsDescendantOf(workspace)then continue end ba+=1
+local c=aX[ba]if not c then c={}aX[ba]=c end c.Mark,c.X,c.Y=bc,bh,bi c.Distance=
+(be-a5).Magnitude c.Opacity=bc.Opacity*aW.Fade(c.Distance,a3)end for bb=ba,1,-1
+do local bc=aX[bb]aW.Body(bc.Mark)aW.Dot(bc.X,bc.Y,bc.Mark.Color,bc.Opacity)end
+aW.Body()aZ=0 for bb=1,ba do local bc=aX[bb]local bd=bc.Mark if a2 or not bd.
+Loot then a0(bc.X,bc.Y,bd,bc.Distance,bd.Color,bc.Opacity,aW.TextSize*2.5)end
+end for bb=aZ,1,-1 do local bc=aY[bb]if bc.Extra>0 then a_(bc,`+{bc.Extra} more`
+,Color3.fromRGB(210,210,210))end aW.Stack(bc.Lines,bc.X,bc.Y-5,bc.Opacity,true,
+bc.Used)end end))end end function a.aF()local aa=a.load'aa'return function(ab)
+local ac=aa.Window:Tab{Name='World',Icon='globe'}do local ad=ac:Section{Name=
+'Vehicle ESP',Icon='cube',Side=1}ad:Toggle{Name='Enabled',Default=false,
+KeybindName='Vehicle ESP',Tooltip=
 [[Draws information over every vehicle in range, cars and boats.]],Flag=
 'Visuals/Vehicles/Enabled'}local ae=ad:Toggle{Name='Boxes',Default=false,Color=
 Color3.fromRGB(180,140,255),Tooltip='A box that turns with the vehicle.',Needs=
@@ -3850,12 +5579,315 @@ Slider{Name='Contrast',Min=-1,Max=1,Default=0,Decimals=2,Tooltip=
 [[Added to the game's own contrast. Higher makes people stand out.]],Flag=
 'World/Contrast'}ad:Slider{Name='Saturation',Min=-1,Max=1,Default=0,Decimals=2,
 Tooltip="Added to the game's own saturation. -1 is grey, 1 is vivid.",Flag=
-'World/Saturation'}end end end function a.am()local aa=a.load'aa'return function
-(ab)local ac=aa.Window:Tab{Name='View',Icon='eye'}local ad={'SmoothPlastic',
-'Plastic','Neon','ForceField','Glass','Metal','DiamondPlate','Foil','Ice',
-'Marble','Granite','Slate','Pebble','Wood','Concrete','Brick'}do local ae=ac:
-Section{Name='Camera',Icon='target',Side=1}ae:Toggle{Name='Field of View',
-Default=false,Tooltip=
+'World/Saturation'}end end end function a.aG()local aa=game:GetService
+'RunService'local ab=game:GetService'Lighting'local ac=a.load'aa'local ad=a.load
+'b'local ae=a.load'ac'local af=a.load'ai'local ag=ac.Flags local ah=Color3.new(1
+,1,1)return function(ai)local aj=af.Libraries.Lighting local ak=af.Libraries.
+Cameras local al=af.Libraries.UserSettings local am={}local an=0 local aq=
+function(aq,ar,as)local at=am[aq]if not at then at={}am[aq]=at end local au=aq[
+ar]local av=at[ar]if not av then av={Original=au}at[ar]=av elseif au~=av.Written
+then av.Original=au end if type(as)=='function'then as=as(av.Original)end if au
+~=av.Written or as~=av.Asked then if au~=as then aq[ar]=as au=aq[ar]end av.
+Written,av.Asked=au,as end av.Frame=an end local ar=function(ar,as,at)pcall(
+function()if ar[as]==at.Written then ar[as]=at.Original end end)am[ar][as]=nil
+if next(am[ar])==nil then am[ar]=nil end end local as=function()for as,at in am
+do for au,av in at do if av.Frame~=an then ar(as,au,av)end end end end local at=
+function()for at,au in am do for av,aw in au do ar(at,av,aw)end end end local au
+=function(au)aq(au,'Enabled',false)end local av={BlurEffect='World/NoBlur',
+DepthOfFieldEffect='World/NoBlur',BloomEffect='World/NoBloom',SunRaysEffect=
+'World/NoSunRays'}local aw={'WaterBlur','UnderWater'}local ax={'FP Camera FoV',
+'TP Camera FoV'}local az={}local aA=function()az[1],az[2]=ab,workspace.
+CurrentCamera for aA=1,2 do local aB=az[aA]if aB then for aC,aD in aB:
+GetChildren()do local aE=av[aD.ClassName]if aE and ag[aE].Value then au(aD)end
+end end end end local aB local aC=function()local aC,aD,aE=pcall(function()
+return debug.getupvalue(aj.SetMode,1),debug.getupvalue(aj.SetMode,2)end)if aC
+and(aD==nil or type(aD)=='number')and(aE==nil or type(aE)=='string')then return
+true,aD,aE end return false end local aD=function()local aD,aE,aF=aC()local aG=
+ag['World/CustomTime'].Value and(ag['World/TimeOfDay'].Value*60)%1440 or nil if
+af.Missing then aB=aG return end if not aD or aF~=nil then aB=nil return end if
+aG and aE~=aG then aj:SetMode(nil,aG)aB=aG elseif not aG and aB and aE==aB then
+aj:SetMode(nil,nil)aB=nil end end local aE=function()local aE=ak:GetCamera
+'Character'if not aE then return end local aF,aG local aH,aI=pcall(debug.
+getupvalue,aE.GetAnimationSpringValue,1)if aH and type(aI)=='table'and type(aI.
+SnapTo)=='function'then aF=aI end local aJ,aK=pcall(debug.getupvalues,aE.Flinch)
+if aJ then for aL,aM in aK do if type(aM)=='table'and typeof(rawget(aM,'p'))==
+'Vector3'and typeof(rawget(aM,'v'))=='Vector3'then aG=aM end end end return aF,
+aG end local aF,aG aa:BindToRenderStep('Onyx No Shake',9,function()local aH,aI=
+ag['World/NoShake'].Value,ag['Misc/Actions/NoFlinch'].Value if not aH and not aI
+then return end if not aF or not aG then aF,aG=aE()end if aF and aH then aF:
+SnapTo()end if aG then aG.p=Vector3.zero aG.v=Vector3.zero end end)local aH=
+false ae.NewThread(function()while true do local aI=ag['Visuals/Players/Map'].
+Value if aI~=aH then local aJ,aK=pcall(function()local aJ=af.Interface.Map if aI
+then aJ:EnableGodview()else aJ:DisableGodview()end end)if aJ then aH=aI else
+warn('[Onyx] players on map: '..tostring(aK))task.wait(5)end end task.wait(0.5)
+end end)ac.OnCleanup(function()if aH then pcall(function()af.Interface.Map:
+DisableGodview()end)end end)local aI={'World/Fullbright','World/NoShadows',
+'World/CustomTime','World/NoFog','World/Fog/Custom','World/SkyColor',
+'World/NoClouds','World/Clouds/Custom','World/NoSunMoon','World/ColorTint',
+'World/NoBlur','World/NoBloom','World/NoSunRays','World/NoWater',
+'World/NoDamageFlash','World/FOV/Enabled'}local aJ={'World/Exposure',
+'World/Brightness','World/Contrast','World/Saturation'}local aK=function()for aK
+,aL in aI do if ag[aL].Value then return true end end for aK,aL in aJ do if ag[
+aL].Value~=0 then return true end end return false end local aL,aM,aN,aO,aP=0,0,
+0,0,0 local aQ,aR=ah local aT=function(aT)return aT:Lerp(aQ,aL)end local aV=
+function(aV)return math.max(aV,2*aL)end local aW=function(aW)return aW+(math.
+max(aW,0)-aW)*aL+aM end local aX=function(aX)return aX+(math.max(aX,0)-aX)*aL+aN
+end local aY=function(aY)return aY+(math.min(aY,0)-aY)*aL+aO end local aZ=
+function(aZ)return if aR.Value then aR.Color.Value else aZ:Lerp(ah,aL)end local
+a_=function(a_)return math.clamp(a_+aP,-1,1)end local a0=function(a0)local a1=ag
+['World/Fullbright']aL=if a1.Value then ag['World/Fullbright/Strength'].Value/
+100 else 0 aM=ag['World/Exposure'].Value if a1.Value then aQ=a1.Color.Value aq(
+ab,'Ambient',aT)aq(ab,'OutdoorAmbient',aT)aq(ab,'Brightness',aV)end if a1.Value
+or aM~=0 then aq(ab,'ExposureCompensation',aW)end if not a0 then return end aN=
+ag['World/Brightness'].Value aO=ag['World/Contrast'].Value aP=ag[
+'World/Saturation'].Value aR=ag['World/ColorTint']if a1.Value or aN~=0 then aq(
+a0,'Brightness',aX)end if a1.Value or aO~=0 then aq(a0,'Contrast',aY)end if a1.
+Value or aR.Value then aq(a0,'TintColor',aZ)end if aP~=0 then aq(a0,'Saturation'
+,a_)end end local a1=function()local a1=ab:FindFirstChildOfClass'Atmosphere'
+local a2=ag['World/NoFog'].Value if a2 then aq(ab,'FogEnd',1e6)aq(ab,'FogStart',
+1e6)end if a1 then if a2 then aq(a1,'Density',0)aq(a1,'Haze',0)elseif ag[
+'World/Fog/Custom'].Value then aq(a1,'Density',ag['World/Fog/Density'].Value/100
+)aq(a1,'Haze',ag['World/Fog/Haze'].Value)end local a3=ag['World/SkyColor']if a3.
+Value then aq(a1,'Color',a3.Color.Value)aq(a1,'Decay',a3.Color.Value)end end
+local a3=workspace.Terrain:FindFirstChildOfClass'Clouds'if a3 then local a4=ag[
+'World/Clouds/Custom']if ag['World/NoClouds'].Value then aq(a3,'Enabled',false)
+elseif a4.Value then aq(a3,'Enabled',true)aq(a3,'Cover',ag['World/Clouds/Cover']
+.Value/100)aq(a3,'Density',ag['World/Clouds/Density'].Value/100)aq(a3,'Color',a4
+.Color.Value)end end if ag['World/NoSunMoon'].Value then local a4=ab:
+FindFirstChildOfClass'Sky'if a4 then aq(a4,'CelestialBodiesShown',false)end end
+end local a2={ColorCorrectionEffect={ColorCorrection=true,ColorCorrectionEffect=
+true},BlurEffect={Blur=true,BlurEffect=true}}local a3=function(a3)for a4,a5 in
+ab:GetChildren()do local a6=a2[a5.ClassName]if a6 and a6[a5.Name]and a5~=a3 then
+au(a5)end end end aa:BindToRenderStep('Onyx Lighting',Enum.RenderPriority.Last.
+Value,function()if next(am)==nil and not aB and not aK()then return end an+=1 if
+aB or ag['World/CustomTime'].Value then pcall(aD)end local a4=ab:FindFirstChild
+'ColorCorrection'a0(a4)a1()if ag['World/NoShadows'].Value then aq(ab,
+'GlobalShadows',false)end if ag['World/CustomTime'].Value and aB then aq(ab,
+'ClockTime',aB/60)end if ag['World/NoBlur'].Value or ag['World/NoBloom'].Value
+or ag['World/NoSunRays'].Value then aA()end if ag['World/NoDamageFlash'].Value
+then a3(a4)end if ag['World/NoWater'].Value then for a5,a6 in aw do local a7=ab:
+FindFirstChild(a6)if a7 and a7:IsA'PostEffect'then au(a7)end end end if ag[
+'World/FOV/Enabled'].Value then local a5=ag['World/FOV/Amount'].Value if af.
+Missing and workspace.CurrentCamera then aq(workspace.CurrentCamera,
+'FieldOfView',a5)end for a6,a7 in ax do local a8=al:GetSettingConfig(a7)if type(
+a8)=='table'and type(a8.Value)=='number'then aq(a8,'Value',a5)end end end as()
+end)local a4=1 local a5 local a6,a7 local a8 local a9=function()local a9=ak:
+GetCamera'Character'if not a9 or ak:GetCurrent()~=a9 then return nil end if a9.
+Step~=a7 then a7,a6=a9.Step,nil for b,ba in ad.GetUpvalues(a9.Step)do if type(ba
+)=='table'and type(rawget(ba,'Pitch'))=='number'and type(rawget(ba,'Yaw'))==
+'number'then a6=ba break end end end return a6,a9 end local b=function(b,ba)
+local bb,bc=pcall(function()local bb=(al:GetSetting'Camera Aim Sensitivity'or 75
+)/100 local bc=if b.FirstPerson then al:GetSetting'FP Camera FoV'or 75 else al:
+GetSetting'TP Camera FoV'or 70 local bd=math.clamp(math.tan(math.rad(ba)/2)/math
+.tan(math.rad(bc)/2),0,1)local be=math.clamp((a4-1)*2,0,1)return(1-(1-bb)*be)*bd
+end)return if bb then bc else 1/a4 end aa:BindToRenderStep('Onyx Zoom Restore',
+Enum.RenderPriority.First.Value,function()if a8 then local ba=a8 a8=nil local bb
+=a9()if bb==ba[1]then local bc,bd=bb.Yaw-ba[2],bb.Pitch-ba[3]if(bc~=0 or bd~=0)
+and math.abs(bc)<1 and math.abs(bd)<1 then bb.Yaw=ba[2]+bc*ba[4]bb.Pitch=ba[3]+
+bd*ba[4]end end end if a5 then a5.Camera.FieldOfView=a5.FieldOfView a5=nil af.
+ZoomReal=nil end end)aa:BindToRenderStep('Onyx Zoom',Enum.RenderPriority.Last.
+Value,function(ba)local bb=if ag['World/Zoom/Enabled'].Value and not af.
+SpectateTarget then ag['World/Zoom/Amount'].Value else 1 a4+=(bb-a4)*(1-math.
+exp(-14*ba))if ag['World/Zoom/Transition'].Value=='Instant'or math.abs(bb-a4)<
+0.005 then a4=bb end local bc=bb>1 local bd=workspace.CurrentCamera if a4>1.001
+and bd then a5={Camera=bd,FieldOfView=bd.FieldOfView}af.ZoomReal=bd.FieldOfView
+bd.FieldOfView=math.deg(2*math.atan(math.tan(math.rad(bd.FieldOfView)/2)/a4))
+local be=af.Classes.Players.get()local bf=be and be.Character local bg=bf and(bf
+.Zooming or(bf.BinocularsEnabled or'')~='')if bc and not bg then local bh,bi=a9(
+)if bh then a8={bh,bh.Yaw,bh.Pitch,b(bi,bd.FieldOfView)}end end end end)ac.
+OnCleanup(function()aa:UnbindFromRenderStep'Onyx Zoom Restore'aa:
+UnbindFromRenderStep'Onyx Zoom'if a5 then a5.Camera.FieldOfView=a5.FieldOfView
+a5=nil end a8=nil af.ZoomReal=nil end)ac.OnCleanup(function()aa:
+UnbindFromRenderStep'Onyx Lighting'aa:UnbindFromRenderStep'Onyx No Shake'at()
+local ba,bb,bc=aC()if aB and ba and bc==nil and bb==aB then pcall(aj.SetMode,aj,
+nil,nil)end aB=nil end)end end function a.aH()local aa=a.load'aa'local ab=a.load
+'ac'local ac=a.load'ai'local ad=aa.Flags return function()local ae=false local
+af=function(af)task.spawn(function()local ag,ah=pcall(function()ac.Interface.Map
+:SetRevealed(af)end)if not ag then warn(`[Onyx] reveal map: {ah}`)end end)end aa
+.OnCleanup(function()if ae then ae=false af(false)end end)ab.NewThread(function(
+)while true do local ag=ad['World/RevealMap'].Value==true if ag~=ae then ae=ag
+af(ag)end task.wait(0.25)end end)end end function a.aI()local aa=game:GetService
+'RunService'local ab=game:GetService'Players'local ac=game:GetService
+'UserInputService'local ad=game:GetService'GuiService'local ae=a.load'aa'local
+af=a.load'ac'local ag=a.load'ad'local ah=a.load'ai'local ai=a.load'aA'local aj=
+ae.Flags local ak=ab.LocalPlayer local al=0.1 local am=1 local an=8 local aq=
+Color3.fromRGB(96,200,120)local ar=Color3.new(0,0,0)local as=Color3.new(1,1,1)
+return function()local at,au=ae.RadarPanel,ae.MapLayer if not at or not au then
+return end local av=function(av,aw,ax)local az=Instance.new(av)for aA,aB in aw
+do az[aA]=aB end az.Parent=ax return az end local aw=function(aw)local ax,az={},
+0 local aA={}function aA.Begin()az=0 end function aA.Put(aB,aC,aD,aE,aF,aG)az+=1
+local aH=ax[az]if not aH then local aI=av('Frame',{AnchorPoint=Vector2.new(0.5,
+0.5),BorderSizePixel=0,ZIndex=3},aw)aH={Frame=aI,Corner=av('UICorner',{
+CornerRadius=UDim.new(0,0)},aI),Stroke=av('UIStroke',{Color=ar,Thickness=1},aI)}
+ax[az]=aH end aB,aC=math.round(aB),math.round(aC)if aH.X~=aB or aH.Y~=aC then aH
+.X,aH.Y=aB,aC aH.Frame.Position=UDim2.fromOffset(aB,aC)end if aH.Size~=aD then
+aH.Size=aD aH.Frame.Size=UDim2.fromOffset(aD,aD)end if aH.Color~=aE then aH.
+Color=aE aH.Frame.BackgroundColor3=aE end if aH.Transparency~=aF then aH.
+Transparency=aF aH.Frame.BackgroundTransparency=aF aH.Stroke.Transparency=aF end
+if aH.Round~=aG then aH.Round=aG aH.Corner.CornerRadius=UDim.new(if aG then 1
+else 0,0)end if not aH.Shown then aH.Shown=true aH.Frame.Visible=true end end
+function aA.End()for aB=az+1,#ax do local aC=ax[aB]if aC.Shown then aC.Shown=
+false aC.Frame.Visible=false end end end return aA end local ax=av('Frame',{Size
+=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(14,14,16),
+BackgroundTransparency=0.3,BorderSizePixel=0},at)av('UICorner',{CornerRadius=
+UDim.new(1,0)},ax)av('UIStroke',{Color=ar,Thickness=2},ax)local az=av('Frame',{
+AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.
+fromScale(0.5,0.5),BackgroundTransparency=1,BorderSizePixel=0},at)av('UICorner',
+{CornerRadius=UDim.new(1,0)},az)av('UIStroke',{Color=as,Transparency=0.85,
+Thickness=1},az)for aA,aB in{{UDim2.fromScale(0.5,0.03),UDim2.new(0,1,0.94,0)},{
+UDim2.fromScale(0.03,0.5),UDim2.new(0.94,0,0,1)}}do av('Frame',{Position=aB[1],
+Size=aB[2],BackgroundColor3=as,BackgroundTransparency=0.85,BorderSizePixel=0},at
+)end av('Frame',{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.fromScale(0.5,0.5
+),Size=UDim2.fromOffset(2,10),BackgroundColor3=as,BorderSizePixel=0,ZIndex=4},at
+)local aA=av('Frame',{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(
+0.5,0.5),Size=UDim2.fromOffset(6,6),BackgroundColor3=as,BorderSizePixel=0,ZIndex
+=4},at)av('UICorner',{CornerRadius=UDim.new(1,0)},aA)av('UIStroke',{Color=ar,
+Thickness=1},aA)local aB=aw(at)local aC=av('Frame',{BackgroundTransparency=1,
+BorderSizePixel=0,ClipsDescendants=true},au)local aD=aw(aC)local aE=av(
+'TextLabel',{AnchorPoint=Vector2.new(0.5,1),Size=UDim2.fromOffset(200,16),
+BackgroundTransparency=1,BorderSizePixel=0,TextColor3=as,TextStrokeColor3=ar,
+TextStrokeTransparency=0,Font=Enum.Font.GothamMedium,TextSize=13,Visible=false,
+ZIndex=5},aC)local aF={}local aG={}local aH={}local aI local aJ=function(aJ,aK)
+local aL=aG[aJ]if not aL or aK>=aL[2]then local aM,aN=pcall(function()return ah.
+Interface.PlayerList:IsSquadCharacter(aJ)end)aL={aM and aN==true,aK+am}aG[aJ]=aL
+end return aL[1]end local aK=function(aK)local aL=aH[aK]if not aL then local aM,
+aN=pcall(function()return ah.Interface.Vehicle:GetDisplayName(aK)end)aL=if aM
+and type(aN)=='string'then aN else aK.Name aH[aK]=aL end return aL end local aL=
+function()local aL=ah.Interface.Map local aM=aL.Gui:FindFirstChild'ClipBin'local
+aN=aM and aM:FindFirstChild'DragBin'if not aN then return end local aO=aL.
+getMapPos(Vector3.zero)aI={Gui=aL.Gui,Clip=aM,Drag=aN,Origin=aO,East=(aL.
+getMapPos(Vector3.new(1000,0,0))-aO)/1000,South=(aL.getMapPos(Vector3.new(0,0,
+1000))-aO)/1000}end local aM=function(aM)local aN={}local aO=os.clock()if aM.
+Players then for aP,aQ in ab:GetPlayers()do local aR=aQ~=ak and aQ.Character
+local aT=aR and aR:FindFirstChild'HumanoidRootPart'if aT then table.insert(aN,{
+Kind='Players',Part=aT,Color=aJ(aR,aO)and aq or nil})end end for aP in aG do if
+not aP.Parent then aG[aP]=nil end end end if aM.Zombies then local aP=ah.Folder
+'Zombies'for aQ,aR in if aP then aP:GetChildren()else{}do local aT=aR:IsA'Model'
+and(aR:FindFirstChild'HumanoidRootPart'or aR.PrimaryPart)if aT then local aV=ai.
+Of(aR.Name)if ai.Passes(aV)then table.insert(aN,{Kind='Zombies',Part=aT,Name=aV.
+Label,Unusual=next(aV.Is)~=nil})end end end end if aM.Vehicles then local aP=ah.
+Folder'Vehicles'for aQ,aR in if aP then aP:GetChildren()else{}do if aR:IsA
+'Model'and aR~=ag.Vehicle then local aT=aR.PrimaryPart table.insert(aN,{Kind=
+'Vehicles',Part=aT,Model=aR,Position=if aT then nil else aR:GetPivot().Position,
+Name=aK(aR)})end end for aQ in aH do if not aQ.Parent then aH[aQ]=nil end end
+end aF=aN end local aN=function(aN)local aO=aN.Part if aO then return if aO.
+Parent then aO.Position else nil end return if aN.Model.Parent then aN.Position
+else nil end local aO=function(aO)local aP=aj[aO]return aP.Color.Value,1-aP.
+Color.Alpha end local aP local aQ=function()local aQ=aj['Visuals/Radar/Size'].
+Value if aQ~=aP then aP=aQ at.Size=UDim2.fromOffset(aQ,aQ)end local aR=workspace
+.CurrentCamera if not aR then return end local aT=ak.Character and ak.Character:
+FindFirstChild'HumanoidRootPart'local aV=if aT then aT.Position else aR.CFrame.
+Position local aW=aR.CFrame.RightVector*Vector3.new(1,0,1)if aW.Magnitude<1e-3
+then return end aW=aW.Unit local aX=Vector3.new(aW.Z,0,-aW.X)local aY=aQ/2 local
+aZ=aY-5 local a_=aZ/aj['Visuals/Radar/Range'].Value local a0={}for a1,a2 in{
+Players='Visuals/Radar/Players',Zombies='Visuals/Radar/Zombies',Vehicles=
+'Visuals/Radar/Vehicles'}do if aj[a2].Value then local a3,a4=aO(a2)a0[a1]={Color
+=a3,Transparency=a4}end end aB.Begin()for a1,a2 in aF do local a3=a0[a2.Kind]
+local a4=a3 and aN(a2)if a4 then local a5=a4-aV local a6,a7=a5:Dot(aW)*a_,-a5:
+Dot(aX)*a_ if a6*a6+a7*a7<=aZ*aZ then local a8=if a2.Kind=='Zombies'then(if a2.
+Unusual then 7 else 4)else 6 aB.Put(aY+a6,aY+a7,a8,a2.Color or a3.Color,a3.
+Transparency,a2.Kind~='Vehicles')end end end aB.End()end local aR=function(aR,aT
+)local aV,aW=aI.Clip.AbsolutePosition,aI.Clip.AbsoluteSize local aX=aV-au.
+AbsolutePosition aC.Position=UDim2.fromOffset(aX.X,aX.Y)aC.Size=UDim2.
+fromOffset(aW.X,aW.Y)local aY,aZ=aI.Drag.AbsolutePosition-aV,aI.Drag.
+AbsoluteSize local a_=ac:GetMouseLocation()-ad:GetGuiInset()-aV local a0={}if aR
+then local a1,a2=aO'Visuals/Zombies/Map'a0.Zombies={Color=a1,Transparency=a2}end
+if aT then local a1,a2=aO'Visuals/Vehicles/Map'a0.Vehicles={Color=a1,
+Transparency=a2}end local a1,a2,a3=an aD.Begin()for a4,a5 in aF do local a6=a0[
+a5.Kind]local a7=a6 and aN(a5)if a7 then local a8=aI.Origin+aI.East*a7.X+aI.
+South*a7.Z local a9,b=aY.X+a8.X*aZ.X,aY.Y+a8.Y*aZ.Y if a9>=0 and b>=0 and a9<=aW
+.X and b<=aW.Y then local ba=a5.Kind=='Vehicles'local bb=if ba then 8 elseif a5.
+Unusual then 8 else 5 aD.Put(a9,b,bb,a6.Color,a6.Transparency,not ba)local bc=(
+Vector2.new(a9,b)-a_).Magnitude if bc<=a1 then a2,a3,a1=a5,Vector2.new(a9,b),bc
+end end end end aD.End()if a2 then aE.Text=a2.Name aE.Position=UDim2.fromOffset(
+math.round(a3.X),math.round(a3.Y)-6)end aE.Visible=a2~=nil end local aT=0 af.
+Connection(aa.RenderStepped:Connect(function()local aV=aj[
+'Visuals/Radar/Enabled'].Value local aW=aj['Visuals/Zombies/Map'].Value local aX
+=aj['Visuals/Vehicles/Map'].Value local aY=aI~=nil and(aW or aX)and aI.Gui.
+Enabled at.Visible=aV au.Visible=aY if not aV and not aW and not aX then return
+end local aZ=os.clock()if aZ>=aT then aT=aZ+al if not aI and(aW or aX)then task.
+spawn(pcall,aL)end if aV or aY then task.spawn(aM,{Players=aV and aj[
+'Visuals/Radar/Players'].Value,Zombies=(aV and aj['Visuals/Radar/Zombies'].Value
+)or(aY and aW),Vehicles=(aV and aj['Visuals/Radar/Vehicles'].Value)or(aY and aX)
+})end end if aV then aQ()end if aY then aR(aW,aX)end end))ae.OnCleanup(function(
+)at.Visible=false au.Visible=false end)end end function a.aJ()local aa=game:
+GetService'RunService'local ab=game:GetService'Players'local ac=game:GetService
+'CoreGui'local ad=a.load'aa'local ae=a.load'ac'local af=a.load'ax'local ag=a.
+load'ad'local ah=a.load'ai'local ai=ad.Flags local aj=ab.LocalPlayer local ak=
+0.1 local al=25 local am=Color3.fromRGB(210,210,210)return function(an)local aq=
+ac if typeof(gethui)=='function'then pcall(function()aq=gethui()end)end local ar
+=af(ai,ad.OnCleanup,0)if not ar.Ready then warn
+[[[Onyx] vehicle ESP: this executor cannot draw, only the highlight will work]]
+end local as={}local at=function(at)local au=as[at]if not au then local av,aw=
+pcall(function()return ah.Interface.Vehicle:GetDisplayName(at)end)au=if av and
+type(aw)=='string'then aw else at.Name as[at]=au end return au end local au={}
+local av={}local aw=function(aw,ax,az)local aA=au[aw]if not aA or not aA.Parent
+then aA=Instance.new'Highlight'aA.Name='OnyxVehicle'aA.DepthMode=Enum.
+HighlightDepthMode.AlwaysOnTop aA.OutlineTransparency=0 aA.Parent=aq au[aw]=aA
+end local aB=av[aA]if not aB then aB={}av[aA]=aB aA.Adornee=aw end if aB.Color~=
+ax then aB.Color=ax aA.FillColor=ax aA.OutlineColor=ax end if aB.Opacity~=az
+then aB.Opacity=az aA.FillTransparency=1-az*0.35 end if not aB.Enabled then aB.
+Enabled=true aA.Enabled=true end end local ax=function(ax)local az=au[ax]local
+aA=az and av[az]if aA and aA.Enabled then aA.Enabled=false az.Enabled=false end
+end local az=CFrame.identity local aA,aB,aC=0,0,1 local aD=function(aD,aE)local
+aF=az*aD local aG=aE*0.5 local aH=aF.Position local aI=aF.XVector*aG.X local aJ=
+aF.YVector*aG.Y local aK=aF.ZVector*aG.Z local aL,aM,aN,aO=math.huge,math.huge,-
+math.huge,-math.huge for aP=0,7 do local aQ=aH+(if aP%2==0 then aI else-aI)+(if
+aP%4<2 then aJ else-aJ)+(if aP<4 then aK else-aK)local aR=-aQ.Z if aR<=ak then
+return nil end local aT=aA+aQ.X/aR*aC local aV=aB-aQ.Y/aR*aC if aT<aL then aL=aT
+end if aT>aN then aN=aT end if aV<aM then aM=aV end if aV>aO then aO=aV end end
+return aL,aM,aN,aO end local aE=function(aE)local aF=az*aE local aG=-aF.Z if aG
+<=ak then return nil end return Vector2.new(aA+aF.X/aG*aC,aB-aF.Y/aG*aC)end
+local aF=function(aF)local aG=ai[aF]return aG.Color.Value,1-aG.Color.Alpha end
+local aG=function(aG,aH,aI,aJ,aK)ar.Body(aG)local aL,aM,aN,aO=aD(aH,aI)local aP=
+ar.Fade(aJ,aK.MaxDistance)if not aL then local aQ=aE(aH.Position)if aQ and aK.
+Names then ar.Text(at(aG),aQ,aK.NameColor,aK.NameOpacity*aP)end return end if aN
+<0 or aL>aA*2 or aO<0 or aM>aB*2 then return end aL,aM=math.floor(aL)-1,math.
+floor(aM)-1 aN,aO=math.ceil(aN)+1,math.ceil(aO)+1 local aQ=(aL+aN)/2 if aK.Boxes
+then ar.Box(aL,aM,aN,aO,aK.BoxColor,aK.BoxOpacity*aP,aK.BoxStyle,aK.BoxFill)end
+if aK.Tracers then ar.Snapline(Vector2.new(aA,aB*2),Vector2.new(aQ,aO),aK.
+TracerColor,aK.TracerOpacity*aP)end if aK.Names then ar.Text(at(aG),Vector2.new(
+aQ,aM-ar.TextSize-2),aK.NameColor,aK.NameOpacity*aP)end if aK.Distance then ar.
+Text(string.format('%d studs',math.round(aJ)),Vector2.new(aQ,aO+2),am,aP)end end
+local aH={}local aI=0 local aJ=function(aJ)if aJ-aI<1 then return end aI=aJ
+local aK=ah.Folder'Vehicles'for aL,aM in{as,au,aH}do for aN,aO in aM do if not
+ah.InFolder(aK,aN)then if aM==au then av[aO]=nil pcall(aO.Destroy,aO)end aM[aN]=
+nil end end end end local aK=function(aK,aL)local aM=aH[aK]local aN=aK.
+PrimaryPart if aM and aL<aM.Until then if aM.Offset and aN and aN.Parent then
+return aN.CFrame*aM.Offset,aM.Size elseif not aM.Offset then return aM.Frame,aM.
+Size end end local aO,aP=aK:GetBoundingBox()if aM then table.clear(aM)else aM={}
+aH[aK]=aM end aM.Size=aP if aN and aN.Parent then aM.Offset=aN.CFrame:
+ToObjectSpace(aO)aM.Until=aL+1+math.random()else aM.Frame=aO aM.Until=aL+0.2 end
+return aO,aP end local aL={}local aM={}local aN=false local aO=function(aO,aP)
+return aO.Distance<aP.Distance end local aP=function()for aP in au do ax(aP)end
+end ae.Connection(aa.RenderStepped:Connect(function()ar.Begin()aJ(os.clock())if
+not ai['Visuals/Vehicles/Enabled'].Value then if not aN then aP()aN=true end
+return end aN=false local aQ=workspace.CurrentCamera local aR=ah.Folder
+'Vehicles'if not aQ or not aR then return end local aT=aQ.ViewportSize az=aQ.
+CFrame:Inverse()aA,aB=aT.X/2,aT.Y/2 aC=aB/math.tan(math.rad(aQ.FieldOfView)/2)aL
+.Boxes=ai['Visuals/Vehicles/Boxes'].Value aL.BoxColor,aL.BoxOpacity=aF
+'Visuals/Vehicles/Boxes'aL.BoxStyle=ai['Visuals/Vehicles/BoxStyle'].Value aL.
+Names=ai['Visuals/Vehicles/Names'].Value aL.NameColor,aL.NameOpacity=aF
+'Visuals/Vehicles/Names'aL.Distance=ai['Visuals/Vehicles/Distance'].Value aL.
+Tracers=ai['Visuals/Vehicles/Tracers'].Value aL.TracerColor,aL.TracerOpacity=aF
+'Visuals/Vehicles/Tracers'local aV=ai['Visuals/Vehicles/Highlight'].Value local
+aW,aX=aF'Visuals/Vehicles/Highlight'local aY=ai['Visuals/Vehicles/MaxDistance'].
+Value aL.MaxDistance=aY aL.BoxFill=ai['Visuals/Vehicles/BoxFill'].Value local aZ
+=aj.Character and aj.Character:FindFirstChild'HumanoidRootPart'local a_=if aZ
+then aZ.Position else aQ.CFrame.Position local a0=os.clock()table.clear(aM)for
+a1,a2 in aR:GetChildren()do local a3=a2:IsA'Model'and a2.PrimaryPart local a4=a3
+and(a3.Position-a_).Magnitude>aY+100 if a2:IsA'Model'and a2~=ag.Vehicle and not
+a4 then local a5,a6=aK(a2,a0)local a7=(a5.Position-a_).Magnitude if a7<=aY then
+table.insert(aM,{Model=a2,Frame=a5,Size=a6,Distance=a7})continue end end ax(a2)
+end table.sort(aM,aO)for a1,a2 in aM do if aV and a1<=al then aw(a2.Model,aW,aX)
+else ax(a2.Model)end end for a1=#aM,1,-1 do local a2=aM[a1]aG(a2.Model,a2.Frame,
+a2.Size,a2.Distance,aL)end end))ad.OnCleanup(function()for aQ,aR in au do pcall(
+aR.Destroy,aR)end table.clear(au)table.clear(av)end)end end function a.aK()local
+aa=a.load'aa'return function(ab)local ac=aa.Window:Tab{Name='View',Icon='eye'}
+local ad={'SmoothPlastic','Plastic','Neon','ForceField','Glass','Metal',
+'DiamondPlate','Foil','Ice','Marble','Granite','Slate','Pebble','Wood',
+'Concrete','Brick'}do local ae=ac:Section{Name='Camera',Icon='target',Side=1}ae:
+Toggle{Name='Field of View',Default=false,Tooltip=
 [[Replaces the game's FoV setting, aiming still zooms from it.]],Flag=
 'World/FOV/Enabled'}ae:Slider{Name='FoV',Min=60,Max=120,Default=90,Suffix=
 '\u{b0}',Tooltip='Your field of view when not aiming.',Flag='World/FOV/Amount'}
@@ -3925,11 +5957,344 @@ Name='Plain Color',Default=true,Tooltip=
 'Neon glows, ForceField shimmers, Glass is see-through.',Flag=
 'Cosmetics/Gun/Material'}ae:Slider{Name='Transparency',Min=0,Max=0.95,Default=0,
 Decimals=2,Tooltip='How see-through the weapon is.',Flag=
-'Cosmetics/Gun/Transparency'}end end end function a.an()local aa=a.load'aa'local
-ab=a.load'ae'return function(ac)local ad=aa.Window:Tab{Name='Effects',Icon=
-'burst'}local ae do local af=ad:Section{Name='Bullet Tracers',Icon='bullet',Side
-=2,Needs='Drawing'}local ag=af:Toggle{Name='Enabled',Default=false,Color=Color3.
-fromRGB(255,255,255),KeybindName='Bullet Tracers',Tooltip=
+'Cosmetics/Gun/Transparency'}end end end function a.aL()local aa=a.load'aa'local
+ab=a.load'ai'local ac=aa.Window local ad='Skins/Choices'local ae='Skin Texture'
+local af={List={},ById={},Packs={},Weapons={},ByName={},Bared={}}local ag=
+function(ag)local ah task.spawn(function()ah=table.pack(pcall(ag))end)if ah and
+ah[1]then return table.unpack(ah,2,ah.n)end return nil end local ah={}local ai={
+Value={},ResetTo={Value={}}}function ai:Set(aj)self.Value=if type(aj)=='table'
+then table.clone(aj)else{}for ak,al in ah do task.spawn(al)end end ac.Flags[ad]=
+ai if ac.UnclaimedValues and ac.UnclaimedValues[ad]~=nil then ai:Set(ac.
+UnclaimedValues[ad])ac.UnclaimedValues[ad]=nil end af.Slots={'Hat','Accessory',
+'Vest','Backpack','Belt','Top','Bottom'}local aj='Skins/Outfit'local ak={}local
+al={Value={},ResetTo={Value={}}}function al:Set(am)self.Value=if type(am)==
+'table'then table.clone(am)else{}for an,aq in ak do task.spawn(aq)end end ac.
+Flags[aj]=al if ac.UnclaimedValues and ac.UnclaimedValues[aj]~=nil then al:Set(
+ac.UnclaimedValues[aj])ac.UnclaimedValues[aj]=nil end function af.Outfit()return
+al.Value end function af.Wear(am,an)local aq=table.clone(al.Value)aq[am]=an al:
+Set(aq)end function af.Undress()al:Set{}end function af.OnOutfit(am)table.
+insert(ak,am)end local am function af.Wearables()if am then return am end local
+an,aq=ag(function()return ab.Libraries.Resources:Find
+'ReplicatedStorage.Assets.Items',ab.Configs.ItemData end)if not(an and aq)then
+return nil end local ar,as,at={},{},{}for au,av in af.Slots do ar[av]={}end for
+au,av in aq do if av.HidesHair or av.HidesFaceDecal then at[au]={Hair=av.
+HidesHair and true,Face=av.HidesFaceDecal and true}end local aw=av.EquipSlot
+local ax=aw and ar[aw]if not ax or((aw=='Top'or aw=='Bottom')and not av.
+Is3DClothing)then continue end local az=av.RealName or av.DisplayName local aA=(
+az and an:FindFirstChild(az))or an:FindFirstChild(au)if aA then local aB=av.
+DisplayName or au if as[aB]then aB=`{aB} ({au})`end as[aB]=true table.insert(ax,
+{Name=au,Model=az,Label=aB,Template=aA,Clothing=av.Is3DClothing==true})end end
+for au,av in ar do table.sort(av,function(aw,ax)return aw.Label<ax.Label end)end
+ar.Hides=at am=ar return am end function af.OnChanged(an)table.insert(ah,an)end
+function af.Get(an)return ai.Value[an]end function af.Set(an,aq)local ar=table.
+clone(ai.Value)ar[an]=aq ai:Set(ar)end function af.SetAll(an)local aq={}if an
+then for ar,as in af.Weapons do aq[as.Name]=an end end ai:Set(aq)end local an=
+function()local an=game:GetService'ReplicatedStorage':FindFirstChild'ShopConfig'
+if not an then return end local aq={}for ar,as in{'Skins','ItemPacks','Products'
+,'Passes'}do local at=an:FindFirstChild(as)for au,av in if at then at:
+GetDescendants()else{}do if not av:IsA'ModuleScript'or string.sub(av.Name,1,1)==
+'.'then continue end local aw=ag(function()return require(av)end)if type(aw)~=
+'table'then continue end local ax=aw.DisplayName or av.Name local az=function(az
+)local aA=af.ById[az]if aA then aA.Packs[ax]=true aq[ax]=true end return aA end
+if type(aw.RollsSkins)=='table'then local aA=0 for aB,aC in aw.RollsSkins do aA
++=aC end for aB,aC in aw.RollsSkins do local aD=az(aB)local aE=aA>0 and aC/aA if
+aD and aE and(not aD.Chance or aE>aD.Chance)then aD.Chance=aE end end end for aA
+,aB in if type(aw.GivesSkins)=='table'then aw.GivesSkins else{}do az(aB)end end
+end table.clear(af.Packs)for ar in aq do table.insert(af.Packs,ar)end table.
+sort(af.Packs)end function af.Rarity(aq)if not aq then return'No Drop Chance'
+elseif aq>=0.25 then return'Common'elseif aq>=0.1 then return'Uncommon'elseif aq
+>=0.03 then return'Rare'end return'Very Rare'end function af.Load()if#af.List>0
+then return true end local aq,ar,as=ag(function()local aq=ab.Libraries.Resources
+return aq:Find'ReplicatedStorage.WeaponSkins',aq:Find
+'ReplicatedStorage.Assets.Items',ab.Configs.ItemData end)if not(aq and ar and as
+)then return false end local at={}for au,av in aq:GetDescendants()do if av:IsA
+'ModuleScript'then local aw=ag(function()return require(av)end)local ax=type(aw)
+=='table'and type(aw.Patterns)=='table'and aw.Patterns['1']if ax and ax.Channel1
+and ax.Channel2 then local az={Id=av.Name,Name=aw.DisplayName or av.Name,Data=aw
+,Color=Color3.new(ax.Channel1[2],ax.Channel1[3],ax.Channel1[4]),Packs={}}table.
+insert(at,az)af.ById[az.Id]=az end end end table.sort(at,function(au,av)return
+au.Name<av.Name end)local au={}local av={}for aw,ax in as do local az=ax.
+CanTakeCosmeticSkins and ar:FindFirstChild(aw)if az then local aA=ax.DisplayName
+or aw if av[aA]then aA=`{aA} ({aw})`end av[aA]=true local aB={Name=aw,Label=aA,
+Template=az}table.insert(au,aB)af.ByName[aw]=aB end end table.sort(au,function(
+aw,ax)return aw.Label<ax.Label end)an()af.List,af.Weapons=at,au return#at>0 end
+function af.Strip(aq)for ar,as in aq:GetDescendants()do if as:IsA'Texture'and as
+.Name==ae then as:Destroy()elseif as:IsA'SpecialMesh'then local at=as:
+GetAttribute'OriginalVertexColor'local au=as:GetAttribute'OriginalTextureId'if
+at then as.VertexColor=at end if au then as.TextureId=au af.Bared[as]=nil end
+end end end local aq=function(aq)return Color3.new(aq[2],aq[3],aq[4])end local
+ar=function(ar,as,at,au,av)local aw=Instance.new'Texture'aw.Name=ae aw.Texture=
+as aw.Color3=at aw.Transparency=ar.Transparency aw.ZIndex=au if av then aw.Face=
+av end aw.Parent=ar return aw end function af.Paint(as,at)af.Strip(as)local au={
+Textures={},Meshes={},Patterned=0}for av,aw in as:GetDescendants()do local ax=aw
+:GetAttribute'SkinPattern'if ax then au.Patterned+=1 end if ax and not at.
+Patterns[ax]then ax=aw:GetAttribute'BackupPattern'end local az=ax and at.
+Patterns[ax]if not az then continue end local aA,aB=az.Channel1,az.Channel2 if
+aw:IsA'MeshPart'then for aC,aD in Enum.NormalId:GetEnumItems()do ar(aw,aA[1],aq(
+aA),1,aD)ar(aw,aB[1],aq(aB),2,aD)end table.insert(au.Textures,aw:FindFirstChild(
+ae))else local aC=aw:FindFirstChildOfClass'SpecialMesh'if aC then if not aC:
+GetAttribute'OriginalVertexColor'then aC:SetAttribute('OriginalVertexColor',aC.
+VertexColor)end if not aC:GetAttribute'OriginalTextureId'then aC:SetAttribute(
+'OriginalTextureId',aC.TextureId)end local aD=aq(aA)aC.VertexColor=Vector3.new(
+aD.R,aD.G,aD.B)aC.TextureId=aA[1]table.insert(au.Meshes,{Mesh=aC,TextureId=aC.
+TextureId})local aE=aw:FindFirstChildOfClass'Texture'if aE then aE.Texture=aB[1]
+aE.Color3=aq(aB)aE.Transparency=aw.Transparency table.insert(au.Textures,aE)else
+table.insert(au.Textures,ar(aw,aB[1],aq(aB),1))end end end end au.Count=#as:
+GetDescendants()return au end local as=function(as,at)local au=as:
+GetDescendants()if#au~=at.Count then local av=0 for aw,ax in au do if ax:
+GetAttribute'SkinPattern'then av+=1 end end if av~=at.Patterned then return true
+end at.Count=#au end for av,aw in at.Textures do if not aw.Parent then return
+true end end for av,aw in at.Meshes do if(af.Bared[aw.Mesh]or aw.Mesh.TextureId)
+~=aw.TextureId then return true end end return false end local at={}local au=
+function()return ag(function()local au=ab.Classes.Players.get()return au and au.
+Character end)end function af.Held()local av=au()local aw=av and av.EquippedItem
+return aw and aw.Name end local av=function(av,aw)local ax=av.EquippedItem if ax
+and ax.Name==aw then return af.ById[ax.SkinId]end local az=av.Inventory and av.
+Inventory.Equipment for aA,aB in{'Primary','Secondary'}do local aC=az and az[aB]
+if aC and aC.Name==aw then return af.ById[aC.SkinId]end end return nil end
+function af.Apply()if not next(ai.Value)and not next(at)then return end local aw
+=au()local ax=aw and aw.Instance if not ax then return end for az,aA in{
+'Equipped','Equipment'}do local aB=ax:FindFirstChild(aA)for aC,aD in if aB then
+aB:GetChildren()else{}do local aE=af.ById[ai.Value[aD.Name] ]local aF=at[aD]if
+aE then if not aF or aF.Id~=aE.Id or as(aD,aF)then aF=af.Paint(aD,aE.Data)aF.Id=
+aE.Id at[aD]=aF end elseif aF then af.Strip(aD)local aG=av(aw,aD.Name)if aG then
+af.Paint(aD,aG.Data)end at[aD]=nil end end end for az in at do if not az.Parent
+then at[az]=nil end end end function af.Favorite(aw)return ag(function()return
+ab.Libraries.Purchases:IsSkinFavorited(aw)end)==true end function af.Owned(aw)
+return ag(function()return ab.Libraries.Purchases:HasSkin(aw)end)==true end
+function af.PaintReal(aw,ax)if not af.Owned(ax)then return 0 end local az=au()
+local aA=az and az.Inventory if not aA then return 0 end local aB={}local aC=
+function(aC)if aC and aC.Name==aw and aC.SkinId~=ax then table.insert(aB,aC)end
+end for aD,aE in aA.Equipment or{}do aC(aE)end for aD,aE in aA.Containers or{}do
+if aE.IsCarried then for aF,aG in aE.Occupants do aC(aG)end end end for aD,aE in
+aB do task.spawn(function()aA:Request('Paint',aE.Id,ax)end)end return#aB end
+local aw=task.spawn(function()local aw while true do if#af.List==0 then if next(
+ai.Value)then af.Load()end else local ax,az=pcall(af.Apply)if not ax and az~=aw
+then aw=az warn('[Onyx] skins:',az)end end task.wait(0.1)end end)aa.OnCleanup(
+function()task.cancel(aw)for ax in at do pcall(af.Strip,ax)local az=au()local aA
+=az and av(az,ax.Name)if aA then pcall(af.Paint,ax,aA.Data)end end table.clear(
+at)end)return af end function a.aM()local aa=game:GetService'RunService'local ab
+=a.load'aa'local ac=a.load'ai'local ad=a.load'aL'local ae=ab.Flags local af=
+'Onyx Cosmetics'local ag=0.9995 local ah={'Head','LowerTorso','UpperTorso',
+'RightUpperArm','RightLowerArm','RightHand','LeftUpperArm','LeftLowerArm',
+'LeftHand','RightUpperLeg','RightLowerLeg','RightFoot','LeftUpperLeg',
+'LeftLowerLeg','LeftFoot'}return function(ai)local aj={Body={},Gun={},Hidden={},
+Outfit={}}local ak=function(ak,al)local am=ak[al]local an=al.Transparency if not
+am then local aq=if ak==aj.Outfit or ak==aj.Hidden then aj.Body[al]else nil am={
+Transparency=if aq then aq.Transparency else an}if ak~=aj.Hidden and ak~=aj.
+Outfit and al:IsA'BasePart'then am.Color,am.Material=al.Color,al.Material end ak
+[al]=am am.Gone=al.Destroying:Connect(function()ak[al]=nil if am.Mesh then ad.
+Bared[am.Mesh]=nil end end)elseif an~=am.Wrote then am.Transparency=an end
+return am,an end local al=function(al)local am=al.Mesh if am and ad.Bared[am]
+then am.TextureId=ad.Bared[am]ad.Bared[am]=nil end al.Mesh=nil end local am=
+function(am,an,aq)am[an]=nil aq.Gone:Disconnect()al(aq)if an.Parent then pcall(
+function()if aq.Shown or an.Transparency==aq.Wrote then an.Transparency=aq.
+Transparency end if aq.Color then an.Color,an.Material=aq.Color,aq.Material end
+if aq.TextureID then an.TextureID=aq.TextureID end if aq.Removed then for ar,as
+in aq.Removed do as.Parent=an end end end)end end local an=function(an)for aq,ar
+in an do am(an,aq,ar)end end local aq=function(aq,ar,as,at,au,av)local aw=aj.
+Outfit[ar]if(not aq[ar]and not ar.Parent)or(aw and not aw.Shown)then return end
+local ax,az=ak(aq,ar)if ax.Transparency>=0.99 then ax.Wrote=nil return end if ar
+.Color~=as then ar.Color=as end if ar.Material~=at then ar.Material=at end local
+aA=math.max(ax.Transparency,au)if az~=ax.Wrote or aA~=ax.Asked then ar.
+Transparency=aA ax.Wrote,ax.Asked=ar.Transparency,aA end if not av and ax.Plain
+then ax.Plain=nil pcall(function()if ax.TextureID then ar.TextureID=ax.TextureID
+end for aB,aC in ax.Removed or{}do aC.Parent=ar end al(ax)end)ax.TextureID,ax.
+Removed=nil,nil end if av and not ax.Plain and not ar:IsA'MeshPart'then ax.Plain
+,ax.Mesh=true,ar:FindFirstChildOfClass'SpecialMesh'elseif av and not ax.Plain
+then ax.Plain,ax.Removed=true,{}if ar.TextureID~=''then ax.TextureID=ar.
+TextureID pcall(function()ar.TextureID=''end)end for aB,aC in ar:GetChildren()do
+if aC:IsA'SurfaceAppearance'then table.insert(ax.Removed,aC)aC.Parent=nil end
+end end local aB=ax.Mesh if aB and aB.TextureId~=''then if not aB:GetAttribute
+'OriginalTextureId'then aB:SetAttribute('OriginalTextureId',aB.TextureId)end ad.
+Bared[aB]=aB.TextureId aB.TextureId=''end end local ar=function(ar,as,at)local
+au=aj.Gun[ar]if not au and not ar.Parent then return end local av=au and au.
+Wrote local aw,ax=ak(aj.Gun,ar)if ax~=av then local az=aj.Gun[ar.Parent]if az
+and ax==az.Wrote then aw.Transparency=az.Transparency end end if aw.Transparency
+>=0.99 then aw.Wrote=nil return end local az=if at then ag else math.max(aw.
+Transparency,as)if ax~=aw.Wrote or az~=aw.Asked then ar.Transparency=az aw.Wrote
+,aw.Asked=ar.Transparency,az end end local as=function(as,at,au)local av,aw=ak(
+at or aj.Hidden,as)if aw~=av.Wrote then as.Transparency=au or 1 av.Wrote=as.
+Transparency end end local at={}local au=function(au)local av=at[au]if av and av
+.Added then av.Added:Disconnect()av.Removing:Disconnect()end at[au]=nil end
+local av=function(av,aw)local ax=at[av]if not ax or ax.Folder~=aw or ax.Dirty
+then au(av)ax={Folder=aw,Items={},Parts={},Textures={},Dirty=false}at[av]=ax if
+aw then local az=function(az)if az:IsA'BasePart'or az:IsA'Decal'then ax.Dirty=
+true end end for aA,aB in aw:GetDescendants()do if aB:IsA'BasePart'then table.
+insert(ax.Items,aB)table.insert(ax.Parts,aB)elseif aB:IsA'Decal'then table.
+insert(ax.Items,aB)if aB:IsA'Texture'then table.insert(ax.Textures,aB)end end
+end ax.Added=aw.DescendantAdded:Connect(az)ax.Removing=aw.DescendantRemoving:
+Connect(az)end end return ax.Items,ax.Parts,ax.Textures end local aw local ax,az
+local aA=function()if aw then aw.Folder:Destroy()aw=nil end end local aB=
+10596556692 local aC=180 local aD={}local aE={}local aF=400 local aG=function(aG
+)if aE[aG]then return end aE[aG]=true task.spawn(function()local aH,aI=pcall(
+function()return game:GetObjects('rbxassetid://'..aG)end)if not aH or type(aI)~=
+'table'then aH,aI=pcall(function()return{game:GetService'InsertService':
+LoadAsset(aG)}end)end local aJ=Instance.new'Model'local aK=0 if aH and type(aI)
+=='table'then for aL,aM in aI do for aN,aO in aM:GetDescendants()do if aO:IsA
+'LuaSourceContainer'then aO:Destroy()end end local aN=aM:GetDescendants()table.
+insert(aN,aM)for aO,aP in aN do if aP:IsA'BasePart'and aP.Name~=
+'HumanoidRootPart'and aP.Transparency<0.99 and aK<aF then local aQ=aP:Clone()aQ:
+ClearAllChildren()for aR,aT in aP:GetChildren()do if aT:IsA'SpecialMesh'or aT:
+IsA'SurfaceAppearance'or aT:IsA'Texture'or aT:IsA'Decal'then aT:Clone().Parent=
+aQ end end aQ.Parent=aJ aK+=1 end end pcall(function()aM:Destroy()end)end end if
+aK==0 then aD[aG]=false warn(`[Onyx] costume: asset {aG} gave no parts`)aJ:
+Destroy()else local aL,aM=aJ:GetBoundingBox()local aN local aO local aP=0 for aQ
+,aR in aJ:GetChildren()do for aT,aV in aR:GetChildren()do if aV:IsA'Decal'then
+local aW=string.lower(aV.Name)local aX=if aW=='face'then 3 elseif string.lower(
+aR.Name)=='head'and aV.Face==Enum.NormalId.Front then 2 else 0 if aX>aP then
+local aY=aL:VectorToObjectSpace(aR.CFrame:VectorToWorldSpace(Vector3.
+FromNormalId(aV.Face)))aY=Vector3.new(aY.X,0,aY.Z)if aY.Magnitude>0.5 then aP,aN
+,aO=aX,aY.Unit,aR end end end end end if not aO then local aQ=-math.huge for aR,
+aT in aJ:GetChildren()do local aV=aL:ToObjectSpace(aT.CFrame).Position.Y if aT:
+IsA'BasePart'and aV>aQ then aQ,aO=aV,aT end end end if aO then aO:SetAttribute(
+'OnyxFace',true)end aD[aG]={Model=aJ,Frame=aL,Size=aM,Count=aK,Id=aG,Facing=aN}
+end end)end local aH={LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,
+RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,
+LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=
+true}local aI=function(aI,aJ)local aK=aD[aB]if aK==nil then aG(aB)return nil,
+'loading',true elseif not aK then return nil,'the model would not load'end for
+aL,aM in{'UpperTorso','LowerTorso','Head','LeftFoot','RightFoot'}do if not aJ[aM
+]then return nil,'the character has no '..aM end end local aL,aM,aN=aJ.
+UpperTorso,aJ.LowerTorso,aJ.Head local aO=Instance.new'Folder'aO.Name=
+'Onyx Costume'local aP={For=aI,Folder=aO,Parts={}}local aQ=function(aQ)return aL
+.CFrame:PointToObjectSpace(aQ)end local aR=math.huge for aT,aV in{aJ.LeftFoot,aJ
+.RightFoot}do aR=math.min(aR,aQ(aV.Position-aV.CFrame.UpVector*(aV.Size.Y/2)).Y)
+end local aT=aQ(aN.Position+aN.CFrame.UpVector*(aN.Size.Y/2)).Y local aV=(aT-aR)
+*ae['Cosmetics/Steve/Size'].Value/math.max(aK.Size.Y,0.01)local aW=CFrame.new(
+aQ(aM.Position).X,(aT+aR)/2+ae['Cosmetics/Steve/Height'].Value,aQ(aM.Position).Z
+)local aX=aK.Model:Clone()local aY,aZ,a_,a0=(CFrame.identity)if aK.Facing then
+aY=CFrame.lookAt(Vector3.zero,aK.Facing):Inverse().Rotation end aY*=CFrame.
+Angles(0,math.rad(if aK.Facing then 0 else aC),0)for a1,a2 in aX:GetChildren()do
+if a2:IsA'BasePart'and a2:GetAttribute'OnyxFace'then a_,aZ,a0=a2,aK.Frame:
+ToObjectSpace(a2.CFrame),a2.Size/2*1.2 end end local a1=function(a1)if not a_
+then return false end if a1==a_ then return true end local a2=aZ:
+PointToObjectSpace(aK.Frame:ToObjectSpace(a1.CFrame).Position)return math.abs(a2
+.X)<=a0.X and math.abs(a2.Y)<=a0.Y and math.abs(a2.Z)<=a0.Z end local a2={}for
+a3,a4 in aJ do table.insert(a2,{Name=a3,Part=a4,Half=a4.Size/2})end for a3,a4 in
+aX:GetChildren()do if a4:IsA'BasePart'then local a5=aK.Frame:ToObjectSpace(a4.
+CFrame)a4.Anchored,a4.CanCollide,a4.CanQuery,a4.CanTouch=false,false,false,false
+a4.Massless,a4.CastShadow=true,false if a1(a4)then local a6=aY*(a5.Position-aZ.
+Position)a5=CFrame.new(aZ.Position+a6)*(aY*a5.Rotation)end a4.Size=a4.Size*aV a4
+.CFrame=aL.CFrame*aW*(CFrame.new(a5.Position*aV)*a5.Rotation)for a6,a7 in a4:
+GetChildren()do if a7:IsA'SpecialMesh'and a7.MeshType==Enum.MeshType.FileMesh
+then a7.Scale*=aV a7.Offset*=aV end end local a6,a7=aL,math.huge local a8=
+'UpperTorso'for a9,b in a2 do local ba=b.Part.CFrame:PointToObjectSpace(a4.
+Position)local bb=Vector3.new(math.max(math.abs(ba.X)-b.Half.X,0),math.max(math.
+abs(ba.Y)-b.Half.Y,0),math.max(math.abs(ba.Z)-b.Half.Z,0))local bc=bb.Magnitude*
+1000+ba.Magnitude if bc<a7 then a6,a7,a8=b.Part,bc,b.Name end end a4.Parent=aO
+local a9=Instance.new'WeldConstraint'a9.Part0,a9.Part1=a6,a4 a9.Parent=a4 table.
+insert(aP.Parts,{Part=a4,Mirror=if aH[a8]then a6 else aN})end end aX:Destroy()
+return aP end local aJ=function(aJ,aK)for aL,aM in aK do as(aM)local aN=aL==
+'Head'and aM:FindFirstChild'Face'if aN then as(aN,nil,ag)end end for aL,aM in
+av('Hair',aJ:FindFirstChild'Hair')do as(aM,nil,ag)end for aL,aM in av(
+'Equipment',aJ:FindFirstChild'Equipment')do as(aM)end end local aK local aL=
+function(aL)return type(aL)=='string'and aK.Slots[(string.gsub(aL,'%d+$',''))]==
+true end local aM=function(aM)local aN=aK.For local aO=if aM then table.clone(aK
+.Limbs)else{}local aP,aQ,aR=aM and aK.Hat,aM and aK.Hair,aM and aK.Face local aT
+,aV=aN:FindFirstChild'Equipment',aN:FindFirstChild'Hair'for aW,aX in if aT then
+aT:GetChildren()else{}do local aY=aX:GetAttribute'EquipSlot'if aM and aL(aY)then
+continue end if aX:IsA'Model'then for aZ,a_ in if string.find(aX.Name,
+'3D Clothing',1,true)then aX:GetChildren()else{aX}do if a_:GetAttribute
+'HidesLimb'and a_.PrimaryPart then aO[a_.PrimaryPart.Name]=true end end end
+local aZ=aK.Hides[aX:GetAttribute'ItemName'or aX.Name]aP=aP or aY=='Hat'aQ=aQ or
+(aZ and aZ.Hair)aR=aR or(aZ and aZ.Face)end local aW=aP and aV and aV:
+GetAttribute'VisibleUnderHats'return{Limbs=aO,Hair=(aQ or(aP and not aW))==true,
+Face=aR==true}end local aN=function(aN,aO,aP)local aQ=aN.Parent==aK.For local aR
+=if aQ then aP.Limbs[aN.Name]elseif aN:IsA'Decal'then aP.Face else aP.Hair aO.
+Transparency=if not aR then 0 elseif aQ then 0.999 else 1 local aT=aj.Body[aN]if
+aT then aT.Transparency,aT.Wrote=aO.Transparency,aO.Transparency end end local
+aO=function(aO,aP)local aQ,aR,aT=aK.For,aM(false),aM(true)local aV,aW=aK.Forced,
+{}aK.Gear,aK.HairItems,aK.Forced,aK.Covered=aO,aP,aW,{}for aX,aY in{aR.Limbs,aT.
+Limbs}do for aZ in aY do local a_=aQ:FindFirstChild(aZ)if a_ and aR.Limbs[aZ]~=
+aT.Limbs[aZ]then aW[a_]=aT.Limbs[aZ]==true end end end if aR.Hair~=aT.Hair then
+for aX,aY in aP do if aY:IsA'BasePart'then aW[aY]=aT.Hair end end end local aX=
+aR.Face~=aT.Face and aQ:FindFirstChild'Head'local aY=aX and aX:FindFirstChild
+'Face'if aY then aW[aY]=aT.Face end for aZ,a_ in aV do local a0=aj.Outfit[aZ]if
+a0 and aW[aZ]~=a_ then if a0.Shown then aN(aZ,a0,aR)end am(aj.Outfit,aZ,a0)end
+end local aZ=aQ:FindFirstChild'Equipment'for a_,a0 in aO do local a1=a0 while a1
+.Parent and a1.Parent~=aZ do a1=a1.Parent end if aL(a1:GetAttribute'EquipSlot')
+then table.insert(aK.Covered,a0)end end end local aP=function(aP)local aQ,aR=ak(
+aj.Outfit,aP)local aT=aj.Body[aP]aQ.Shown=true if aR~=aQ.Wrote and not(aT and aR
+==aT.Wrote)then aP.Transparency=0 aQ.Wrote=0 end end local aQ=function()if aK
+then local aQ=aM(false)for aR,aT in aj.Outfit do if aT.Shown then aN(aR,aT,aQ)
+end end aK.Folder:Destroy()aK=nil end an(aj.Outfit)end local aR=function(aR,aT,
+aV)local aW=aT.PrimaryPart local aX=aW and aR:FindFirstChild(aW.Name)if not aX
+then aT:Destroy()return end if aT:GetAttribute'HidesLimb'then aV.Limbs[aX.Name]=
+true end local aY={}for aZ,a_ in aT:GetDescendants()do if a_:IsA'BasePart'then
+table.insert(aY,{Part=a_,Offset=aW.CFrame:ToObjectSpace(a_.CFrame)})end end for
+aZ,a_ in aT:GetDescendants()do if a_:IsA'JointInstance'or a_:IsA'WeldConstraint'
+or a_:IsA'Constraint'or a_:IsA'LuaSourceContainer'then a_:Destroy()end end aW.
+Transparency=1 local aZ=aW:FindFirstChildOfClass'Decal'if aZ then aZ:Destroy()
+end local a_=if aH[aX.Name]then aX else aR:FindFirstChild'Head'or aX for a0,a1
+in aY do local a2=a1.Part a2.Anchored,a2.CanCollide,a2.CanQuery,a2.CanTouch,a2.
+Massless=false,false,false,false,true a2.CFrame=aX.CFrame*a1.Offset local a3=
+Instance.new'Weld'a3.Part0,a3.Part1,a3.C0=aX,a2,a1.Offset a3.Parent=a2 table.
+insert(aV.Parts,{Part=a2,Mirror=a_})end end local aT=function(aT,aV)local aW=ad.
+Wearables()if not aW then return nil end local aX=Instance.new'Folder'aX.Name=
+'Onyx Outfit'local aY={For=aT,Choices=aV,Folder=aX,Parts={},Slots={},Limbs={},
+Forced={},Hides=aW.Hides or{}}for aZ,a_ in aV do for a0,a1 in aW[aZ]or{}do if a1
+.Name~=a_ then continue end local a2=a1.Template:Clone()a2.Parent=aX local a3=#
+aY.Parts for a4,a5 in if a1.Clothing then a2:GetChildren()else{a2}do if a5:IsA
+'Model'then aR(aT,a5,aY)end end if#aY.Parts>a3 then local a4=aY.Hides[a1.Model]
+aY.Slots[aZ]=true aY.Hat=aY.Hat or aZ=='Hat'aY.Hair=aY.Hair or(a4 and a4.Hair)aY
+.Face=aY.Face or(a4 and a4.Face)end break end end aX.Parent=workspace.
+CurrentCamera return aY end local aV=function(aV,aW)local aX=ad.Outfit()if aW or
+not next(aX)then if aK or next(aj.Outfit)then aQ()end return end if not aK or aK
+.For~=aV or aK.Choices~=aX or aK.Folder.Parent~=workspace.CurrentCamera then aQ(
+)aK=aT(aV,aX)if not aK then return end end local aY,aZ=av('Equipment',aV:
+FindFirstChild'Equipment'),av('Hair',aV:FindFirstChild'Hair')if aK.Gear~=aY or
+aK.HairItems~=aZ then aO(aY,aZ)end for a_,a0 in aK.Covered do as(a0,aj.Outfit)
+end for a_,a0 in aK.Forced do if a0 then as(a_,aj.Outfit,ag)else aP(a_)end end
+for a_,a0 in aK.Parts do local a1=a0.Mirror.LocalTransparencyModifier if a0.Part
+.LocalTransparencyModifier~=a1 then a0.Part.LocalTransparencyModifier=a1 end end
+end local aW,aX,aY,aZ={},0,false local a_={'Hair','Equipment'}local a0=false
+local a1=function()local a1=ae['Cosmetics/Steve'].Value local a2,a3=ae[
+'Cosmetics/Body/Enabled'],ae['Cosmetics/Gun/Enabled']if not(a1 or a2.Value or a3
+.Value or aw or aK or next(ad.Outfit()))and not(next(aj.Body)or next(aj.Gun)or
+next(aj.Hidden)or next(aj.Outfit))then ax=nil for a4 in at do au(a4)end return
+end local a4=ac.Classes.Players.get()local a5=a4 and a4.Character local a6=a5
+and not a5.Destroyed and a5.Instance local a7=os.clock()if not a6 or not a6.
+Parent then aA()aQ()return end if aZ~=a6 or(a7-aX>1 and aY)then aZ,aX,aY=a6,a7,
+false table.clear(aW)for a8,a9 in ah do local b=a6:FindFirstChild(a9)if b and b:
+IsA'BasePart'then aW[a9]=b else aY=true end end end local a8=a1 and string.
+format('%.2f|%.2f',ae['Cosmetics/Steve/Size'].Value,ae['Cosmetics/Steve/Height']
+.Value)if a1 and not(ax==a6 and az==a8)then if aw and(aw.For~=a6 or aw.Sign~=a8)
+then aA()end if not aw then local a9,b,ba,bb=pcall(aI,a6,aW)if a9 and b then b.
+Folder.Parent=workspace.CurrentCamera b.Sign=a8 aw=b a0=false elseif a9 and bb
+then if not a0 then a0=true ab.Notify('Loading Steve...','info')end else ax,az=
+a6,a8 warn('[Onyx] costume:',if a9 then ba else b)ab.Notify(
+'Steve could not be built: '..tostring(if a9 then ba else b),'info')end end else
+if not a1 then ax=nil end aA()end if aw then if next(aj.Body)then an(aj.Body)end
+if aK then aQ()end if aw.Folder.Parent~=workspace.CurrentCamera then aw.Folder.
+Parent=workspace.CurrentCamera end aJ(a6,aW)local a9=aW.Head local b=(workspace.
+CurrentCamera.CFrame.Position-a9.Position).Magnitude<3 for ba,bb in aw.Parts do
+local bc=if b and bb.Mirror==a9 then 1 else bb.Mirror.LocalTransparencyModifier
+if bb.Part.LocalTransparencyModifier~=bc then bb.Part.LocalTransparencyModifier=
+bc end end elseif next(aj.Hidden)then an(aj.Hidden)end aV(a6,aw~=nil)if a2.Value
+and not aw then local a9=a2.Color.Value if ae['Cosmetics/Body/Rainbow'].Value
+then a9=Color3.fromHSV((a7*0.25)%1,0.8,1)end local b=Enum.Material[ae[
+'Cosmetics/Body/Material'].Value]or Enum.Material.SmoothPlastic local ba=ae[
+'Cosmetics/Body/Transparency'].Value for bb,bc in aW do aq(aj.Body,bc,a9,b,ba,
+false)end if ae['Cosmetics/Body/Clothes'].Value then for bb,bc in a_ do local bd
+,be=av(bc,a6:FindFirstChild(bc))for bf,bg in be do aq(aj.Body,bg,a9,b,ba,false)
+end end for bb,bc in if aK then aK.Parts else{}do aq(aj.Body,bc.Part,a9,b,ba,
+false)end end elseif next(aj.Body)then an(aj.Body)end if a3.Value then local a9=
+a3.Color.Value if ae['Cosmetics/Gun/Rainbow'].Value then a9=Color3.fromHSV((a7*
+0.25+0.5)%1,0.8,1)end local b=Enum.Material[ae['Cosmetics/Gun/Material'].Value]
+or Enum.Material.Neon local ba=ae['Cosmetics/Gun/Transparency'].Value local bb=
+ae['Cosmetics/Gun/Plain'].Value local bc,bd,be=av('Equipped',a6:FindFirstChild
+'Equipped')for bf,bg in bd do aq(aj.Gun,bg,a9,b,ba,bb)end for bf,bg in be do ar(
+bg,ba,bb)end elseif next(aj.Gun)then an(aj.Gun)end end local a2 aa:
+BindToRenderStep(af,Enum.RenderPriority.Last.Value+2,function()local a3,a4=
+xpcall(a1,debug.traceback)if not a3 and a4~=a2 then a2=a4 warn(
+'[Onyx] cosmetics:',a4)end end)ab.OnCleanup(function()pcall(aa.
+UnbindFromRenderStep,aa,af)for a3 in at do au(a3)end aA()aQ()for a3,a4 in aj do
+an(a4)end end)end end function a.aN()local aa=a.load'aa'local ab=a.load'ai'
+return function(ac)local ad=aa.Window:Tab{Name='Effects',Icon='burst'}local ae
+do local af=ad:Section{Name='Bullet Tracers',Icon='bullet',Side=2,Needs=
+'Drawing'}local ag=af:Toggle{Name='Enabled',Default=false,Color=Color3.fromRGB(
+255,255,255),KeybindName='Bullet Tracers',Tooltip=
 'A beam from your gun to where each bullet lands.',Flag='Combat/Tracers/Enabled'
 }local ah=ag:Settings()ah:Segmented{Name='Origin',Options={'Gun','Camera'},
 Default='Gun',Tooltip='Where the tracer starts.',Flag='Combat/Tracers/Origin'}ah
@@ -4050,1065 +6415,65 @@ Toggle{Name='Hit Marker',Default=true,Color=Color3.fromRGB(255,70,70),Tooltip=
 ='The crosshair takes the hit color for a moment.',Flag=
 'Visuals/Crosshair/Flash'}af:Slider{Name='Duration',Min=0.1,Max=1,Default=0.35,
 Decimals=2,Suffix='s',Tooltip='How long the hit effects last.',Flag=
-'Visuals/Crosshair/HitTime'}end end end function a.ao()local aa=a.load'aa'local
-ab=a.load'ae'local ac=aa.Window local ad='Skins/Choices'local ae='Skin Texture'
-local af={List={},ById={},Packs={},Weapons={},ByName={},Bared={}}local ag=
-function(ag)local ah task.spawn(function()ah=table.pack(pcall(ag))end)if ah and
-ah[1]then return table.unpack(ah,2,ah.n)end return nil end local ah={}local ai={
-Value={},ResetTo={Value={}}}function ai:Set(aj)self.Value=if type(aj)=='table'
-then table.clone(aj)else{}for ak,al in ah do task.spawn(al)end end ac.Flags[ad]=
-ai if ac.UnclaimedValues and ac.UnclaimedValues[ad]~=nil then ai:Set(ac.
-UnclaimedValues[ad])ac.UnclaimedValues[ad]=nil end af.Slots={'Hat','Accessory',
-'Vest','Backpack','Belt','Top','Bottom'}local aj='Skins/Outfit'local ak={}local
-al={Value={},ResetTo={Value={}}}function al:Set(am)self.Value=if type(am)==
-'table'then table.clone(am)else{}for an,aq in ak do task.spawn(aq)end end ac.
-Flags[aj]=al if ac.UnclaimedValues and ac.UnclaimedValues[aj]~=nil then al:Set(
-ac.UnclaimedValues[aj])ac.UnclaimedValues[aj]=nil end function af.Outfit()return
-al.Value end function af.Wear(am,an)local aq=table.clone(al.Value)aq[am]=an al:
-Set(aq)end function af.Undress()al:Set{}end function af.OnOutfit(am)table.
-insert(ak,am)end local am function af.Wearables()if am then return am end local
-an,aq=ag(function()return ab.Libraries.Resources:Find
-'ReplicatedStorage.Assets.Items',ab.Configs.ItemData end)if not(an and aq)then
-return nil end local ar,as,at={},{},{}for au,av in af.Slots do ar[av]={}end for
-au,av in aq do if av.HidesHair or av.HidesFaceDecal then at[au]={Hair=av.
-HidesHair and true,Face=av.HidesFaceDecal and true}end local aw=av.EquipSlot
-local ax=aw and ar[aw]if not ax or((aw=='Top'or aw=='Bottom')and not av.
-Is3DClothing)then continue end local ay=av.RealName or av.DisplayName local az=(
-ay and an:FindFirstChild(ay))or an:FindFirstChild(au)if az then local aA=av.
-DisplayName or au if as[aA]then aA=`{aA} ({au})`end as[aA]=true table.insert(ax,
-{Name=au,Model=ay,Label=aA,Template=az,Clothing=av.Is3DClothing==true})end end
-for au,av in ar do table.sort(av,function(aw,ax)return aw.Label<ax.Label end)end
-ar.Hides=at am=ar return am end function af.OnChanged(an)table.insert(ah,an)end
-function af.Get(an)return ai.Value[an]end function af.Set(an,aq)local ar=table.
-clone(ai.Value)ar[an]=aq ai:Set(ar)end function af.SetAll(an)local aq={}if an
-then for ar,as in af.Weapons do aq[as.Name]=an end end ai:Set(aq)end local an=
-function()local an=game:GetService'ReplicatedStorage':FindFirstChild'ShopConfig'
-if not an then return end local aq={}for ar,as in{'Skins','ItemPacks','Products'
-,'Passes'}do local at=an:FindFirstChild(as)for au,av in if at then at:
-GetDescendants()else{}do if not av:IsA'ModuleScript'or string.sub(av.Name,1,1)==
-'.'then continue end local aw=ag(function()return require(av)end)if type(aw)~=
-'table'then continue end local ax=aw.DisplayName or av.Name local ay=function(ay
-)local az=af.ById[ay]if az then az.Packs[ax]=true aq[ax]=true end return az end
-if type(aw.RollsSkins)=='table'then local az=0 for aA,aB in aw.RollsSkins do az
-+=aB end for aA,aB in aw.RollsSkins do local aC=ay(aA)local aD=az>0 and aB/az if
-aC and aD and(not aC.Chance or aD>aC.Chance)then aC.Chance=aD end end end for az
-,aA in if type(aw.GivesSkins)=='table'then aw.GivesSkins else{}do ay(aA)end end
-end table.clear(af.Packs)for ar in aq do table.insert(af.Packs,ar)end table.
-sort(af.Packs)end function af.Rarity(aq)if not aq then return'No Drop Chance'
-elseif aq>=0.25 then return'Common'elseif aq>=0.1 then return'Uncommon'elseif aq
->=0.03 then return'Rare'end return'Very Rare'end function af.Load()if#af.List>0
-then return true end local aq,ar,as=ag(function()local aq=ab.Libraries.Resources
-return aq:Find'ReplicatedStorage.WeaponSkins',aq:Find
-'ReplicatedStorage.Assets.Items',ab.Configs.ItemData end)if not(aq and ar and as
-)then return false end local at={}for au,av in aq:GetDescendants()do if av:IsA
-'ModuleScript'then local aw=ag(function()return require(av)end)local ax=type(aw)
-=='table'and type(aw.Patterns)=='table'and aw.Patterns['1']if ax and ax.Channel1
-and ax.Channel2 then local ay={Id=av.Name,Name=aw.DisplayName or av.Name,Data=aw
-,Color=Color3.new(ax.Channel1[2],ax.Channel1[3],ax.Channel1[4]),Packs={}}table.
-insert(at,ay)af.ById[ay.Id]=ay end end end table.sort(at,function(au,av)return
-au.Name<av.Name end)local au={}local av={}for aw,ax in as do local ay=ax.
-CanTakeCosmeticSkins and ar:FindFirstChild(aw)if ay then local az=ax.DisplayName
-or aw if av[az]then az=`{az} ({aw})`end av[az]=true local aA={Name=aw,Label=az,
-Template=ay}table.insert(au,aA)af.ByName[aw]=aA end end table.sort(au,function(
-aw,ax)return aw.Label<ax.Label end)an()af.List,af.Weapons=at,au return#at>0 end
-function af.Strip(aq)for ar,as in aq:GetDescendants()do if as:IsA'Texture'and as
-.Name==ae then as:Destroy()elseif as:IsA'SpecialMesh'then local at=as:
-GetAttribute'OriginalVertexColor'local au=as:GetAttribute'OriginalTextureId'if
-at then as.VertexColor=at end if au then as.TextureId=au af.Bared[as]=nil end
-end end end local aq=function(aq)return Color3.new(aq[2],aq[3],aq[4])end local
-ar=function(ar,as,at,au,av)local aw=Instance.new'Texture'aw.Name=ae aw.Texture=
-as aw.Color3=at aw.Transparency=ar.Transparency aw.ZIndex=au if av then aw.Face=
-av end aw.Parent=ar return aw end function af.Paint(as,at)af.Strip(as)local au={
-Textures={},Meshes={},Patterned=0}for av,aw in as:GetDescendants()do local ax=aw
-:GetAttribute'SkinPattern'if ax then au.Patterned+=1 end if ax and not at.
-Patterns[ax]then ax=aw:GetAttribute'BackupPattern'end local ay=ax and at.
-Patterns[ax]if not ay then continue end local az,aA=ay.Channel1,ay.Channel2 if
-aw:IsA'MeshPart'then for aB,aC in Enum.NormalId:GetEnumItems()do ar(aw,az[1],aq(
-az),1,aC)ar(aw,aA[1],aq(aA),2,aC)end table.insert(au.Textures,aw:FindFirstChild(
-ae))else local aB=aw:FindFirstChildOfClass'SpecialMesh'if aB then if not aB:
-GetAttribute'OriginalVertexColor'then aB:SetAttribute('OriginalVertexColor',aB.
-VertexColor)end if not aB:GetAttribute'OriginalTextureId'then aB:SetAttribute(
-'OriginalTextureId',aB.TextureId)end local aC=aq(az)aB.VertexColor=Vector3.new(
-aC.R,aC.G,aC.B)aB.TextureId=az[1]table.insert(au.Meshes,{Mesh=aB,TextureId=aB.
-TextureId})local aD=aw:FindFirstChildOfClass'Texture'if aD then aD.Texture=aA[1]
-aD.Color3=aq(aA)aD.Transparency=aw.Transparency table.insert(au.Textures,aD)else
-table.insert(au.Textures,ar(aw,aA[1],aq(aA),1))end end end end au.Count=#as:
-GetDescendants()return au end local as=function(as,at)local au=as:
-GetDescendants()if#au~=at.Count then local av=0 for aw,ax in au do if ax:
-GetAttribute'SkinPattern'then av+=1 end end if av~=at.Patterned then return true
-end at.Count=#au end for av,aw in at.Textures do if not aw.Parent then return
-true end end for av,aw in at.Meshes do if(af.Bared[aw.Mesh]or aw.Mesh.TextureId)
-~=aw.TextureId then return true end end return false end local at={}local au=
-function()return ag(function()local au=ab.Classes.Players.get()return au and au.
-Character end)end function af.Held()local av=au()local aw=av and av.EquippedItem
-return aw and aw.Name end local av=function(av,aw)local ax=av.EquippedItem if ax
-and ax.Name==aw then return af.ById[ax.SkinId]end local ay=av.Inventory and av.
-Inventory.Equipment for az,aA in{'Primary','Secondary'}do local aB=ay and ay[aA]
-if aB and aB.Name==aw then return af.ById[aB.SkinId]end end return nil end
-function af.Apply()if not next(ai.Value)and not next(at)then return end local aw
-=au()local ax=aw and aw.Instance if not ax then return end for ay,az in{
-'Equipped','Equipment'}do local aA=ax:FindFirstChild(az)for aB,aC in if aA then
-aA:GetChildren()else{}do local aD=af.ById[ai.Value[aC.Name] ]local aE=at[aC]if
-aD then if not aE or aE.Id~=aD.Id or as(aC,aE)then aE=af.Paint(aC,aD.Data)aE.Id=
-aD.Id at[aC]=aE end elseif aE then af.Strip(aC)local aF=av(aw,aC.Name)if aF then
-af.Paint(aC,aF.Data)end at[aC]=nil end end end for ay in at do if not ay.Parent
-then at[ay]=nil end end end function af.Favorite(aw)return ag(function()return
-ab.Libraries.Purchases:IsSkinFavorited(aw)end)==true end function af.Owned(aw)
-return ag(function()return ab.Libraries.Purchases:HasSkin(aw)end)==true end
-function af.PaintReal(aw,ax)if not af.Owned(ax)then return 0 end local ay=au()
-local az=ay and ay.Inventory if not az then return 0 end local aA={}local aB=
-function(aB)if aB and aB.Name==aw and aB.SkinId~=ax then table.insert(aA,aB)end
-end for aC,aD in az.Equipment or{}do aB(aD)end for aC,aD in az.Containers or{}do
-if aD.IsCarried then for aE,aF in aD.Occupants do aB(aF)end end end for aC,aD in
-aA do task.spawn(function()az:Request('Paint',aD.Id,ax)end)end return#aA end
-local aw=task.spawn(function()local aw while true do if#af.List==0 then if next(
-ai.Value)then af.Load()end else local ax,ay=pcall(af.Apply)if not ax and ay~=aw
-then aw=ay warn('[Onyx] skins:',ay)end end task.wait(0.1)end end)aa.OnCleanup(
-function()task.cancel(aw)for ax in at do pcall(af.Strip,ax)local ay=au()local az
-=ay and av(ay,ax.Name)if az then pcall(af.Paint,ax,az.Data)end end table.clear(
-at)end)return af end function a.ap()local aa=a.load'aa'local ab=a.load'ao'local
-ac=aa.Flags local ad={['Very Rare']=Color3.fromRGB(235,75,75),Rare=Color3.
-fromRGB(170,85,240),Uncommon=Color3.fromRGB(75,140,255),Common=Color3.fromRGB(
-150,165,185),['No Drop Chance']=Color3.fromRGB(230,185,60)}local ae=function(ae)
-local af=ae*100 return if af>=10 then`{math.round(af)}%`else`{math.round(af*10)/
-10}%`end local af=function(af,ag)return af.Name<ag.Name end local ag=function(ag
-,ah,ai)if(ag.Chance==nil)~=(ah.Chance==nil)then return ag.Chance~=nil end if ag.
-Chance~=ah.Chance then if ai then return ag.Chance<ah.Chance end return ag.
-Chance>ah.Chance end return af(ag,ah)end local ah={['Rarest First']=function(ah,
-ai)return ag(ah,ai,true)end,['Most Common First']=function(ah,ai)return ag(ah,ai
-,false)end,['Name A to Z']=af,['Name Z to A']=function(ah,ai)return af(ai,ah)end
-,Color=function(ah,ai)local aj,ak=ah.Color:ToHSV()local al,am=ai.Color:ToHSV()
-local an,aq=ak<0.15,am<0.15 if an~=aq then return aq end if not an and aj~=al
-then return aj<al end return af(ah,ai)end,['Owned First']=function(ah,ai)if ah.
-Owned~=ai.Owned then return ah.Owned end return af(ah,ai)end}return function(ai)
-local aj=aa.Window:Tab{Name='Skins',Icon='brush',Wide=true}local ak=aj:Section{
-Name='Weapon Skins',Icon='cube'}local al=ak:Row()local am=al:Dropdown{Name=
-'Weapon',Options={},Multi=false,MaxRows=8,Tooltip=
-'The gun the cards below are for.',Flag='Skins/Weapon'}local an=al:Dropdown{Name
-='Sort By',Options={'Rarest First','Most Common First','Name A to Z',
-'Name Z to A','Color','Owned First'},Default='Rarest First',Multi=false,Flag=
-'Skins/Sort'}local aq=ak:Row()local ar=aq:Dropdown{Name='Rarity',Options={'All',
-'Very Rare','Rare','Uncommon','Common','No Drop Chance'},Default='All',Multi=
-false,Tooltip=
-[[By the skin's chance in its shop pack. No Drop Chance: not rolled by any pack.]]
-,Flag='Skins/Rarity'}local as=aq:Dropdown{Name='Pack',Options={'All Packs'},
-Default='All Packs',Multi=false,MaxRows=8,Flag='Skins/Pack'}local at=ak:Row()
-local au=at:Dropdown{Name='Show',Options={'Everything','Owned','Not Owned',
-'Favorites'},Default='Everything',Multi=false,Flag='Skins/Show'}local av=at:
-Textbox{Name='Search',Placeholder='Search skins',NoSave=true}local aw local ax
-local ay={}local az=function(az)local aA=ay[az.Name]if aA then return aA end aA=
-az.Template:Clone()local aB=aA:FindFirstChild'AmmoAnimation'for aC,aD in if aB
-then aB:GetDescendants()else{}do if aD:IsA'BasePart'then aD.Transparency=1 end
-end if aA.PrimaryPart then aA.PrimaryPart.Transparency=1 end ay[az.Name]=aA
-return aA end local aA=function(aA,aB)local aC,aD=aB:GetBoundingBox()local aE=if
-aD.X<=aD.Z then aC.RightVector else aC.LookVector local aF,aG=math.max(aD.X,aD.Z
-),math.min(aD.X,aD.Z)local aH=Instance.new'Camera'aH.FieldOfView=30 local aI=
-math.tan(math.rad(aH.FieldOfView/2))local aJ=1.6 local aK=math.max(aF/2/(aI*aJ),
-aD.Y/2/aI)*1.08+aG/2 aH.CFrame=CFrame.lookAt(aC.Position+aE*aK,aC.Position)aH.
-Parent=aA aA.CurrentCamera=aH end local aB=function(aB,aC)return function(aD)
-local aE=az(aB):Clone()if aC then ab.Paint(aE,aC.Data)end aD.Ambient=Color3.
-fromRGB(200,200,200)aD.LightColor=Color3.fromRGB(255,255,255)aD.LightDirection=
-Vector3.new(-1,-2,-1)aE.Parent=aD aA(aD,aE)end end local aC,aD=false,false local
-aE=function()return aa.Window.Visible and aa.Window.CurrentTab==aj end local aF=
-function()aC=not aE()if aC then return end local aF=ax and ab.ByName[ax]if not
-aF then aw:SetItems{}return end local aG=string.lower(av.Value or'')local aH,aI,
-aJ=au.Value,ar.Value,as.Value local aK={}for aL,aM in ab.List do local aN=ab.
-Owned(aM.Id)if aG~=''and not string.find(string.lower(aM.Name),aG,1,true)then
-continue end if aI~='All'and ab.Rarity(aM.Chance)~=aI then continue end if aJ~=
-'All Packs'and not aM.Packs[aJ]then continue end if(aH=='Owned'and not aN)or(aH
-=='Not Owned'and aN)then continue end if aH=='Favorites'and not ab.Favorite(aM.
-Id)then continue end table.insert(aK,{Skin=aM,Name=aM.Name,Chance=aM.Chance,
-Color=aM.Color,Owned=aN})end table.sort(aK,ah[an.Value]or ah['Rarest First'])
-local aL={}if aG==''then table.insert(aL,{Key=false,Name='Default',Draw=aB(aF,
-nil)})end for aM,aN in aK do local aO=aN.Skin table.insert(aL,{Key=aO.Id,Name=aO
-.Name,Color=ad[ab.Rarity(aO.Chance)],Tag=if aN.Owned then'OWNED'else nil,Note=aO
-.Chance and ae(aO.Chance),Draw=aB(aF,aO)})end aw:SetItems(aL)aw:SetSelected(ab.
-Get(ax)or false)end aw=ak:Gallery{Name='Skin Cards',Columns=4,CellHeight=78,
-Height=246,Empty='Waiting for the game to load its skins',Callback=function(aG)
-if not ax then return end ab.Set(ax,aG or nil)if aG and ac['Skins/Real'].Value
-then ab.PaintReal(ax,aG)end end}local aG=aj:Section{Name='Character Skins',Icon=
-'smile'}local aH=aG:Row()local aI=aH:Dropdown{Name='Slot',Options=table.clone(ab
-.Slots),Default='Hat',Multi=false,MaxRows=8,Tooltip=
-[[Where it is worn. Top and Bottom list the 3D pieces: plain shirts and trousers cannot be shown.]]
-,Flag='Skins/Slot'}local aJ=aH:Textbox{Name='Search',Placeholder='Search items',
-NoSave=true}local aK local aL local aM=function(aM)return function(aN)local aO=
-aM:Clone()aN.Ambient=Color3.fromRGB(200,200,200)aN.LightColor=Color3.fromRGB(255
-,255,255)aN.LightDirection=Vector3.new(-1,-2,1)aO.Parent=aN for aP,aQ in aO:
-GetDescendants()do if aQ:IsA'BasePart'and aQ.Parent:IsA'Model'and aQ.Parent.
-PrimaryPart==aQ then aQ.Transparency=1 end end local aP,aQ=aO:GetBoundingBox()
-local aR=Instance.new'Camera'aR.FieldOfView=30 local aS=math.tan(math.rad(aR.
-FieldOfView/2))local aT=math.max(aQ.X/2/(aS*1.6),aQ.Y/2/aS)*1.15+aQ.Z/2 aR.
-CFrame=CFrame.lookAt(aP.Position+Vector3.new(0.35,0.15,-1).Unit*aT,aP.Position)
-aR.Parent=aN aN.CurrentCamera=aR end end local aN=function()aD=aL~=nil and not
-aE()if not aL or aD then return end local aN=string.lower(aJ.Value or'')local aO
-={}if aN==''then table.insert(aO,{Key=false,Name='Your Own'})end for aP,aQ in aL
-[aI.Value]or{}do if aN==''or string.find(string.lower(aQ.Label),aN,1,true)then
-table.insert(aO,{Key=aQ.Name,Name=aQ.Label,Draw=aM(aQ.Template)})end end aK:
-SetItems(aO)aK:SetSelected(ab.Outfit()[aI.Value]or false)end aK=aG:Gallery{Name=
-'Outfit Cards',Columns=4,CellHeight=78,Height=246,Empty=
-'Waiting for the game to load its items',Callback=function(aO)ab.Wear(aI.Value,
-aO or nil)end}aG:Button{Name='Take Everything Off',Tooltip=
-[[Back to what you really wear. Character skins only change what you see.]],
-Callback=function()ab.Undress()end}aI:OnChanged(aN)aJ:OnChanged(aN)ab.OnOutfit(
-function()aK:SetSelected(ab.Outfit()[aI.Value]or false)end)local aO=task.spawn(
-function()repeat aL=ab.Wearables()if not aL then task.wait(1)end until aL aN()
-end)local aP=aj:Section{Name='Options',Icon='gear'}aP:Toggle{Name=
-'Follow Held Weapon',Default=true,Tooltip=
-'Picks the gun you are holding in the list above.',Flag='Skins/Follow'}aP:Toggle
-{Name='Real Skin When Owned',Default=true,Tooltip=
-[[For skins marked OWNED the game is asked to paint your gun, so everyone sees it. Any other skin shows on your screen only.]]
-,Flag='Skins/Real'}aP:Button{Name='Use This Skin On Every Gun',Callback=function
-()local aQ=ax and ab.Get(ax)if not aQ then aa.Notify{Text='Pick a skin first.',
-Icon='cube'}return end ab.SetAll(aQ)end}aP:Button{Name='Clear All Skins',Confirm
-=true,Callback=function()ab.SetAll(nil)end}local aQ={}local aR=function(aR)if aR
-==ax or not ab.ByName[aR]then return end ax=aR aF()end am:OnChanged(function(aS)
-if aQ[aS]then aR(aQ[aS])end end)for aS,aT in{av,an,ar,as,au}do aT:OnChanged(aF)
-end ab.OnChanged(function()if ax then aw:SetSelected(ab.Get(ax)or false)end end)
-local aS=task.spawn(function()while not ab.Load()do task.wait(1)end local aS={}
-for aT,aV in ab.Weapons do table.insert(aS,aV.Label)aQ[aV.Label]=aV.Name end am:
-SetOptions(aS)local aT=table.clone(ab.Packs)table.insert(aT,1,'All Packs')as:
-SetOptions(aT)local aV local aW=aQ[am.Value]or(ab.Weapons[1]and ab.Weapons[1].
-Name)if aW then aR(aW)am:Set(ab.ByName[aW].Label)end while true do local aX=ab.
-Held()if ac['Skins/Follow'].Value and aX~=aV and ab.ByName[aX]then am:Set(ab.
-ByName[aX].Label)aR(aX)end aV=aX task.wait(0.25)end end)local aT=task.spawn(
-function()while true do task.wait(0.1)if(aC or aD)and aE()then if aC then aF()
-end if aD then aN()end end end end)aa.OnCleanup(function()task.cancel(aS)task.
-cancel(aO)task.cancel(aT)end)end end function a.aq()local aa=a.load'aa'return
-function()local ab=aa.Window:Tab{Name='Extras',Icon='plus'}do local ac=ab:
-Section{Name='Aspect Ratio',Icon='layout',Side=1}ac:Toggle{Name='Enabled',
-Default=false,KeybindName='Aspect Ratio',Tooltip='Stretches the picture.',Flag=
-'Extras/Aspect/Enabled'}ac:Slider{Name='Width',Min=50,Max=150,Default=100,Suffix
-='%',Flag='Extras/Aspect/Width'}ac:Slider{Name='Height',Min=50,Max=150,Default=
-75,Suffix='%',Flag='Extras/Aspect/Height'}end do local ac=ab:Section{Name=
-'Server',Icon='user',Side=2}ac:Toggle{Name='Join/Leave Logs',Default=false,
-Tooltip='Says when a player joins or leaves.',Flag='Extras/JoinLeave'}end end
-end function a.ar()local aa=a.load'aa'local ab=a.load'ae'return function(ac)
-local ad=aa.Window:Tab{Name='Movement',Icon='forward'}do local ae=ad:Section{
-Name='Sprint and Aim',Icon='target',Side=1}ae:Toggle{Name='Always Sprint',
-Default=false,KeybindName='Always Sprint',Tooltip=
-[[Sprints whenever you move, unless you are crouching or aiming.]],Warning=true,
-Flag='Misc/Actions/AlwaysSprint'}ae:Toggle{Name='Shoot While Sprinting',Default=
-false,Tooltip='Using a weapon no longer stops your sprint.',Warning=true,Flag=
-'Misc/Actions/ShootSprint'}ae:Toggle{Name='Aim While Sprinting',Default=false,
-Tooltip=
-[[Aiming keeps sprint speed, if you were sprinting or hold the sprint key. The server may check the speed.]]
-,Warning=true,Needs='Hooks',Flag='Misc/Actions/AimSprint'}ae:Toggle{Name=
-'Aim While Jumping',Default=false,Tooltip=
-[[Jumping and falling no longer take you out of aim. The server may notice aiming in the air.]]
-,Warning=true,Flag='Misc/Actions/JumpAim'}ae:Toggle{Name='Instant Aim',Default=
-false,Tooltip=
-[[The gun and the view snap into aim. Applies to a weapon from the moment you hold it with this on.]]
-,Needs='Readonly',Flag='Misc/Actions/InstantAim'}end do local ae=ad:Section{Name
-='No Limits',Icon='gear',Side=1}ae:Toggle{Name='No Stagger',Default=false,
-Tooltip='Being staggered no longer stops you.',Warning=true,Needs='Hooks',Flag=
-'Misc/Actions/NoStagger'}ae:Toggle{Name='No Fall Stun',Default=false,Tooltip=
-[[No landing animation, so no stop after a long drop. Fall damage is unchanged.]]
-,Warning=true,Needs='Hooks',Flag='Misc/Actions/NoFallStun'}ae:Toggle{Name=
-'Bunny Hop',Default=false,KeybindName='Bunny Hop',Tooltip=
-[[Hold jump to keep jumping, with no pause between jumps. The server may count them.]]
-,Warning=true,Flag='Misc/Actions/BunnyHop'}ae:Toggle{Name='Air Jump',Default=
-false,KeybindName='Air Jump',Tooltip=
-[[Press jump again while you are in the air for a second jump. Once until you land. The server may put you back, and counts a fall as it always does.]]
-,Warning=true,Flag='Misc/Actions/AirJump'}ae:Toggle{Name='No Jump Cooldown',
-Default=false,Tooltip=
-[[No pause between jumps, also not the longer one in a fight. The server may count them.]]
-,Warning=true,Flag='Misc/Actions/NoJumpCooldown'}ae:Toggle{Name='Inventory Move'
-,Default=false,Tooltip=
-[[Walk, sprint and jump with the inventory open. The server may notice movement while a menu is up.]]
-,Warning=true,Flag='Misc/Actions/InventoryMove'}ae:Toggle{Name='Instant Vault',
-Default=false,Tooltip='Vaults and ledge climbs finish much faster.',Warning=true
-,Flag='Misc/Actions/InstantVault'}ae:Toggle{Name='Ladder And Seat Equip',Default
-=false,Tooltip=
-[[Keeps what you hold when you get on a ladder or into a vehicle, and lets you take out, use, aim and reload there. The server may refuse what you take out or reload there; a gun already in your hands is the safest.]]
-,Warning=true,Flag='Misc/Actions/LadderEquip'}ae:Toggle{Name='Use While Falling'
-,Default=false,Tooltip='Falling no longer cancels reloads and consumables.',Flag
-='Misc/Actions/UseFalling'}ae:Toggle{Name='No Swim Limits',Default=false,Tooltip
-=
-[[Water is treated as ground: shoot, aim and use items in it. Others see you walk, and the server may refuse.]]
-,Warning=true,Flag='Misc/Actions/NoSwim'}local af=ae:Toggle{Name='Walk On Water'
-,Default=false,KeybindName='Walk On Water',Tooltip=
-[[Puts a floor only you have on the water, so you walk, shoot and use items on it. The server has no floor there and may put you back: it then stops until you have been on land.]]
-,Warning=true,Flag='Misc/WaterWalk/Enabled'}af:Settings():Slider{Name='Sink',Min
-=0,Max=5,Default=0,Decimals=1,Suffix=' st',Tooltip=
-[[How far under the surface you walk. 0 is on top. The server judges your height over the floor under the water, so sink more if it puts you back.]]
-,Flag='Misc/WaterWalk/Sink'}end do local ae=ad:Section{Name='Fly',Icon='globe',
-Side=2}ae:Toggle{Name='Fly',Default=false,KeybindName='Fly',Tooltip=
-[[Move where you look. Jump goes up, Left Ctrl goes down, Shift is faster. Turning it off in the air sets you down slowly.]]
-,Warning=true,Flag='Misc/Fly/Enabled'}ae:Toggle{Name='Safe Takeoff',Default=true
-,Tooltip=
-[[Taking off from the ground, vaults and holds your flight to Takeoff Speed until you have been 50 studs up, falling, for Takeoff Wait. Switched on in the air it is full speed at once. A fall of 2 seconds starts fly by itself. Off: no takeoff, which can get you put back, and that fall kills.]]
-,Flag='Misc/Fly/SafeTakeoff'}ae:Slider{Name='Takeoff Speed',Min=16,Max=24,
-Default=24,Suffix=' st/s',Tooltip='The fastest you can fly while taking off.',
-Flag='Misc/Fly/TakeoffSpeed'}ae:Slider{Name='Takeoff Wait',Min=1,Max=20,Default=
-3,Suffix=' s',Tooltip=
-'How long you have to be up before the takeoff limit ends.',Flag=
-'Misc/Fly/TakeoffWait'}ae:Slider{Name='Speed',Min=10,Max=2000,Default=16,Suffix=
-' st/s',Flag='Misc/Fly/Speed'}ae:Slider{Name='Shift Multiplier',Min=1.5,Max=20,
-Default=3,Decimals=1,Suffix='x',Flag='Misc/Fly/Boost'}ae:Toggle{Name='Spider',
-Default=false,KeybindName='Spider',Tooltip=
-'Hold forwards against a wall to climb it.',Warning=true,Flag=
-'Misc/Spider/Enabled'}ae:Slider{Name='Climb Speed',Min=6,Max=30,Default=14,
-Suffix='st/s',Flag='Misc/Spider/Speed'}end do local ae=ad:Section{Name=
-'Spin Bot',Icon='reset',Side=2,Needs='Hooks'}ae:Toggle{Name='Spin Bot',Default=
-false,KeybindName='Spin Bot',Tooltip=
-[[Spins your character on the spot, and turns the look direction your client reports. Whether the server shows it to others is its call, and it may notice.]]
-,Warning=true,Flag='Misc/Spin/Enabled'}ae:Slider{Name='Spin Speed',Min=60,Max=
-3600,Default=720,Suffix=' deg/s',Tooltip=
-'How fast it turns. 360 is one turn a second.',Flag='Misc/Spin/Speed'}end local
-ae=aa.Window:Tab{Name='Teleport',Icon='pin'}do local af=ae:Section{Name=
-'To Player',Icon='globe',Side=1,Needs='Upvalues'}af:PlayerList{Name=
-'Teleport Players',NoSave=true,Actions={'Teleport'},Momentary={'Teleport'},
-Callback=function(ag)aa.Window:Dialog{Title='Teleport',Text=
-[[To get you there, this kills you first (it keeps trying until the fall counts), and you lose what you carry. Once you have respawned you are taken to where the player is. Respawn yourself if you are not on Instant Respawn.]]
-,Confirm='Kill And Teleport',Cancel='Cancel',Callback=function(ah)if ah and ab.
-Teleport then ab.Teleport.Visit(ag)end end}end}end do local af=ae:Section{Name=
-'To Map Spot',Icon='globe',Side=1,Needs='Upvalues'}af:Toggle{Name=
-'Click Map Teleport',Default=false,Tooltip=
-[[Right click a spot or an event on the game's map (with this menu closed) to go there. It asks first, then kills you, and you lose what you carry. If your ping key is the right mouse button, hold Left Ctrl too.]]
-,Warning=true,Flag='Misc/MapTeleport'}end do local af=ae:Section{Name=
-'To Vehicle',Icon='globe',Side=2,Needs='Upvalues'}local ag={}for ah,ai in(if ab.
-Teleport then ab.Teleport.Vehicles()else{})do table.insert(ag,ai.Label)end local
-ah=af:Dropdown{Name='Vehicle',Options=ag,Default=ag[1],Empty='No vehicles found'
-,Multi=false,NoSave=true,MaxRows=8,Tooltip=
-[[Every vehicle in the world. The list refreshes while the menu is open.]]}ab.
-VehicleDropdown=ah local ai=function()if not ab.Teleport then return nil end for
-ai,aj in ab.Teleport.Vehicles()do if aj.Label==ah.Value then return aj.Model end
-end aa.Notify('Pick a vehicle first.','info')return nil end af:Button{Name=
-'Kill And Teleport To Vehicle',Tooltip=
-[[Kills you first, then you spawn at the vehicle. A jump right after a spawn is the one the server does not fight. You lose what you carry.]]
-,Callback=function()local aj=ai()if not aj then return end aa.Window:Dialog{
-Title='Teleport To Vehicle',Text=
-[[This kills you first (it keeps trying until the fall counts), and you lose what you carry. Once you have respawned you are taken to the vehicle.]]
-,Confirm='Kill And Teleport',Cancel='Cancel',Callback=function(ak)if ak and ab.
-Teleport then ab.Teleport.VisitVehicle(aj)end end}end}aa.OnCleanup(function()ab.
-VehicleDropdown=nil end)end do local af=ae:Section{Name='Respawn',Icon='reset',
-Side=2}local ag=af:Toggle{Name='Instant Respawn',Default=false,Description=
-[[Replaces the death screen: you respawn as soon as you die, looking at your body until you are back. You do not see who killed you, and how soon you return is up to the server.]]
-,Flag='Misc/FastRespawn'}ag:Settings():Slider{Name='Death Camera',Min=0.5,Max=5,
-Default=0.5,Decimals=1,Suffix=' s',Tooltip=
-[[How long you stay on your body before the respawn is asked for.]],Flag=
-'Misc/FastRespawn/Delay'}af:Toggle{Name='Auto Fix Loading Screen',Default=true,
-Description=
-[[If the loading screen stays up after you spawn, clears it. With no character for a while it opens the Play menu.]]
-,Flag='Misc/AutoFixLoading'}af:Button{Name='Fix Respawn Screen',Tooltip=
-[[For when you are stuck on the loading screen after dying. Clears it, and if you have no character, opens the Play menu so you can spawn again.]]
-,Callback=function()if ab.FixRespawn then ab.FixRespawn()end end}af:Toggle{Name=
-'Respawn Teleport',Default=false,Tooltip=
-[[After you die and respawn, moves you back to where you died. The server may refuse a jump that far.]]
-,Warning=true,Needs='Upvalues',Flag='Misc/Respawn/Enabled'}af:Slider{Name=
-'Fall Height',Min=100,Max=1500,Default=300,Suffix=' st',Tooltip=
-[[How high you are thrown. A smaller jump is less likely to be rubberbanded, a bigger fall hurts more.]]
-,Flag='Misc/Kill/Height'}af:Slider{Name='Fall Speed',Min=100,Max=800,Default=400
-,Suffix=' st/s',Tooltip=
-[[How fast you are thrown down, and the least speed you keep until you land. Faster kills sooner and in fewer tries, a speed the server will not accept is rubberbanded.]]
-,Flag='Misc/Kill/Speed'}af:Button{Name='Force Kill',Tooltip=
-[[Throws you far up and lets you fall, trying again when the server puts you back. The game has no way to die on request.]]
-,Callback=function()aa.Window:Dialog{Title='Force Kill',Text=
-[[You will be thrown into the air and fall, again and again (up to 10 times) until it counts and you die. You lose what you carry. Get out of any vehicle first.]]
-,Confirm='Kill Me',Cancel='Cancel',Callback=function(ah)if ah and ab.Teleport
-then ab.Teleport.Kill()end end}end}end end end function a.as()local aa=a.load
-'aa'local ab=a.load'ae'return function(ac)local ad=aa.Window:Tab{Name='Vehicle',
-Icon='car'}do local ae=ad:Section{Name='Vehicle Fly',Icon='globe',Side=1}ae:
-Toggle{Name='Vehicle Fly',Default=false,KeybindName='Vehicle Fly',Tooltip=
-[[W and S fly where you look, A and D sideways, Space up, Left Control down. The server may notice a flying vehicle.]]
-,Warning=true,Flag='Misc/Vehicle/Fly/Enabled'}ae:Slider{Name='Fly Speed',Min=10,
-Max=1000,Default=80,Suffix=' st/s',Tooltip='How fast the vehicle flies.',Flag=
-'Misc/Vehicle/Fly/Speed'}ae:Slider{Name='Ramp Time',Min=0.1,Max=5,Default=1.5,
-Decimals=1,Suffix=' s',Tooltip=
-[[How long going from standing still to full speed takes, and the same to stop. Applies with Safe Flight off too. The server hurt the engine when the vehicle stopped dead from a very high speed, so a longer time is gentler.]]
-,Flag='Misc/Vehicle/Fly/Ramp'}ae:Toggle{Name='Height Limit',Default=true,Tooltip
-=
-[[Keeps the vehicle from rising more than this far above the ground, and brings it back down if it is higher. In case the server cannot take a vehicle that high.]]
-,Flag='Misc/Vehicle/Fly/Limit'}ae:Slider{Name='Max Height',Min=5,Max=300,Default
-=20,Suffix=' st',Tooltip='How far above the ground the vehicle may go.',Flag=
-'Misc/Vehicle/Fly/Height'}ae:Toggle{Name='Lower On Damage',Default=true,Tooltip=
-[[When the vehicle is hurt while flying, lowers Max Height by a third (down to 5), at most every few seconds, and brings it down to that height. Keeps lowering until the hits stop.]]
-,Flag='Misc/Vehicle/Fly/LowerOnHit'}ae:Toggle{Name='Safe Flight',Default=false,
-Tooltip=
-[[Stops in front of walls and the ground instead of hitting them, turns gently and lands softly when you turn fly off. Hard impacts and sudden stops are what wreck a vehicle.]]
-,Flag='Misc/Vehicle/Fly/Safe'}ae:Toggle{Name='Suppress Vehicle Step',Default=
-false,Tooltip=
-[[Stops the game's own driving step while you fly. The game moves the wheels, steers and adds drag to your vehicle every frame. Off for the length of the flight, the wheels stand still and nothing drags on it. It is switched back on when you land or leave the seat.]]
-,Flag='Misc/Vehicle/Fly/NoStep'}end do local ae=ad:Section{Name='Handling',Icon=
-'gear',Side=2}ae:Slider{Name='Top Speed',Min=0.5,Max=5,Default=1,Decimals=1,
-Suffix='x',Tooltip=
-[[Multiplies the top speed, forwards and in reverse. The server may notice speeds the vehicle cannot reach.]]
-,Warning=true,Flag='Misc/Vehicle/Speed'}ae:Slider{Name='Acceleration',Min=0.5,
-Max=5,Default=1,Decimals=1,Suffix='x',Tooltip=
-[[Motor strength: how fast it gets up to speed and climbs hills.]],Warning=true,
-Flag='Misc/Vehicle/Torque'}ae:Slider{Name='Grip',Min=0.5,Max=3,Default=1,
-Decimals=1,Suffix='x',Tooltip='Tyre friction. Higher slides less in turns.',
-Warning=true,Flag='Misc/Vehicle/Grip'}ae:Toggle{Name='All Terrain',Default=false
-,Tooltip='Sand, mud and grass drive like a road.',Warning=true,Flag=
-'Misc/Vehicle/AllTerrain'}ae:Toggle{Name='Full Steering',Default=false,Tooltip=
-'Keeps the full turning angle at high speed.',Warning=true,Flag=
-'Misc/Vehicle/FullSteering'}end do local ae=ad:Section{Name='Driving Aids',Icon=
-'reset',Side=2}ae:Toggle{Name='Keep Upright',Default=false,Tooltip=
-'Turns the vehicle back onto its wheels when it tips over.',Warning=true,Flag=
-'Misc/Vehicle/Upright'}ae:Toggle{Name='Always Drivable',Default=false,Tooltip=
-[[Keeps the throttle working when the server says the vehicle can't drive, most likely no fuel or a broken engine. The server may notice.]]
-,Warning=true,Flag='Misc/Vehicle/AlwaysDrivable'}ae:Toggle{Name=
-'Ignore Tire Damage',Default=false,Tooltip=
-[[Damaged wheels drive at full speed. Only the slowdown your own game applies is removed.]]
-,Warning=true,Needs={'Hooks','Upvalues'},Flag='Misc/Vehicle/NoTireDamage'}ae:
-Button{Name='Flip Upright',Callback=function()if ab.Vehicle then ab.Vehicle.
-FlipUpright()end end}end end end function a.at()local aa=a.load'aa'local ab=a.
-load'ae'return function(ac)local ad=aa.Window:Tab{Name='Inventory',Icon='bag'}do
-local ae=ad:Section{Name='Auto Loot',Icon='cube',Side=1}ae:Toggle{Name='Enabled'
-,Default=false,KeybindName='Auto Loot',Tooltip=
-[[Takes what you are short of from the ground and from searched containers in the inventory's list. Turn on Auto Search and Instant Interact to have them searched for you. The server decides what you get.]]
-,Flag='Misc/Loot/Enabled'}ae:Toggle{Name='Floor Loot',Default=true,Tooltip=
-'Also takes what lies on the ground nearby.',Flag='Misc/Loot/Ground'}ae:Toggle{
-Name='Upgrade Weapons',Default=true,Tooltip=
-'Swaps a held gun for one that scores at least 10% higher.',Flag=
-'Misc/Loot/Upgrade'}ae:Dropdown{Name='Rank By',Options={'Damage Per Second',
-'Damage Per Shot','Muzzle Velocity'},Default='Damage Per Second',Flag=
-'Misc/Loot/RankBy'}ae:Toggle{Name='Gear And Clothing',Default=true,Tooltip=
-[[Fills empty clothing and bag slots, and takes perk gear you don't have.]],Flag
-='Misc/Loot/Gear'}ae:Slider{Name='Magazines Per Gun',Min=0,Max=10,Default=3,Flag
-='Misc/Loot/Mags'}ae:Slider{Name='Loose Rounds',Min=0,Max=500,Default=90,Flag=
-'Misc/Loot/Rounds'}ae:Slider{Name='Medical Items',Min=0,Max=20,Default=3,Flag=
-'Misc/Loot/Meds'}ae:Slider{Name='Food',Min=0,Max=10,Default=2,Flag=
-'Misc/Loot/Food'}ae:Slider{Name='Drinks',Min=0,Max=10,Default=2,Flag=
-'Misc/Loot/Drinks'}ae:Slider{Name='Spare Guns',Min=0,Max=5,Default=0,Tooltip=
-'Extra guns to carry in your bags, to sell or hand out.',Flag=
-'Misc/Loot/SpareGuns'}ae:Slider{Name='Grab Delay',Min=0.2,Max=3,Default=0.6,
-Decimals=1,Suffix='s',Flag='Misc/Loot/Delay'}end do local ae=ad:Section{Name=
-'Interact',Icon='key',Side=1}ae:Toggle{Name='Instant Interact',Default=false,
-Tooltip=
-[[No hold time on interaction prompts. Containers in the inventory's list start searching with a click, with no need to hold, and keep searching if you let go. The server times the search itself, so it can still take a moment.]]
-,Needs='Hooks',Flag='Misc/InstantUse'}ae:Toggle{Name='Auto Search',Default=false
-,Tooltip=
-[[Starts searching each container in the inventory's list by itself while the inventory is open, one after another. Needs Instant Interact on.]]
-,Needs={'Hooks','Modules'},Flag='Misc/Interact/AutoSearch'}ae:Toggle{Name=
-'Interact Through Walls',Default=false,Tooltip=
-'Prompts stay available behind walls.',Flag='Misc/Interact/Walls'}ae:Toggle{Name
-='No Inventory Blur',Default=false,Tooltip=
-'Keeps the world sharp behind the inventory.',Flag='Misc/Interact/NoBlur'}ae:
-Button{Name='Organize Inventory',Callback=function()ab.Inventory.Organize()end}
-ae:Button{Name='Drop Everything',Confirm='Drop all items?',Callback=function()ab
-.Inventory.DumpAll()end}end do local ae=ad:Section{Name='Auto Consume',Icon=
-'check',Side=2}local af=ae:Toggle{Name='Enabled',Default=false,KeybindName=
-'Auto Consume',Tooltip=
-'Eats, drinks and heals for you when a bar drops low enough.',Flag=
-'Misc/Consume/Enabled'}af:Settings():Toggle{Name='Notify On Use',Default=true,
-Tooltip='A notification each time something is used.',Flag='Misc/Consume/Notify'
-}ae:Slider{Name='Drink Below',Min=5,Max=95,Default=40,Suffix='%',Tooltip=
-'Drinks when hydration drops under this.',Flag='Misc/Consume/Drink'}ae:Slider{
-Name='Eat Below',Min=5,Max=95,Default=40,Suffix='%',Tooltip=
-'Eats when energy drops under this.',Flag='Misc/Consume/Eat'}ae:Slider{Name=
-'Heal Below',Min=5,Max=95,Default=50,Suffix='%',Tooltip=
-'Heals when health drops under this.',Flag='Misc/Consume/Heal'}ae:Toggle{Name=
-'Use Medical Too',Default=false,Tooltip=
-[[Heals with bandages and medical items, not only food and drink.]],Flag=
-'Misc/Consume/Medical'}end end end function a.au()local aa=a.load'aa'local ab=a.
-load'ae'return function(ac)local ad=aa.Window:Tab{Name='Utility',Icon='sliders'}
-do local ae=ad:Section{Name='Alerts',Icon='gear',Side=1}ae:Toggle{Name=
-'Shot At Warning',Default=false,Color=Color3.fromRGB(255,90,60),Tooltip=
-[[An arrow and a notice when someone's shot passes close to your head. Squad mates and whitelisted players are left out.]]
-,Needs={'Upvalues','Drawing'},Flag='Misc/ShotWarning'}ae:Toggle{Name=
-'Join Alerts',Default=false,Tooltip=
-'A notification when someone joins or leaves.',Flag='Misc/JoinAlerts'}local af=
-ae:Toggle{Name='Staff Alert',Default=true,Tooltip=
-[[A notification when a moderator, administrator, developer or tester is in your server, with their rank.]]
-,Flag='Misc/Staff/Alert',Callback=function(af)if af and ab.StaffCheck then ab.
-StaffCheck()end end}local ag=af:Settings()ag:Toggle{Name='Leave Server',Default=
-false,Tooltip='Leaves the game as soon as one is found. Testers count too.',Flag
-='Misc/Staff/Leave'}ag:Toggle{Name='Unload On Detection',Default=false,Tooltip=
-[[Unloads the script when one is found or already here. Testers count too.]],
-Flag='Misc/Staff/Unload'}local ah=ae:Toggle{Name='Nearby Player Alert',Default=
-true,Tooltip=
-[[A notification when a player comes within range. Squad mates are left out.]],
-Flag='Misc/NearbyPlayer'}ah:Settings():Slider{Name='Range',Min=20,Max=500,
-Default=120,Suffix=' st',Tooltip='How close a player has to get.',Flag=
-'Misc/NearbyPlayer/Range'}local ai=ae:Toggle{Name='Low Health Alert',Default=
-true,Tooltip='A notification when your health drops under the set share.',Flag=
-'Misc/LowHealth'}ai:Settings():Slider{Name='Threshold',Min=5,Max=80,Default=35,
-Suffix='%',Tooltip='The share of full health.',Flag='Misc/LowHealth/Threshold'}
-end do local ae=ad:Section{Name='Auto Ping',Icon='search',Side=1}ae:Toggle{Name=
-'Enabled',Default=false,KeybindName='Auto Ping',Tooltip=
-[[Pings silent aim's target for your squad when you can see them, with the ping type you last used.]]
-,Flag='Combat/Ping/Enabled'}ae:Slider{Name='Max Distance',Min=50,Max=1000,
-Default=300,Suffix='st',Flag='Combat/Ping/Distance'}ae:Slider{Name='Interval',
-Min=1,Max=15,Default=4,Suffix='s',Flag='Combat/Ping/Interval'}end do local ae=ad
-:Section{Name='Privacy',Icon='user',Side=1}local af=ae:Toggle{Name='Hide Name',
-Default=false,Tooltip=
-[[Swaps your name in the game's and Roblox's menus, chat and player list. Only on your screen: everyone else still sees the real one.]]
-,Flag='Misc/Privacy'}af:Settings():Toggle{Name='Hide Avatar',Default=true,
-Tooltip=
-[[Blanks your profile picture in the menus too. Your character looks the same.]]
-,Flag='Misc/Privacy/Avatar'}ae:Textbox{Name='Shown As',Placeholder='Player',
-Default='Player',Tooltip='The name shown in place of yours.',Flag=
-'Misc/Privacy/Name'}local ag=ae:Toggle{Name='Hide Other Names',Default=false,
-Tooltip=
-[[Everyone else shows as Player 1, Player 2 and so on, on your screen only. ESP and this menu too.]]
-,Flag='Misc/Privacy/Others'}ag:Settings():Toggle{Name='Hide Their Avatars',
-Default=true,Tooltip='Blanks their profile pictures in the menus too.',Flag=
-'Misc/Privacy/Faces'}ae:Toggle{Name='Hide Server Name',Default=false,Tooltip=
-[[Hides this server's name, ID and location on your screen, so a video or stream does not give it away.]]
-,Flag='Misc/Privacy/Server'}ae:Toggle{Name='Invite Blocker',Default=false,
-Tooltip=
-[[Declines squad invites as they arrive: no invite card, no sound, and the squad list stays closed.]]
-,Needs='Upvalues',Flag='Misc/InviteBlocker'}end do local ae=ad:Section{Name=
-'Staff',Icon='user',Side=1}ab.StaffList=ae:PlayerList{Name='Staff',Actions={},
-Search=false,Height=124,Empty='No staff in the server',NoSave=true,Filter=
-function(af)return ab.StaffRanks~=nil and ab.StaffRanks[af]~=nil end,TagColors={
-Contractor=Color3.fromRGB(120,170,220),Tester=Color3.fromRGB(120,170,220),
-Moderator=Color3.fromRGB(240,170,80),['Senior Moderator']=Color3.fromRGB(240,170
-,80),Administrator=Color3.fromRGB(230,88,88),['Chief Administrator']=Color3.
-fromRGB(230,88,88),Developer=Color3.fromRGB(230,88,88)}}end do local ae=ad:
-Section{Name='Spectate',Icon='user',Side=2,Needs='Hooks'}ae:PlayerList{Name=
-'Players',Actions={'Spectate'},Momentary={'Spectate'},Callback=function(af)if ab
-.SpectateTarget then ab.SpectateTarget=af return end aa.Window:Dialog{Title=
-'Spectate',Text=
-[[Spectating loads the map around the other player while your own character stays where it is. This can cause lag, missing or late rendering and brief frame drops, especially when they are far away. Press Stop Spectating to bring your view back.]]
-,Confirm='Continue',Cancel='Cancel',Callback=function(ag)if ag then ab.
-SpectateTarget=af end end}end}ae:Segmented{Name='View',Options={'Third Person',
-'First Person'},Default='Third Person',Tooltip=
-'Watch from behind them or through their eyes.',Flag='Misc/Spectate/View'}ae:
-Slider{Name='Distance',Min=4,Max=40,Default=12,Suffix='st',Tooltip=
-'How far behind them the camera sits.',Flag='Misc/Spectate/Distance',DependsOn=
-'Misc/Spectate/View',DependsValue='Third Person'}ae:Toggle{Name='Info Panel',
-Default=true,Tooltip=
-[[Everything the server sends about them, on screen while you watch. Their inventory is not asked for.]]
-,Flag='Misc/Spectate/Info'}aa.SpectateCard=aa.Window:Card{Title='Spectating',
-Icon='user',Width=260,Rows=48,LabelWidth=104,Top=0.08,Empty=
-'Not spectating anyone',Shown=function()return aa.Flags['Misc/Spectate/Info'].
-Value==true end}ae:Button{Name='Stop Spectating',Callback=function()ab.
-SpectateTarget=nil end}end end end function a.av()local aa={Threads={},Drawings=
-{},Connections={}}local ab=a.load'aa'function aa.NewThread(ac,...)local ad=task.
-spawn(ac,...)table.insert(aa.Threads,ad)return ad end function aa.Drawing(ac,ad)
-local ae=Drawing.new(ac)for af,ag in ad do ae[af]=ag end table.insert(aa.
-Drawings,ae)return ae end function aa.Connection(ac)table.insert(aa.Connections,
-ac)return ac end function aa.Cleanup()for ac,ad in aa.Threads do if coroutine.
-status(ad)~='dead'then pcall(task.cancel,ad)end end for ac,ad in aa.Connections
-do pcall(ad.Disconnect,ad)end for ac,ad in aa.Drawings do pcall(function()ad:
-Remove()end)end table.clear(aa.Threads)table.clear(aa.Drawings)table.clear(aa.
-Connections)end ab.OnCleanup(function()aa.Cleanup()end)return aa end function a.
-aw()local aa=a.load'b'if aa.Immediate then return DrawingImmediate end if not aa
-.Drawing then return nil end local ab=game:GetService'RunService'local ac=a.load
-'aa'local ad={Fonts=Drawing.Fonts}local ae={}local af={}local ag,ah=0 local ai=
-function(ai)local aj=ae[ai]if not aj then aj={Number=ai,Work={},Pools={},Used={}
-}ae[ai]=aj table.insert(af,aj)table.sort(af,function(ak,al)return ak.Number<al.
-Number end)end return aj end local aj=function(aj,ak,al)if aj.Last[ak]~=al then
-aj.Last[ak]=al aj.Object[ak]=al end end local ak=function(ak)local al=ah.Pools[
-ak]if not al then al={}ah.Pools[ak]=al end local am=(ah.Used[ak]or 0)+1 ah.Used[
-ak]=am local an=al[am]if not an then an={Object=Drawing.new(ak),Last={}}al[am]=
-an end ag+=1 aj(an,'ZIndex',ah.Number*100000+ag)return an end local al=function(
-al,am,an)aj(al,'Color',am)aj(al,'Transparency',an)aj(al,'Visible',true)end
-function ad.Line(am,an,aq,ar,as)local at=ak'Line'aj(at,'From',am)aj(at,'To',an)
-aj(at,'Thickness',as)al(at,aq,ar)end local am=function(am,an,aq,ar,as,at,au)
-local av=ak'Circle'aj(av,'Position',am)aj(av,'Radius',an)aj(av,'NumSides',as)aj(
-av,'Filled',au)aj(av,'Thickness',at)al(av,aq,ar)end function ad.Circle(an,aq,ar,
-as,at,au)am(an,aq,ar,as,at,au,false)end function ad.FilledCircle(an,aq,ar,as,at)
-am(an,aq,ar,as,at,1,true)end local an=function(an,aq,ar,as,at,au,av)local aw=ak
-'Triangle'aj(aw,'PointA',an)aj(aw,'PointB',aq)aj(aw,'PointC',ar)aj(aw,'Filled',
-av)aj(aw,'Thickness',au)al(aw,as,at)end function ad.Triangle(aq,ar,as,at,au,av)
-an(aq,ar,as,at,au,av,false)end function ad.FilledTriangle(aq,ar,as,at,au)an(aq,
-ar,as,at,au,1,true)end local aq=function(aq,ar,as,at,au,av)local aw=ak'Square'
-aj(aw,'Position',aq)aj(aw,'Size',ar)aj(aw,'Filled',av)aj(aw,'Thickness',au)al(aw
-,as,at)end function ad.Rectangle(ar,as,at,au,av,aw)aq(ar,as,at,au,aw,false)end
-function ad.FilledRectangle(ar,as,at,au)aq(ar,as,at,au,1,true)end local ar=
-function(ar,as,at,au,av,aw,ax,ay,az)local aA=ak'Text'aj(aA,'Position',ar)aj(aA,
-'Font',as)aj(aA,'Size',at)aj(aA,'Text',aw)aj(aA,'Center',ax==true)aj(aA,
-'Outline',ay)if ay then aj(aA,'OutlineColor',az)end al(aA,au,av)end function ad.
-Text(as,at,au,av,aw,ax,ay)ar(as,at,au,av,aw,ax,ay,false)end function ad.
-OutlinedText(as,at,au,av,aw,ax,ay,az,aA)ar(as,at,au,av,aw,az,aA,true,ax)end
-function ad.GetPaint(as)local at=ai(as)return{Connect=function(au,av)table.
-insert(at.Work,av)return{Disconnect=function()local aw=table.find(at.Work,av)if
-aw then table.remove(at.Work,aw)end end}end}end local as=function()for as,at in
-af do ah,ag=at,0 table.clear(at.Used)for au,av in at.Work do local aw,ax=pcall(
-av)if not aw then warn('[Onyx] drawing:',ax)end end for au,av in at.Pools do for
-aw=(at.Used[au]or 0)+1,#av do aj(av[aw],'Visible',false)end end end ah=nil end
-local at=false local au=ab.RenderStepped:Connect(function()task.defer(function()
-if not at then as()end end)end)ac.OnCleanup(function()at=true au:Disconnect()for
-av,aw in af do for ax,ay in aw.Pools do for az,aA in ay do pcall(function()aA.
-Object:Remove()end)end table.clear(ay)end end end)return ad end function a.ax()
-local aa=game:GetService'Players'local ab=game:GetService'RunService'local ac=
-game:GetService'GuiService'local ad=a.load'aa'local ae=a.load'b'local af=a.load
-'av'local ag=a.load'ab'local ah=a.load'ad'local ai=a.load'ae'local aj=ad.Flags
-local ak=aa.LocalPlayer local al=Color3.new(0,0,0)local am=math.rad(80)local an=
-9 local aq=a.load'aw'local ar=3 return function(as)local at=ai.Libraries.Cameras
-local au,av local aw=function()local aw=at:GetCamera'Character'if not aw or at:
-GetCurrent()~=aw then return nil,nil end local ax=aw.Step if ax~=av then av,au=
-ax,nil for ay,az in ae.GetUpvalues(ax)do if type(az)=='table'and type(rawget(az,
-'Pitch'))=='number'and type(rawget(az,'Yaw'))=='number'then au=az break end end
-if not au then warn'[Onyx] camera aim: could not find the camera angles'end end
-return aw,au end local ax=function()local ax=ai.Classes.Players.get()return ax
-and ax.Character end local ay=function(ay)local az=ay:FindFirstChildOfClass
-'Humanoid'return ay.Parent~=nil and(not az or az.Health>0)end local az={}local
-aA=0.04 local aB local aC=function(aC)local aD=aC or false local aE=az[aD]local
-aF=os.clock()if aE and aF-aE.At<aA then return aE.Target,aE.Part end local aG,aH
-=aB(aC)if not aE then aE={}az[aD]=aE end aE.At,aE.Target,aE.Part=aF,aG,aH return
-aG,aH end function aB(aD)local aE=aj['Combat/Selection/Checks'].Value local aF=
-aj['Combat/Selection/Target'].Value local aG=ai.HitParts[aj['Combat/Silent/Part'
-].Value]or ai.HitParts.Head local aH=workspace:FindFirstChild'Zombies'return ag.
-GetClosest{Radius=aj['Combat/Selection/Distance'].Value,Filters=ag.BuildFilters(
-ai.Checks,aE),FOV=aD or aj['Combat/Aim/FOV'].Value,Extra=if aE['Include Zombies'
-]and aH then aH:GetChildren()else nil,Mode=if aF=='Near Crosshair'then'Mouse'
-elseif aF=='Nearest'then'Player'else'Both',Score=ai.PriorityScore(aF),Parts=aG.
-Parts,ClosestPart=aG.ClosestPart}end local aD=function(aD,aE)if not aD or not aE
-or aE.Parent~=aD or not ay(aD)then return false end local aF=aa:
-GetPlayerFromCharacter(aD)if aF and aF.Character~=aD then return false end local
-aG=ak.Character and ak.Character:FindFirstChild'HumanoidRootPart'if not aG or(aE
-.Position-aG.Position).Magnitude>aj['Combat/Selection/Distance'].Value then
-return false end local aH,aI=workspace.CurrentCamera:WorldToViewportPoint(aE.
-Position)if not aI then return false end for aJ,aK in ag.BuildFilters(ai.Checks,
-aj['Combat/Selection/Checks'].Value)do if not aK(aF,aD,aE)then return false end
-end return true end local aE=function(aE,aF,aG,aH)local aI=aH.Position local aJ=
-aE and aE.EquippedItem if not aJ or aJ.Type~='Firearm'or not aJ.FireConfig then
-return aI end local aK=aj['Combat/Silent/Prediction'].Value local aL=aj[
-'Combat/Silent/Drop'].Value if not aK and not aL then return aI end local aM if
-aF and aF.FirstPerson then aM=aF.Instance.CFrame.Position else local aN=aE.
-Animator and aE.Animator.BodyParts and aE.Animator.BodyParts.Head if not aN then
-return aI end aM=aN.CFrame*Vector3.new(0,0,0.45)end local aN=ai.Configs.Globals
-local aO=ai.MuzzleSpeed(aJ)local aP=ai.InstantHitActive and ai.InstantHitActive(
-)local aQ=if aK and not aP then ai.GetLead(aG,aE.Instance)else nil local aR=if
-aL then Vector3.new(0,aN.ProjectileGravity,0)else Vector3.zero local aS,aT,aV=ah
-.Solve(aM,aI,aQ,aO,aR)return aV or aI end local aF,aG ab:BindToRenderStep(
-'Onyx Aim',an,function(aH)if not aj['Combat/Aim/Enabled'].Value then aF,aG=nil,
-nil return end local aI=ax()local aJ,aK=aw()if not aI or not aJ or not aK or not
-aJ.Enabled or ai.SpectateTarget or ac.MenuIsOpen then aF,aG=nil,nil return end
-if not(aj['Combat/Aim/Sticky'].Value and aD(aF,aG))then aF,aG=aC()end if not aF
-then return end local aL=aJ.Instance.CFrame local aM=aE(aI,aJ,aF,aG)-aL.Position
-if aM.Magnitude<0.5 then return end aM=aM.Unit local aN=aL.LookVector local aO=(
-math.atan2(-aM.X,-aM.Z)-math.atan2(-aN.X,-aN.Z)+math.pi)%(math.pi*2)-math.pi
-local aP=math.asin(math.clamp(aM.Y,-1,1))-math.asin(math.clamp(aN.Y,-1,1))local
-aQ=math.clamp((1-aj['Combat/Aim/Smoothness'].Value/100)^2,0.005,1)local aR=1-(1-
-aQ)^(math.max(aH,0)*60)aK.Yaw+=aO*aR aK.Pitch=math.clamp(aK.Pitch+aP*aR,-am,am)
-end)ad.OnCleanup(function()pcall(ab.UnbindFromRenderStep,ab,'Onyx Aim')end)local
-aH,aI local aJ,aK=false local aL=0 local aM=function(aM)if aJ then aJ=false if
-aM and aM.Actions then task.spawn(pcall,aM.Actions.UseItem,aM,'End')end end end
-local aN=function(aN)local aO=workspace.CurrentCamera.CFrame local aP=aj[
-'Combat/Selection/Distance'].Value local aQ=aj['Combat/Selection/Checks'].Value
-local aR=workspace:FindFirstChild'Characters'local aT=aQ['Include Zombies']and
-workspace:FindFirstChild'Zombies'or nil local aV=RaycastParams.new()local aW={}
-if aj['Combat/Trigger/Visible'].Value then aV.FilterType=Enum.RaycastFilterType.
-Exclude table.insert(aW,aN.Instance)table.insert(aW,workspace:FindFirstChild
-'Effects')table.insert(aW,ag.Vehicle)else aV.FilterType=Enum.RaycastFilterType.
-Include table.insert(aW,aR)table.insert(aW,aT)end aV.FilterDescendantsInstances=
-aW local aX=workspace:Raycast(aO.Position,aO.LookVector*aP,aV)if not aX then
-return nil end local aY=aX.Instance while aY and aY.Parent~=aR and(not aT or aY.
-Parent~=aT)do aY=aY.Parent end if not aY or aY==aN.Instance or not aY:IsA'Model'
-or not ay(aY)then return nil end local aZ=aa:GetPlayerFromCharacter(aY)if aY.
-Parent==aR and(not aZ or aZ==ak)then return nil end if ag.IsSpared(aZ,aY)then
-return nil end local a_=aX.Instance for a0,a1 in ai.Checks do if aQ[a0]and a0~=
-'Visible Only'and not a1(aZ,aY,a_)then return nil end end return aY end local aO
-=function()local aO=ax()local aP=aO and aO.EquippedItem local aQ,aR=aj[
-'Combat/Trigger/Enabled'].Value,aj['Combat/Auto/Enabled'].Value if not(aQ or aR)
-or not aO or not aO.Actions or not aP or aP.Type~='Firearm'or aP.Reloading or ai
-.SpectateTarget or ac.MenuIsOpen then aH,aI=nil,nil aM(aO)return end if aK~=aP
-then aM(aO)aK=aP end local aT=os.clock()local aV=false if aQ and aN(aO)then aH=
-aH or aT aV=aT-aH>=aj['Combat/Trigger/Delay'].Value/1000 else aH=nil end if aR
-and(not aj['Combat/Auto/NeedsAim'].Value or aj['Combat/Silent/Enabled'].Value or
-aj['Combat/Aim/Enabled'].Value)and aC(aj['Combat/Auto/FOV'].Value)then aI=aI or
-aT aV=aV or aT-aI>=aj['Combat/Auto/Delay'].Value/1000 else aI=nil end if not aV
-then if not aH and not aI then aM(aO)end return end if aJ then if aP.FireMode~=
-'Automatic'then aM(aO)elseif not aO.UsingItem or not aO.UseItemInput then aM(aO)
-aL=os.clock()+0.15 end return end if aO.UseItemInput or os.clock()<aL or
-workspace:GetServerTimeNow()<(aP.NextShotValid or 0)then return end aJ=true task
-.spawn(pcall,aO.Actions.UseItem,aO,'Begin')end ad.OnCleanup(function()aM(ax())
-end)local aP,aQ={},0 local aR=function(aR,aT,aV,aW,aX,aY,aZ,a_,a0,a1)aQ+=1 local
-a2=aP[aQ]if not a2 then a2={}aP[aQ]=a2 end a2[1],a2[2],a2[3],a2[4],a2[5]=aR,aT,
-aV,aW,aX a2[6],a2[7],a2[8],a2[9],a2[10]=aY,aZ,a_,a0,a1 end local aT={Line=5,
-Circle=6,FilledCircle=5,OutlinedText=9}if aq then local aV=aq.GetPaint(ar):
-Connect(function()for aV=1,aQ do local aW=aP[aV]local aX=aW[1]aq[aX](table.
-unpack(aW,2,aT[aX]+1))end end)ad.OnCleanup(function()aQ=0 pcall(function()aV:
-Disconnect()end)end)else warn
-[[[Onyx] aim: this executor cannot draw, the target indicators will not show]]
-end local aV=function(aV,aW,aX,aY)local aZ={}local a_=ai.HitboxRealSizes if a_
-and next(a_)then for a0,a1 in ai.HitParts.Closest.Parts do local a2=aW:
-FindFirstChild(a1)if a2 then table.insert(aZ,{a2.CFrame,(a_[a2]or a2.Size)/2})
-end end else local a0,a1=aW:GetBoundingBox()table.insert(aZ,{a0,a1/2})end local
-a0,a1,a2,a3=math.huge,math.huge,-math.huge,-math.huge for a4,a5 in aZ do for a6=
--1,1,2 do for a7=-1,1,2 do for a8=-1,1,2 do local b=aV:WorldToViewportPoint(a5[1
-]*(a5[2]*Vector3.new(a6,a7,a8)))if b.Z<=0 then return end a0,a1=math.min(a0,b.X)
-,math.min(a1,b.Y)a2,a3=math.max(a2,b.X),math.max(a3,b.Y)end end end end local a4
-=1.5+math.sin(os.clock()*5)local a5,a6=a0-a4,a1-a4 local a7,a8=a2+a4,a3+a4 local
-b=math.clamp(math.min(a7-a5,a8-a6)*0.28,4,40)for c=1,3 do local d,e,f=aX,0.3,5
-if c==2 then d,e,f=al,0.8,4 elseif c==3 then d,e,f=aX,1,2 end for g=1,4 do local
-h,i=a5,b local j,k=a6,b if g%2==0 then h,i=a7,-b end if g>2 then j,k=a8,-b end
-local l=Vector2.new(h,j)aR('Line',l,Vector2.new(h+i,j),d,aY*e,f)aR('Line',l,
-Vector2.new(h,j+k),d,aY*e,f)end end end af.Connection(ab.RenderStepped:Connect(
-function()aO()end))ab:BindToRenderStep('Onyx Aim Draw',Enum.RenderPriority.Last.
-Value,function()aQ=0 local aW=aj['Combat/Aim/Highlight']local aX=aj[
-'Combat/Aim/PredictionPoint']if not aW.Value and not aX.Value then return end
-local aY=ax()local aZ=aw()local a_=workspace.CurrentCamera if not aY or not a_
-or ai.SpectateTarget then return end local a0,a1=aF,aG if not a0 or not a1 or a1
-.Parent~=a0 then a0,a1=aC()end if not a0 or not a1 then return end if aW.Value
-then aV(a_,a0,aW.Color.Value,1-aW.Color.Alpha)end if aX.Value then local a2=a_:
-WorldToViewportPoint(aE(aY,aZ,a0,a1))if a2.Z>0 then local a3=Vector2.new(a2.X,a2
-.Y)local a4=1-aX.Color.Alpha aR('FilledCircle',a3,9+math.sin(os.clock()*5)*2,aX.
-Color.Value,a4*0.2,4)aR('FilledCircle',a3,6,al,a4*0.8,4)aR('FilledCircle',a3,4,
-aX.Color.Value,a4,4)end end end)ad.OnCleanup(function()pcall(ab.
-UnbindFromRenderStep,ab,'Onyx Aim Draw')end)do local aW,aX pcall(function()aW,aX
-=ai.Classes.Animators,ai.Configs.ItemData end)local aY={'Sight','Barrel',
-'Underbarrel'}local aZ={'Hat','Accessory','Vest','Backpack','Belt','Top',
-'Bottom'}local a_=1.5 local a0,a1=0 local a2=function(a2)local a3=aX and aX[a2]
-return if type(a3)=='table'and a3.DisplayName then a3.DisplayName else a2 end
-local a3=function()if aj['Combat/Rage/Enabled'].Value and ai.Rage then return(ai
-.Rage.Select())end if aF and aF.Parent then return aF end return(ai.GetTarget())
-end local a4=function(a4,a5)local a6,a7=pcall(function()return aW.find(a4)end)
-local a8=a6 and a7 and a7.States and a7.States.EquippedItem local b=type(a8)==
-'table'and a8.ItemName or nil if not b or b==''then local c=a4:FindFirstChild
-'Equipped'local d=c and c:FindFirstChildWhichIsA'Model'b=d and d.Name end table.
-insert(a5,{'Holding',if b then a2(b)else'Nothing'})local c=b and type(a8)==
-'table'and a8.Attachments if type(c)=='table'then for d,e in aY do local f=c[e]
-if type(f)=='string'and f~=''then table.insert(a5,{e,a2(f)})end end end end
-local a5=function(a5,a6)local a7=a5:FindFirstChild'Equipment'if not a7 then
-return end local a8={}for b,c in a7:GetChildren()do local d=c:GetAttribute
-'EquipSlot'if type(d)=='string'then table.insert(a8,{d,a2(c:GetAttribute
-'ItemName'or c.Name),table.find(aZ,d)or#aZ+1})end end table.sort(a8,function(b,c
-)if b[3]~=c[3]then return b[3]<c[3]end return b[1]<c[1]end)for b,c in a8 do
-table.insert(a6,{c[1],c[2]})end end local a6=function(a6)local a7=a6:
-FindFirstChild'HumanoidRootPart'local a8=ak.Character and ak.Character:
-FindFirstChild'HumanoidRootPart'local b=if a7 and a8 then`{math.round((a7.
-Position-a8.Position).Magnitude)} st`else'?'local c=aa:GetPlayerFromCharacter(a6
-)if not c then return{Name=a6.Name,Sub='Zombie',Rows={{'Distance',b}}}end local
-d={{'Distance',b}}local e=ai.EstimateHealth and ai.EstimateHealth(c)if e and e<1
-then table.insert(d,{'Health',`about {math.round(e*100)}%`})end a4(a6,d)a5(a6,d)
-local f=ag.IsPreferred(c)return{UserId=c.UserId,Name=c.DisplayName,Sub='@'..c.
-Name,Tag=if f then'Target'else nil,TagColor=if f then Color3.fromRGB(230,88,88)
-else nil,Rows=d}end af.NewThread(function()while true do task.wait(0.15)if not
-aj['Combat/Card/Enabled'].Value or not ad.TargetCard then a1=nil continue end
-local a7,a8=pcall(function()local a7=os.clock()local a8=a3()if a8 then a1,a0=a8,
-a7 elseif a1 and(a7-a0>a_ or not a1.Parent)then a1=nil end ad.TargetCard:Set(if
-a1 then a6(a1)else nil)end)if not a7 then warn('[Onyx] target card: '..tostring(
-a8))task.wait(5)end end end)end end end function a.ay()local aa=game:GetService
+'Visuals/Crosshair/HitTime'}end end end function a.aO()local aa=game:GetService
 'RunService'local ab=game:GetService'UserInputService'local ac=a.load'aa'local
-ad=a.load'b'local ae=a.load'av'local af=a.load'ae'local ag=a.load'ab'local ah=ac
-.Flags return function(ai)local aj=function(aj,ak,al,am)if ak[al]~=am then ak[al
-]=am aj[al]=am end end do local ak=0 local al=function()local al=os.clock()if al
--ak<ah['Combat/Ping/Interval'].Value then return end local am=af.Classes.Players
-.get()local an=am and am.Character if not an or an.Destroyed then return end
-local aq,ar=af.GetTarget()local as=workspace:FindFirstChild'Zombies'if not ar or
-not ar.Parent or(as and ar:IsDescendantOf(as))then return end local at=ar:
-FindFirstAncestorOfClass'Model'local au=at and at:FindFirstChild
-'HumanoidRootPart'if not au or(au.Position-an.RootPart.Position).Magnitude>ah[
-'Combat/Ping/Distance'].Value then return end if not ag.IsVisible(aq,at,ar)then
-return end local av=an.LastPingIndex or an.DefaultPingIndex if not av then
-return end ak=al local aw=af.Libraries.Network pcall(aw.Send,aw,'Set World Ping'
-,av,au.Position)end ae.NewThread(function()while true do task.wait(0.2)if ah[
-'Combat/Ping/Enabled'].Value then local am,an=pcall(al)if not am then warn(
-'[Onyx] auto ping: '..tostring(an))task.wait(5)end end end end)end if ad.Drawing
-then local ak=ae.Drawing('Line',{Visible=false,Thickness=1,Color=ah[
-'Combat/Silent/Line/Visible'].Color.Value,Transparency=1-ah[
-'Combat/Silent/Line/Visible'].Color.Alpha})local al={Visible=false}ae.
-Connection(aa.RenderStepped:Connect(function()local am=ah[
-'Combat/Silent/Line/Visible']local an,aq if am.Value and ah[
-'Combat/Silent/Enabled'].Value then an,aq=af.GetTarget()end if not aq then aj(ak
-,al,'Visible',false)return end local ar=workspace.CurrentCamera local as=ar.
-ViewportSize local at=ah['Combat/Silent/Line/Origin'].Value local au=if at==
-'Mouse'then ab:GetMouseLocation()elseif at=='Center'then as/2 else Vector2.new(
-as.X/2,as.Y)local av,aw=ar:WorldToViewportPoint(aq.Position)aj(ak,al,'From',au)
-aj(ak,al,'To',Vector2.new(av.X,av.Y))aj(ak,al,'Color',am.Color.Value)aj(ak,al,
-'Transparency',1-am.Color.Alpha)aj(ak,al,'Visible',aw)end))end if ad.Drawing
-then local ak=(ae.Drawing('Circle',{Visible=ah['Combat/Silent/FOV/Visible'].
-Value and ah['Combat/Silent/FOV/Enabled'].Value,Radius=ah[
-'Combat/Silent/FOV/Radius'].Value,Thickness=1,NumSides=64,Color=ah[
-'Combat/Silent/FOV/Visible'].Color.Value,Transparency=1-ah[
-'Combat/Silent/FOV/Visible'].Color.Alpha,Filled=false}))local al={}ae.
-Connection(aa.RenderStepped:Connect(function()local am=ah[
-'Combat/Silent/FOV/Visible'].Value and ah['Combat/Silent/FOV/Enabled'].Value aj(
-ak,al,'Visible',am)if not am then return end aj(ak,al,'Position',ab:
-GetMouseLocation())aj(ak,al,'Radius',ah['Combat/Silent/FOV/Radius'].Value)aj(ak,
-al,'Color',ah['Combat/Silent/FOV/Visible'].Color.Value)aj(ak,al,'Transparency',1
--ah['Combat/Silent/FOV/Visible'].Color.Alpha)end))end end end function a.az()
-local aa=game:GetService'RunService'local ab=game:GetService'UserInputService'
-local ac=a.load'aa'local ad=a.load'ae'local ae=a.load'ab'local af=a.load'ac'
-local ag=a.load'ad'local ah=ac.Flags return function()if typeof(mousemoverel)~=
-'function'then ac.Notify(
-[[Aimbot needs mousemoverel, which your executor does not have.]],'info')return
-end local ai='Onyx Aim'local aj local ak=true local al=Vector2.zero local am=
-false local an if typeof(Drawing)=='table'then an=Drawing.new'Circle'an.
-Thickness=1 an.NumSides=64 an.Filled=false an.Color=Color3.fromRGB(255,255,255)
-an.Visible=false end local aq=function()local aq={ae.Allowed}if ah['Aim/Squad'].
-Value then table.insert(aq,ad.Checks['Team Check'])end if ah['Aim/Visible'].
-Value then table.insert(aq,ad.Checks['Visible Only'])end local ar={Radius=ah[
-'Aim/Distance'].Value,FOV=ah['Aim/FOV'].Value,Filters=aq,Mode='Mouse',Parts=if
-ah['Aim/Head'].Value then{'Head'}else{'UpperTorso','Torso'}}if aj then local as=
-table.clone(ar)as.Filters=table.clone(aq)table.insert(as.Filters,1,function(at,
-au)return au==aj end)local at,au=ae.GetClosest(as)if at then return at,au end
-end return ae.GetClosest(ar)end local ar=function(ar,as)local at=ar:
-FindFirstChild'HumanoidRootPart'if not at or ad.Missing or not ah[
-'Aim/Prediction'].Value then return as.Position end af.Record(ar,at.Position)
-local au=ad.Classes.Players.get()local av=ad.ActiveGun(au and au.Character)if
-not av or not av.FireConfig then return as.Position end local aw=af.GetVelocity(
-ar)local ax=Vector3.new(aw.X,0,aw.Z)local ay,az,aA=ag.Solve(workspace.
-CurrentCamera.CFrame.Position,as.Position,function(ay)return ax*ay end,ad.
-MuzzleSpeed(av),Vector3.new(0,ad.Configs.Globals.ProjectileGravity,0))return aA
-or as.Position end local as=function(as)local at=workspace.CurrentCamera local
-au=ab:GetMouseLocation()local av=ah['Aim/Enabled'].Value if an then an.Visible=
-av and ah['Aim/ShowFOV'].Value an.Position=au an.Radius=ah['Aim/FOV'].Value end
-if not av or not at or not ak or ab:GetFocusedTextBox()or not ab:
-IsMouseButtonPressed(Enum.UserInputType.MouseButton2)then aj,al=nil,Vector2.zero
-return end local aw,ax=aq()aj=aw if not aw or not ax then al=Vector2.zero return
-end local az,aA=at:WorldToViewportPoint(ar(aw,ax))if not aA then return end
-local aB=1-math.exp(-ah['Aim/Speed'].Value*as)local aC=(Vector2.new(az.X,az.Y)-
-au)*aB+al if aC.X~=aC.X or aC.Y~=aC.Y then return end local aD,aE=math.round(aC.
-X),math.round(aC.Y)al=aC-Vector2.new(aD,aE)if aD~=0 or aE~=0 then mousemoverel(
-aD,aE)end end aa:BindToRenderStep(ai,Enum.RenderPriority.Camera.Value+1,function
-(at)local au,av=pcall(as,at)if not au and not am then am=true warn(`[Onyx] aimbot: {
-av}`)end end)local at=ab.WindowFocused:Connect(function()ak=true end)local au=ab
-.WindowFocusReleased:Connect(function()ak=false end)ac.OnCleanup(function()aa:
-UnbindFromRenderStep(ai)at:Disconnect()au:Disconnect()if an then an:Remove()end
-end)end end function a.aA()local aa=game:GetService'RunService'local ab=a.load
-'aa'local ac=a.load'av'local ad=a.load'ab'local ae=a.load'ad'local af=a.load'ac'
-local ag=a.load'ae'local ah=ab.Flags local ai='Onyx Throw Aim'local aj=function(
-)local aj=ag.Classes.Players.get()return aj and aj.Character end local ak=
-function()local ak=ah['Combat/Selection/Checks'].Value local al=ah[
-'Combat/Selection/Target'].Value local am=workspace:FindFirstChild'Zombies'
-return ad.GetClosest{Radius=ah['Combat/Grenades/Range'].Value,Filters=ad.
-BuildFilters(ag.Checks,ak),FOV=ah['Combat/Silent/FOV/Enabled'].Value and ah[
-'Combat/Silent/FOV/Radius'].Value or nil,Extra=if ak['Include Zombies']and am
-then am:GetChildren()else nil,Mode=if al=='Near Crosshair'then'Mouse'elseif al==
-'Nearest'then'Player'else'Both',Score=ag.PriorityScore(al),Parts={
-'HumanoidRootPart'}}end local al=function(al)local am=RaycastParams.new()am.
-FilterType=Enum.RaycastFilterType.Exclude am.FilterDescendantsInstances={
-workspace:FindFirstChild'Characters',workspace:FindFirstChild'Zombies',workspace
-:FindFirstChild'Effects',workspace:FindFirstChild'Corpses'}local an=workspace:
-Raycast(al.Position,Vector3.new(0,-15,0),am)local aq=ag.Libraries.Throwables.
-Radius or 0.3 return if an then an.Position+Vector3.new(0,aq,0)else al.Position-
-Vector3.new(0,3,0)end local am=function(am,an)local aq=ag.Libraries.Throwables
-local ar=am.RootPart local as,at=ak()if not ar or not as or not at or type(an.
-Speed)~='number'then return nil end local au=am.Instance and am.Instance:
-FindFirstChild'Head'local av=aq:GetThrowOrigin(if au then au.Position else ar.
-Position+Vector3.new(0,1.5,0),ar.CFrame)local aw=af.GetVelocity(as)local ax=
-Vector3.new(aw.X,0,aw.Z)local az=function(az)return ax*az end local aA=al(at)
-local aB=Vector3.new(0,-workspace.Gravity/2,0)local aC,aD=ae.Solve(av,aA,az,an.
-Speed,aB,6)if not aC then return nil end local aE=aC local aF=math.rad(an.
-UpwardAngle or 0)local aG=aC:Cross(Vector3.yAxis)if aF~=0 and aG.Magnitude>0.01
-then aE=CFrame.fromAxisAngle(aG.Unit,-aF):VectorToWorldSpace(aC)end local aH,aI=
-aq:PredictImpact(av,aq:GetLaunchVelocity(aE,an),aq:BuildParams(),6,
-3.333333333333333E-2)local aJ=aA+az(aD or 0)if not aI or(aI-aJ).Magnitude>ah[
-'Combat/Grenades/Tolerance'].Value then return nil end return aE end return
-function(an)local aq local ar=0 local as aa:BindToRenderStep(ai,Enum.
-RenderPriority.First.Value,function()if as then local at=workspace.CurrentCamera
-if at then at.CFrame=as end as=nil end end)ab.OnCleanup(function()pcall(aa.
-UnbindFromRenderStep,aa,ai)if as and workspace.CurrentCamera then workspace.
-CurrentCamera.CFrame=as as=nil end end)ac.Connection(aa.Stepped:Connect(function
-()if as or not ah['Combat/Grenades/ThrowAim'].Value then return end if ag.
-RealView or ag.SpectateTarget or ag.FreeCamActive then return end local at=aj()
-local au=at and at.EquippedItem if au and au.Type=='Explosive'and au.ThrowConfig
-then aq=au end if not at or not aq or aq.Destroyed then aq=nil return end if aq.
-Holding then ar=os.clock()elseif os.clock()-ar>ah['Combat/Grenades/HoldTail'].
-Value then return end local av,aw=pcall(am,at,aq.ThrowConfig)local ax=workspace.
-CurrentCamera if av and aw and ax then as=ax.CFrame ax.CFrame=CFrame.lookAt(as.
-Position,as.Position+aw)end end))end end function a.aB()game:GetService'Players'
-local aa=game:GetService'RunService'local ab=game:GetService'UserInputService'
-local ac=game:GetService'GuiService'local ad=a.load'aa'local ae=a.load'b'local
-af=a.load'av'local ag=a.load'ae'local ah=ad.Flags local ai={'Semiautomatic',
-'Burst','Automatic'}local aj=1.5 local ak=0.15 local al=function()local al=ag.
-Classes.Players.get()local am=al and al.Character local an=am and am.
-EquippedItem if an and an.Type=='Firearm'then return am,an end return am,nil end
-return function(am)local an=setmetatable({},{__mode='k'})local aq=function(aq,ar
-)aq.FireModes=ar.Modes local as=ar.Modes if as and as[1]and not table.find(as,aq
-.FireMode)then aq.FireMode=as[1]pcall(function()ag.Libraries.Network:Send(
-'Change Firemode',aq.Id,aq.FireMode)end)end end af.Connection(aa.Heartbeat:
-Connect(function()if not ah['Combat/Guns/AllFireModes'].Value and next(an)==nil
-then return end local ar,as=al()if not as then return end if ah[
-'Combat/Guns/AllFireModes'].Value then if not an[as]then an[as]={Modes=as.
-FireModes}as.FireModes=table.clone(ai)end elseif an[as]then aq(as,an[as])an[as]=
-nil end end))local ar=function(ar)local as=ar.Attachments and ar.Attachments.
-Ammo if as then return(as.WorkingAmount or 0)<=0 end if ar.FireConfig and ar.
-FireConfig.InternalMag then return(ar.WorkingAmount or 0)<=0 end return false
-end local as=0 local at,au=0 local av local aw local ax local az,aA=false af.
-Connection(aa.Heartbeat:Connect(function()local aB,aC=al()local aD=aC~=nil and
-not ar(aC)local aE=aC~=nil and aC==aA and az and not aD aA,az=aC,aD if aE and ah
-['Combat/Guns/AutoSwitch'].Value and not aC.Reloading and ax then local aF=ax(aB
-,aC)if aF then as=os.clock()+ak task.spawn(pcall,aB.Equip,aB,aF)return end end
-if os.clock()<as or not(ah['Combat/Guns/AutoReload'].Value or(ah[
-'Combat/Rage/Enabled'].Value and ah['Combat/Rage/Reload'].Value))then return end
-if not(aC and not aC.Reloading and aC.OnReload and ar(aC))then aw=nil if aC and
-not ar(aC)then at,av=0,nil end return end local aF=os.clock()local aG=aC.
-Attachments and aC.Attachments.Ammo if av and av.Item==aC and av.Magazine==aG
-and aF-av.At<2 then return end if aC.FireConfig and aC.FireConfig.InternalMag
-and(aC.Amount or 0)>(aC.WorkingAmount or 0)then aw=aw or aF if aF-aw<1 then
-return end end aw=nil if aC~=au then at,au=0,aC end local aH,aI=pcall(aC.
-OnReload,aC,aB)if aH and aI then at,av=0,{Item=aC,Magazine=aG,At=aF}as=aF+ak
-else at+=1 as=aF+math.min(aj*2^(at-1),30)end end))local aB={'WobblePos',
-'WobbleRot','RotationVelocity','MoveVelocity','StanceBounce'}local aC local aD=
-function()return Vector3.zero end local aE={}local aF=function()for aF,aG in aE
-do rawset(aF,'GetPosition',aG)end table.clear(aE)aC=nil end local aG=function(aG
-)for aH,aI in aB do local aJ=aG.Springs[aI]if aJ then aE[aJ]=rawget(aJ,
-'GetPosition')rawset(aJ,'GetPosition',aD)end end end af.Connection(aa.Heartbeat:
-Connect(function()if not ah['Combat/Guns/NoSway'].Value then aF()return end
-local aH=ag.Classes.Players.get()local aI=aH and aH.Character and aH.Character.
-Animator if aI~=aC then aF()if aI and aI.Springs then aG(aI)aC=aI end end end))
-ad.OnCleanup(aF)local aH=ag.Configs.Keybinds local aI=false local aJ=0 local aK=
-function()local aK=aH.Character and aH.Character.UseItem local aL=aK and aK.Key
-if not aL or ab:GetFocusedTextBox()~=nil or ac.MenuIsOpen then return false end
-if aL.EnumType==Enum.KeyCode then return ab:IsKeyDown(aL)elseif aL.EnumType==
-Enum.UserInputType then return ab:IsMouseButtonPressed(aL)end return false end
-af.Connection(aa.RenderStepped:Connect(function()if not ah[
-'Combat/Guns/KeepFiring'].Value then aI=false return end local aL,aM=al()if not
-aM or aM.FireMode~='Automatic'or not aK()then aI=false return end if aL.
-UsingItem then aI=true return end if not aI or aM.Reloading or ar(aM)or os.
-clock()-aJ<0.1 then return end local aN=aL.Actions if aN and aN.UseItem then aJ=
-os.clock()local aO=aM.LastShot pcall(aN.UseItem,aL,'Begin')if aM.LastShot==aO
-then aI=false end end end))local aL={Semiautomatic='SemiFireRate',Automatic=
-'AutoFireRate',Burst='BurstFireRate'}local aM=1.5 local aN local aO=false local
-aP=-math.huge local aQ=0.5 local aR local aT=-math.huge local aV={}local aW={}
-local aX=0 local aY=function(aY)if aY.FireConfig.InternalMag and(aY.
-WorkingAmount or 0)>=1 then return aY,aY.WorkingAmount end local aZ=aY.
-Attachments and aY.Attachments.Ammo if aZ and(aZ.WorkingAmount or 0)>=1 then
-return aZ,aZ.WorkingAmount end return nil,0 end local aZ={}local a_,a0 local a1
-local a2=function(a2,a3)if ah['Combat/Guns/AllFireModes'].Value then return true
-end local a4=an and an[a2]local a5=if a4 then a4.Modes else a2.FireModes return
-a5==nil or table.find(a5,a3)~=nil end local a3=function(a3)local a4=aZ[a3.Id]
-return if a4 and a2(a3,a4)then a4 else a3.FireMode end af.Connection(aa.
-Heartbeat:Connect(function()local a4=ag.Classes.Players.get()local a5=a4 and a4.
-Character local a6=a5 and a5.EquippedItem if not(a6 and a6.Type=='Firearm')then
-a_=nil return end if a6~=a_ then a_,a0=a6,a6.Id local a7=aZ[a6.Id]if a7 and a6.
-FireMode~=a7 and a2(a6,a7)then a6.FireMode=a7 ag.Libraries.Network:Send(
-'Change Firemode',a6.Id,a7)end end if aZ[a6.Id]==nil or a6.FireMode~=a6.
-DefaultFireMode then aZ[a6.Id]=a6.FireMode end end))af.Connection(ab.InputBegan:
-Connect(function(a4,a5)local a6=aH.Character and aH.Character.FireMode local a7=
-a6 and a6.Key if a5 or not a7 or(a4.UserInputType~=a7 and a4.KeyCode~=a7)then
-return end task.defer(function()if a_ then aZ[a_.Id]=a_.FireMode end end)end))
-local a4=function(a4)return a4~=nil and a4.Type=='Firearm'and a4.CanEquipInHands
-~=false and a4.FireConfig~=nil end local a5=function(a5)return a4(a5)and aY(a5)
-~=nil end local a6=function(a6)local a7={}local a8=a6.Inventory if not a8 then
-return a7 end local b=a8.Equipment or{}for c,d in{'Primary','Secondary'}do if
-a4(b[d])then table.insert(a7,b[d])end end for c,d in{b,a8.Utilities or{}}do for
-e,f in d do if a4(f)and not table.find(a7,f)then table.insert(a7,f)end end end
-return a7 end local a7=function(a7)local a8=a6(a7)for b,c in{a1 or false,a0 or
-false}do for d,e in a8 do if e.Id==c and aY(e)then return e end end end for b,c
-in a8 do if aY(c)then return c end end return nil end ax=function(a8,b)local c=
-a8.Inventory and a8.Inventory.Equipment or{}for d,e in{'Primary','Secondary'}do
-local f=c[e]if f and f~=b and a5(f)then return f end end return nil end local a8
-=function(a8)if not ah['Combat/Guns/FromInventory'].Value or ac.MenuIsOpen or(
-not a8 and(ad.Window.Visible or ab:GetFocusedTextBox()))then return nil end
-local b=ag.Classes.Players.get()local c=b and b.Character if not c or c.
-Destroyed or not(c.Animator and c.Animator.BodyParts)then return nil end local d
-=c.EquippedItem if d and d.Type~='Melee'then return nil end if c.MoveState==
-'Swimming'or c.MoveState=='SprintSwimming'then return nil end local e=ag.
-Libraries.Interface if e:IsVisible'MainMenu'or e:IsVisible'Map'then return nil
-end return c end local b=function(b)local c=a8(b)if not c then return nil end
-local d=a7(c)return if d then c else nil,d end local c=function()local c=aN if
-not c then return end aN=nil local d=c.Character if d.Destroyed then return end
-local e=d.EquippedItem if e==nil then ag.Libraries.Network:Send(
-'Character Unequip Item',c.Gun.Id)elseif e==c.Held then ag.Libraries.Network:
-Send('Character Equip Item',e.Id)end end local d=function(d,e)if not aN or aN.
-Gun~=e or aN.Character~=d or aN.Held~=d.EquippedItem then ag.Libraries.Network:
-Send('Character Equip Item',e.Id)end aN={Character=d,Gun=e,Held=d.EquippedItem,
-Until=os.clock()+aM}end local e=function()return ah['Combat/Guns/AutoReload'].
-Value or(ah['Combat/Rage/Enabled'].Value and ah['Combat/Rage/Reload'].Value)end
-local f=function(f)if _P and _P.cfg=='Debug'then print(`[Onyx] inventory reload: {
-f}`)end end local g=function(g,h)local i for j,k in g.Inventory.Containers do if
-not k.IsCarried then continue end for l,m in k.Occupants do local n=m.Caliber==h
-.Caliber and(m.Amount or 0)>0 if h.FireConfig.InternalMag then n=n and m.Type==
-'Ammo'and m.SubType~='Magazine'else n=n and m.SubType=='Magazine'and table.find(
-h.MagazineTypes or{},m.Name)~=nil end if n and(not i or m.Amount>i.Amount or(m.
-Amount==i.Amount and m.GridPosition[2]+m.GridPosition[1]/10<i.GridPosition[2]+i.
-GridPosition[1]/10))then i=m end end end return i end local h=function(h)local i
-=aR if not i then return end aR=nil aT=os.clock()pcall(i.Callback,'Stopped',
-'Manual')f(`{i.Gun.Name} {if h then'done'else'cancelled'}`)if h then aX=os.
-clock()+math.min(2^((aW[i.Gun]or 1)-1),30)else aW[i.Gun]=nil aX=os.clock()+0.2
-end if aN then aN.Until=os.clock()+aM end end local i=function(i,j)local k=j.
-FireConfig if aR or j.Reloading or not j.OnReload or i.Sitting then return nil
-end if k.InternalMag and((k.InternalMagSize-(j.Amount or 0)<=0)or((j.Amount or 0
-)>(j.WorkingAmount or 0)and os.clock()-aP<1))then return nil end if not g(i,j)
-then f(`{j.Name} has nothing to load`)return false end d(i,j)local l,m ag.
-CaptureReload=function(n,o)l,m=n,o end local n=i.EquippedItem i.EquippedItem=
-setmetatable({},{__index=j})local o,p=pcall(j.OnReload,j,i)i.EquippedItem=n ag.
-CaptureReload=nil if not o then warn('[Onyx] inventory reload: '..tostring(p))
-return false end if not p or not m then f(`{j.Name} refused by the game`)return
-nil end local q=type(l)=='table'and l.LoopCount or 0 if ah[
-'Combat/Guns/InstantReload'].Value then for r=1,q+1 do m('Commit','Load')end m(
-'Commit','End')m('Stopped','Natrually')aT=os.clock()aX=os.clock()+math.min(2^(aW
-[j]or 0),30)f(`{j.Name} done at once`)return true end local r=ag.Configs.
-ItemData[j.Name]local s=r and r.ReloadData and r.ReloadData[type(l)=='table'and
-l.ReloadCase or'Default']local t=s and s.ThirdPerson if not t or not t[1]then
-pcall(m,'Stopped','Manual')f(`{j.Name} has no reload timing`)return false end
-local u=0 for v,w in t do u=math.max(u,w.Time)end aR={Gun=j,Callback=m,Frames=t,
-Length=u,Time=0,Index=0,Loops=q}f(`{j.Name} started, {string.format('%.1f',u)} s`
-)return true end local j=function(j)local k=aR if aN then aN.Until=os.clock()+aM
-end k.Time+=j while aR==k do local l=k.Frames[k.Index+1]if not l or l.Time>k.
-Time then break end k.Index+=1 for m,n in l.Events or{}do if n.Name=='Commit'
-then k.Callback('Commit',n.Value)elseif n.Name=='Loop'and k.Loops>0 then if n.
-Value=='Start'then k.LoopStart,k.LoopIndex=l.Time,k.Index elseif n.Value=='End'
-and k.LoopStart then k.Loops-=1 k.Time,k.Index=k.LoopStart,k.LoopIndex-1 end end
-end end if aR==k and k.Time>=k.Length then h(true)end end ag.StopSilentReload=
-function()h()end local k=function(k)for l,m in a6(k)do if not aY(m)then aV[m]=
-true end end end af.Connection(aa.Heartbeat:Connect(function(l)if aR then local
-m,n=pcall(j,l)if not m then warn('[Onyx] inventory reload: '..tostring(n))h()end
-return end if next(aV)==nil or os.clock()<aX or not e()then return end local m=
-a8(true)if not m then return end if a7(m)and(aO or os.clock()-aP<aQ)then return
-end for n,o in a6(m)do if not aV[o]then continue end if aY(o)then aV[o],aW[o]=
-nil,nil continue end local p=i(m,o)if p==false then aV[o]=nil continue end if p
-then aW[o]=(aW[o]or 0)+1 else aX=os.clock()+0.2 end return end end))af.
-Connection(ab.InputBegan:Connect(function(l,m)local n=aH.Character and aH.
-Character.Reload local o=n and n.Key if m or not o or(l.UserInputType~=o and l.
-KeyCode~=o)then return end local p=a8()if not p then return end local q=a6(p)
-local r=q[1]for s,t in q do if t.Id==a0 then r=t end end if r then i(p,r)end end
-))local l=function(l,m)local n=aY(m)if not n then return end h()d(l,m)local o=l.
-Animator.BodyParts.Head local p=o.CFrame:PointToWorldSpace(Vector3.new(0.6,-0.6,
--1.5))local q={Muzzle={CFrame=CFrame.lookAt(p,p+workspace.CurrentCamera.CFrame.
-LookVector)}}local r=ag.Libraries.Cameras:GetCamera'Character'local s,t=ag.
-Interface.Reticle:GetFirearmTargetInfo(l,r,q)aW[m],aX=nil,0 n.WorkingAmount-=1
-aP=os.clock()m.LastShot=ag.Libraries.Bullets:Fire(l,r,m,s,t)if not aY(m)then aV[
-m]=true end end local m=function(m)local n=m.FireConfig return 60/(n[aL[a3(m)] ]
-or n.FireRate or 100)end local n=function(n,o)return workspace:GetServerTimeNow(
-)-(n.LastShot or 0)>=o end local o=function(o)local p=m(o)return n(o,if a3(o)==
-'Burst'then p*(o.FireConfig.BurstCount or 1)else p)end local p=function(p,q,r)if
-not o(q)then return end if a3(q)~='Burst'then l(p,q)return end local s=math.min(
-select(2,aY(q)),q.FireConfig.BurstCount or 1)local t=m(q)*(q.FireConfig.
-BurstFireRateModifier or 0.6)for u=1,s do l(p,q)while u<s and not n(q,t)do aa.
-RenderStepped:Wait()end if u<s and b(r)~=p then return end end end local q=
-function()local q,r=b()if not q then local s=a8()if s then k(s)end return end if
-_P and _P.cfg=='Debug'then print(`[Onyx] inventory shot: {r.Name}, fires {a3(r)}, gun says {
-r.FireMode}, you chose {aZ[r.Id]}`)end p(q,r)while a3(r)=='Automatic'and aK()do
-aa.RenderStepped:Wait()local s,t=b()if not s then local u=a8()if not u then
-return end k(u)if not(ah['Combat/Guns/KeepFiring'].Value and e()and(aR or next(
-aV)~=nil or os.clock()-aT<1.5))then return end continue end if a3(t)==
-'Automatic'and n(t,m(t))then l(s,t)r=t end end end local r=function(r,...)aO=
-true local s,t=pcall(r,...)aO=false if not s then warn(
-'[Onyx] shoot from inventory: '..tostring(t))end end af.Connection(ab.InputBegan
-:Connect(function(s,t)local u=aH.Character and aH.Character.UseItem local v=u
-and u.Key if t or aO or not v or(s.UserInputType~=v and s.KeyCode~=v)then return
-end r(q)end))ag.Holster={Gun=function(s)return if a8(true)==s then a7(s)else nil
-end,Guns=function(s)local t={}for u,v in a6(s)do if aY(v)then table.insert(t,v)
-end end return t end,Prefer=function(s)a1=s end,Fire=function(s,t)if not aO and
-o(t)then task.spawn(r,p,s,t,true)end end,Reload=k}af.Connection(aa.Heartbeat:
-Connect(function()if aN and not aO and not aR and os.clock()>=aN.Until then c()
-end end))ad.OnCleanup(function()ag.Holster=nil ag.StopSilentReload=nil pcall(h)
-pcall(c)end)local s={}local t={}af.NewThread(function()while true do task.wait(1
-)if not ah['Combat/Guns/AutoFillMags'].Value then continue end local u=ag.
-Classes.Players.get()local v=u and u.Character local w=v and v.Inventory if not
-w or not w.Containers then continue end if ag.Flying and ag.Flying()then for x,y
-in w.Items or{}do local z=y.Type=='Firearm'and y.Attachments and y.Attachments.
-Ammo if z and z.Id then t[z.Id]=true end end end local x,y,z={},{},{}for A,B in
-w.Containers do if B.IsCarried then for C,D in B.Occupants do if D.Type=='Ammo'
-then if D.SubType=='Magazine'then if t[D.Id]or(D.WorkingAmount and D.
-WorkingAmount<D.Amount)then table.insert(z,D)elseif D.Capacity and D.Amount<D.
-Capacity then table.insert(y,D)end elseif D.Amount>0 then x[D.Caliber]=(x[D.
-Caliber]or 0)+D.Amount end end end end end for A,B in z do if os.clock()-(s[B.Id
-]or 0)>4 then s[B.Id]=os.clock()t[B.Id]=nil pcall(w.RequestAndWait,w,
-'UnloadAmmo',B.Id)pcall(w.Request,w,'FillAmmo',B.Id)task.wait(0.3)end end for A,
-B in y do local C=B.Capacity-B.Amount local D=x[B.Caliber]or 0 local E=math.min(
-C,D)if E>=ah['Combat/Guns/MinFillRounds'].Value and os.clock()-(s[B.Id]or 0)>4
-then s[B.Id]=os.clock()x[B.Caliber]=D-E pcall(w.Request,w,'FillAmmo',B.Id)task.
-wait(0.3)end end end end)local u=9 local v={}local w=function()for w,x in ae.
-GetUpvalues(ag.Libraries.Entities.Find)do if type(x)=='table'then return x end
-end return nil end af.NewThread(function()local x while true do task.wait(0.35)
-if not ah['Combat/Guns/GrabAmmo'].Value then continue end local y=ag.Classes.
-Players.get()local z=y and y.Character local A=z and z.Inventory local B=z and z
-.RootPart if not A or not B or(z.Health and z.Health:Get()<=0)then continue end
-x=x or w()if not x then continue end local C=ag.Configs.ItemData local D=os.
-clock()local E for F,G in x do if type(G)~='table'or G.Type~='Loot Node'or type(
-G.Interactables)~='table'then continue end if typeof(G.Position)=='Vector3'and(G
-.Position-B.Position).Magnitude>u+6 then continue end local H=G:GetState
-'DrawItems'if type(H)~='table'then continue end for I,J in G.Interactables do
-local K=H[I]local L=K and C[K.Name]if not L or L.Type~='Ammo'or K.BagEmpty~=nil
-or type(J.InteractAction)~='function'then continue end if D-(v[J.Id]or 0)<3 then
-continue end local M,N=pcall(J.GetPosition,J)if not M or typeof(N)~='Vector3'or(
-N-B.Position).Magnitude>u then continue end local O,P=pcall(A.ItemPickupCheck,A,
-A:FindItem(I)or L)if O and P then E=J break end end if E then break end end if E
-then v[E.Id]=D local F=table.pack(pcall(E.InteractAction,z,false))if F[1]then
-local G=ag.Libraries.Network pcall(G.Send,G,'Client Interacted',E.Id,false,nil,
-table.unpack(F,2,F.n))end end end end)ad.OnCleanup(function()for x,y in an do
-aq(x,y)end table.clear(an)end)end end function a.aC()local aa=a.load'aa'local ab
+ad=a.load'ac'local ae=a.load'ai'local af=ac.Flags local ag=Color3.new(0,0,0)
+local ah=a.load'al'local ai=4 local aj={Cross={0,90,180,270},Star={0,45,90,135,
+180,225,270,315},Triangle={0,120,240},Circle={}}return function(ak)local al=ae.
+Libraries.Bullets local am=ae.Libraries.Raycasting local an,aq={},0 local ar=
+function(ar,as,at,au,av,aw,ax)aq+=1 local az=an[aq]if not az then az={}an[aq]=az
+end az[1],az[2],az[3],az[4],az[5],az[6],az[7]=ar,as,at,au,av,aw,ax end local as=
+{Line=5,Circle=6,FilledCircle=5}if ah then local at=ah.GetPaint(ai):Connect(
+function()for at=1,aq do local au=an[at]local av=au[1]ah[av](table.unpack(au,2,
+as[av]+1))end end)ac.OnCleanup(function()aq=0 pcall(function()at:Disconnect()end
+)end)else warn'[Onyx] crosshair: this executor cannot draw'end local at=-math.
+huge ad.Connection(al.LocalHit:Connect(function(au)if am:IsHitCharacter(au)or am
+:IsHitZombie(au)then at=os.clock()end end))local au=0 local av=0 local aw=0
+local ax=function(ax)local az=ae.Classes.Players.get()local aA=az and az.
+Character local aB=ae.Libraries.Cameras:GetCamera'Character'if not aA or not aB
+then return 0 end local aC=al:GetSpreadAngle(aA,aB)local aD=math.tan(math.rad(ax
+.FieldOfView)/2)return math.tan(aC)/aD*(ax.ViewportSize.Y/2)end ad.Connection(aa
+.RenderStepped:Connect(function(az)local aA=af['Visuals/Crosshair/Enabled']aq=0
+local aB=workspace.CurrentCamera local aC=aA.Value if not(aC or af[
+'Visuals/Crosshair/HitMarker'].Value)or not aB then return end local aD=os.
+clock()if not aC and aD-at>=math.max(af['Visuals/Crosshair/HitTime'].Value,0.05)
+then av,aw=0,0 return end local aE=af['Visuals/Crosshair/Length'].Value local aF
+=af['Visuals/Crosshair/Thickness'].Value local aG=af['Visuals/Crosshair/Style'].
+Value local aH=af['Visuals/Crosshair/Outline'].Value local aI=af[
+'Visuals/Crosshair/Gap'].Value local aJ=if af['Visuals/Crosshair/Position'].
+Value=='Mouse'then ab:GetMouseLocation()else aB.ViewportSize/2 local aK=1-math.
+exp(-az*14)local aL=0 if aC and af['Visuals/Crosshair/Spread'].Value then local
+aM,aN=pcall(ax,aB)aL=if aM and type(aN)=='number'then aN else 0 end aw+=(aL-aw)*
+aK local aM=false if af['Visuals/Crosshair/Kick'].Value or af[
+'Visuals/Crosshair/Rotation'].Value=='On Shoot'then local aN=ae.Classes.Players.
+get()local aO=aN and aN.Character and aN.Character.EquippedItem aM=ab:
+IsMouseButtonPressed(Enum.UserInputType.MouseButton1)and aO~=nil and aO.Type==
+'Firearm'end av=if aM then 1 else math.max(av-az*5,0)local aN=if af[
+'Visuals/Crosshair/Kick'].Value then av*5 else 0 local aO=if af[
+'Visuals/Crosshair/Pulse'].Value then math.sin(aD*5)*2.5 else 0 aI=math.max(aI+
+aw+aN+aO,0)local aP=af['Visuals/Crosshair/Rotation'].Value local aQ=af[
+'Visuals/Crosshair/Speed'].Value if aP=='Constant'then au=(au+aQ*az)%360 elseif
+aP=='On Shoot'then au=(au+aQ*az*av)%360 elseif aP=='Swing'then au=math.sin(aD*2)
+*aQ/6 else au=0 end local aR=aA.Color.Value local aT=1-aA.Color.Alpha if af[
+'Visuals/Crosshair/Rainbow'].Value then aR=Color3.fromHSV((aD*0.25)%1,1,1)end
+local aV=af['Visuals/Crosshair/HitMarker']local aW=math.max(af[
+'Visuals/Crosshair/HitTime'].Value,0.05)local aX=(aD-at)/aW if aV.Value and af[
+'Visuals/Crosshair/Flash'].Value and aX<1 then aR=aV.Color.Value:Lerp(aR,math.
+clamp(aX,0,1))end if aC then local aY=aj[aG]or aj.Cross local aZ={}local a_={}
+for a0,a1 in aY do if aG=='Cross'and a1==0 and af['Visuals/Crosshair/TStyle'].
+Value then continue end local a2=math.rad(a1+au)local a3=Vector2.new(math.sin(a2
+),-math.cos(a2))local a4,a5=aJ+a3*aI,aJ+a3*(aI+aE)table.insert(a_,{a4,a5})table.
+insert(aZ,{a4-a3,a5+a3})end if aH then for a0,a1 in aZ do ar('Line',a1[1],a1[2],
+ag,aT*0.8,aF+2)end end for a0,a1 in a_ do ar('Line',a1[1],a1[2],aR,aT,aF)end if
+aG=='Circle'then local a0=aI+aE/2 if aH then ar('Circle',aJ,a0,ag,aT*0.8,48,aF+2
+)end ar('Circle',aJ,a0,aR,aT,48,aF)end if af['Visuals/Crosshair/Dot'].Value then
+if aH then ar('FilledCircle',aJ,aF+1,ag,aT*0.8,16)end ar('FilledCircle',aJ,aF,aR
+,aT,16)end end if aV.Value and aX<1 then local aY=math.clamp(aX,0,1)local aZ=1-
+aY*aY local a_=aI+4+(1-(1-aY)^3)*9 local a0=10-aY*4 local a1=aV.Color.Value for
+a2=1,3 do local a3,a4,a5=a1,0.25,aF+4 if a2==2 then a3,a4,a5=ag,0.85,aF+2 elseif
+a2==3 then a3,a4,a5=a1,1,aF end for a6=1,4 do local a7=math.rad(45+(a6-1)*90)
+local a8=Vector2.new(math.sin(a7),-math.cos(a7))ar('Line',aJ+a8*a_,aJ+a8*(a_+a0)
+,a3,aZ*a4,a5)end end end end))end end function a.aP()local aa=a.load'aa'local ab
 =a.load'b'local ac={Live={}}ac.__index=ac function ac.new(ad,ae)assert(typeof(ad
 )=='function','function_to_hook must be a function.')assert(typeof(ae)==
 'function','hook must be a function.')local af=setmetatable({Function=ad,Hook=ae
@@ -5128,9 +6493,9 @@ format('Hooks.Cleanup: %d hook(s) failed to restore:\n%s',#af,table.concat(af,
 '\n')))end return ae,af end function ac.FetchUpvalue(ad,ae)if not ab.Upvalues
 then return nil end for af,ag in debug.getupvalues(ad)do if typeof(ag)==
 'function'and debug.getinfo(ag).name==ae then return af end end return nil end
-aa.OnCleanup(function()ac.Cleanup()end)return ac end function a.aD()local aa=
-game:GetService'Players'local ab=a.load'aa'local ac=a.load'b'local ad=a.load'av'
-local ae=a.load'aC'local af=a.load'ae'local ag=ab.Flags local ah=aa.LocalPlayer
+aa.OnCleanup(function()ac.Cleanup()end)return ac end function a.aQ()local aa=
+game:GetService'Players'local ab=a.load'aa'local ac=a.load'b'local ad=a.load'ac'
+local ae=a.load'aP'local af=a.load'ai'local ag=ab.Flags local ah=aa.LocalPlayer
 local ai=game:GetService'Stats'local aj=game:GetService'SoundService'local ak=
 100 local al=30 local am=10 return function(an)local aq={}local ar=0 local as=
 function()return ag['Combat/HitSound/Instant'].Value or not ac.Upvalues end
@@ -5219,2600 +6584,377 @@ function(aV,aW,aX,aY)local aZ=table.pack(aT(aV,aW,aX,aY))if typeof(aW)==
 aZ,1,aZ.n)end aC['Bullet Damage']=aV ad.Connection(aa.PlayerRemoving:Connect(
 function(aW)aD[aW]=nil aN[aW]=nil end))ab.OnCleanup(function()af.ShotSent=nil af
 .ShotLog=nil af.EstimateHealth=nil af.HitSoundPreview=nil if aC['Bullet Damage']
-==aV then aC['Bullet Damage']=aT end end)end end function a.aE()local aa=game:
-GetService'Players'local ab=game:GetService'RunService'local ac=a.load'aa'local
-ad=a.load'b'local ae=a.load'av'local af=a.load'ae'local ag=a.load'ab'local ah=ac
-.Flags local ai=aa.LocalPlayer local aj={Neon=Enum.Material.Neon,Glass=Enum.
-Material.Glass,Flat=Enum.Material.SmoothPlastic}return function(ak)local al=af.
-Classes.Animators local am={}local an={}local aq=setmetatable({},{__mode='k'})
-local ar=false local as=setmetatable({},{__mode='k'})af.HitboxRealSizes=as local
-at=function(at,au)local av=aq[at]if av~=nil then return av end local aw=al.find(
-at)local ax=aw and rawget(aw,'Maid')local az=ax and rawget(ax,'Items')if type(az
-)~='table'then return nil end for aA,aC in az do local aD=type(aC)=='table'and
-rawget(aC,'Action')if type(aD)=='function'then for aE,aF in ad.GetUpvalues(aD)do
-if type(aF)=='table'and type(rawget(aF,au))=='number'then aq[at]=aF return aF
-end end end end aq[at]=false return false end local au=function(au)local av=an[
-au]if not av then return end an[au]=nil local aw=av.Head as[aw]=nil if av.Visual
-then av.Visual:Destroy()end pcall(function()if av.Baseline then av.Baseline[aw]=
-av.BaselineValue end aw.Size=av.Size aw.CanCollide=av.CanCollide aw.Massless=av.
-Massless aw.LocalTransparencyModifier=av.LocalTransparency if av.Mesh then av.
-Mesh.Scale=av.MeshScale end end)end local av=function(av,aw)local ax=ah[
-'Combat/Hitbox/Enabled']if not ah['Combat/Hitbox/Visualize'].Value then if av.
-Visual then av.Visual:Destroy()av.Visual=nil end return end local az=av.Visual
-if not az or not az.Parent then az=Instance.new'Part'az.Name='Hitbox'az.Anchored
-=false az.CanCollide=false az.CanQuery=false az.CanTouch=false az.Massless=true
-az.CastShadow=false az.CFrame=av.Head.CFrame az.Size=aw local aA=Instance.new
-'WeldConstraint'aA.Part0=az aA.Part1=av.Head aA.Parent=az az.Parent=av.Head av.
-Visual=az end local aA=aj[ah['Combat/Hitbox/Material'].Value]or Enum.Material.
-Glass local aC,aD=ax.Color.Value,ax.Color.Alpha if az.Size~=aw then az.Size=aw
-end if az.Material~=aA then az.Material=aA end if az.Color~=aC then az.Color=aC
-end if az.Transparency~=aD then az.Transparency=aD end end local aw=function(aw,
-ax,az,aA)local aC=an[aw]if aC and aC.Head~=ax then au(aw)aC=nil end if not aC
-then local aD=ax:FindFirstChildOfClass'SpecialMesh'aC={Head=ax,Size=ax.Size,
-CanCollide=ax.CanCollide,Massless=ax.Massless,LocalTransparency=ax.
-LocalTransparencyModifier,Mesh=aD,MeshScale=aD and aD.Scale,Baseline=aA or nil,
-BaselineValue=aA and aA[ax]}an[aw]=aC as[ax]=aC.Size end local aD=aC.Size local
-aE=Vector3.new(math.max(az,aD.X),math.max(az,aD.Y),math.max(az,aD.Z))if ax.Size
-~=aE then if aC.Baseline then aC.Baseline[ax]=aE.Magnitude end ax.Size=aE end if
-ax.CanCollide then ax.CanCollide=false end if not ax.Massless then ax.Massless=
-true end if aC.Mesh then if aC.Mesh.MeshType~=Enum.MeshType.FileMesh then local
-aF=aC.MeshScale*aD/aE if aC.Mesh.Scale~=aF then aC.Mesh.Scale=aF end end elseif
-ax:IsA'MeshPart'and ax.LocalTransparencyModifier~=1 then ax.
-LocalTransparencyModifier=1 end av(aC,aE)end local ax=function(ax,az,aA,aC,aD,aE
-)if az=='Zombie'then if not aA.Zombies then return nil end elseif ax==ai.
-Character then return nil end local aF=ax:FindFirstChild'Head'if not aF or not
-aF:IsA'BasePart'or aF.Transparency>=1 then return nil end local aG=an[ax]and an[
-ax].Size or aF.Size if aE<=math.max(aG.X,aG.Y,aG.Z)then return nil end if(aF.
-Position-aC).Magnitude>aD then return nil end if az=='Zombie'then return aA.
-Zombies and aF or nil end if ax==ai.Character then return nil end local aH=ax:
-FindFirstChildOfClass'Humanoid'if aH and aH.Health<=0 then return nil end if ag.
-IsSpared(nil,ax)then return nil end local aI,aJ=pcall(af.Interface.PlayerList.
-IsSquadCharacter,af.Interface.PlayerList,ax)if aI and aJ then return aA.
-Teammates and aF or nil end return aA.Players and aF or nil end local az=
-function()local az=ah['Combat/Hitbox/Multiplier'].Value if not ah[
-'Combat/Hitbox/Enabled'].Value or az<=0 then for aA in an do au(aA)end return
-end local aA=ah['Combat/Hitbox/Targets'].Value local aC=ah['Combat/Hitbox/Range'
-].Value local aD=ai.Character and ai.Character:FindFirstChild'HumanoidRootPart'
-local aE=if aD then aD.Position else workspace.CurrentCamera.CFrame.Position for
-aF,aG in am do local aH=ax(aF,aG,aA,aE,aC,az)local aI if aH and aG=='Player'then
-aI=at(aF,aH)if aI==false and not ar then ar=true warn
-[[[Onyx] hitbox expander: could not find the body part size check, players are left alone]]
-end if not aI then aH=nil end end if aH then aw(aF,aH,az,aI)elseif an[aF]then
-au(aF)end end end local aA=function(aA,aC)local aD=function(aD)if aD:IsA'Model'
-then am[aD]=aC end end ae.Connection(aA.ChildAdded:Connect(aD))ae.Connection(aA.
-ChildRemoved:Connect(function(aE)am[aE]=nil aq[aE]=nil au(aE)end))for aE,aF in
-aA:GetChildren()do aD(aF)end end ae.Connection(ab.RenderStepped:Connect(function
-()local aC=workspace.CurrentCamera if not aC then return end local aD=aC.CFrame.
-Position local aE=ah['Combat/Hitbox/Enabled'].Color.Alpha for aF,aG in an do
-local aH=aG.Visual if aH and aH.Parent then local aI=aH.CFrame:
-PointToObjectSpace(aD)local aJ=aH.Size/2+Vector3.new(2,2,2)local aK=math.abs(aI.
-X)<=aJ.X and math.abs(aI.Y)<=aJ.Y and math.abs(aI.Z)<=aJ.Z local aL=if aK then 1
-else aE if aH.Transparency~=aL then aH.Transparency=aL end end end end))ae.
-NewThread(function()aA(workspace:WaitForChild'Characters','Player')aA(workspace:
-WaitForChild'Zombies','Zombie')while true do task.wait(math.max(ah[
-'Combat/Hitbox/Rate'].Value,0)/1000)local aC,aD=pcall(az)if not aC then warn(
-'[Onyx] hitbox expander: '..tostring(aD))end end end)ac.OnCleanup(function()for
-aC in an do au(aC)end if af.HitboxRealSizes==as then af.HitboxRealSizes=nil end
-end)end end function a.aF()local aa=game:GetService'Players'local ab=game:
-GetService'RunService'local ac=game:GetService'GuiService'local ad=a.load'aa'
-local ae=a.load'av'local af=a.load'ab'local ag=a.load'ae'local ah=ad.Flags local
-ai=aa.LocalPlayer local aj={Head={'Head'},Torso={'UpperTorso','LowerTorso'},Arms
-={'LeftUpperArm','RightUpperArm','LeftLowerArm','RightLowerArm','LeftHand',
-'RightHand'},Legs={'LeftUpperLeg','RightUpperLeg','LeftLowerLeg','RightLowerLeg'
-,'LeftFoot','RightFoot'}}local ak={'Head','UpperTorso','LowerTorso',
-'LeftUpperArm','RightUpperArm','LeftUpperLeg','RightUpperLeg','LeftLowerArm',
-'RightLowerArm','LeftLowerLeg','RightLowerLeg','LeftHand','RightHand','LeftFoot'
-,'RightFoot'}local al={Head=true,UpperTorso=true,LowerTorso=true}local am=76
-local an=0.03 local aq=150 local ar=0.1 local as=0.5 local at=1.2 return
-function(au)local av=function()local av=ag.Classes.Players.get()return av and av
-.Character end local aw=function(aw)local ax=aw:FindFirstChildOfClass'Humanoid'
-return aw.Parent~=nil and(not ax or ax.Health>0)end local ax=0.6 local az=15
-local aA=function()local aA=ah['Combat/Rage/Bones'].Value local aC,aD={},false
-for aE,aF in aj do if type(aA)=='table'and aA[aE]then aD=true for aG,aH in aF do
-aC[aH]=true end end end local aE={}for aF,aG in ak do if not aD or aC[aG]then
-table.insert(aE,aG)end end if ah['Combat/Rage/ForceBody'].Value and#aE>1 and aE[
-1]=='Head'then table.remove(aE,1)end return aE end local aC=function(aC,aD)local
-aE=ah['Combat/Rage/BodyFirst'].Value local aF=aE=='Always'or aE=='When Hurt'and
-aD~=nil and ag.EstimateHealth~=nil and ag.EstimateHealth(aD)<=as if not aF then
-return aC end local aG,aH={},{}for aI,aJ in aC do table.insert(if aJ==
-'UpperTorso'or aJ=='LowerTorso'then aG else aH,aJ)end return table.move(aH,1,#aH
-,#aG+1,aG)end local aD=function(aD,aE)local aF,aG=pcall(function()return ag.
-Spread(aD,aE)end)return if aF and type(aG)=='number'then aG else 0 end local aE=
-function(aE,aF,aG,aH,aI)if aH<=0 then return 1 end local aJ=ag.HitboxRealSizes
-and ag.HitboxRealSizes[aF]or aF.Size local aK=math.min(aJ.X,aJ.Y)/2*aG local aL=
-math.max((aF.Position-aE).Magnitude,0.1)local aM=math.min(math.atan(aK/aL)/aH,1)
-return 1-(1-aM)^aI end local aF local aG=function(aG,aH,aI)if not aF then aF=
-RaycastParams.new()aF.FilterType=Enum.RaycastFilterType.Include end if not aG.
-Listed then aG.Listed=true aF.FilterDescendantsInstances={workspace:
-FindFirstChild'Characters',workspace:FindFirstChild'Zombies'}end local aJ=aG.
-From local aK=(aH-aJ).Unit for aL=1,4 do local aM=workspace:Raycast(aJ,aH-aJ,aF)
-if not aM or aM.Instance:IsDescendantOf(aI)then return false end if not aM.
-Instance:IsDescendantOf(aG.Own)then return true end aJ=aM.Position+aK*0.05 end
-return false end local aH=function(aH,aI,aJ)local aK,aL,aM local aN for aO,aP in
-aJ do local aQ=aI:FindFirstChild(aP)if not aQ or not aQ:IsA'BasePart'then
-continue end local aR local aT=1 local aV=0 while aV<aT do aV+=1 local aW=aQ.
-Position if aV==1 then if al[aP]and aH.Multipoint>0 then aT=2 end else if not aR
-then aR=ag.Edges(aQ,aH.From)aT=#aR+1 if#aR==0 then break end end aW+=(aR[aV-1]-
-aQ.Position)*(aH.Multipoint/am)end if aH.Traces>=aq then return aK,aL,aM end aH.
-Traces+=1 if not ag.Arrives(aH.From,aW,nil,aH.Speed,0)or aG(aH,aW,aI)then
-continue end if not aH.Instant then aN=aN or ag.GetLead(aI,aH.Own)if not ag.
-Arrives(aH.From,aW,aN,aH.Speed,0)then continue end end local aX=if aV==1 then 1
-else math.max(1-aH.Multipoint/100,0.05)local aY=aE(aH.From,aQ,aX,aH.Cone,aH.
-Pellets)if aY>=aH.Need then return aQ,aW-aQ.Position,aY end if not aM or aY>aM
-then aK,aL,aM=aQ,aW-aQ.Position,aY end break end end return aK,aL,aM end local
-aI={At=-math.huge}local aJ={}local aK=function()local aK=av()local aL=aK and aK.
-Instance and aK.Instance:FindFirstChild'HumanoidRootPart'if not aL then return
-nil end local aM=workspace.CurrentCamera local aN=ah['Combat/Selection/Distance'
-].Value local aO=ah['Combat/Selection/Checks'].Value local aP=ah[
-'Combat/Rage/Priority'].Value local aQ=aP=='Crosshair'local aR=ag.PriorityScore(
-aP)local aT=ah['Combat/Rage/ReloadingFirst'].Value local aV=aM.CFrame.LookVector
-local aW=math.rad(ah['Combat/Rage/FOV'].Value/2)local aX={af.Allowed}for aY,aZ
-in ag.Checks do if aO[aY]and aY~='Visible Only'then table.insert(aX,aZ)end end
-local aY=aK.Instance:FindFirstChild'Head'or aL local aZ=ag.ActiveGun(aK)local a_
-=aZ and aZ.FireConfig local a0={From=aY.Position,Own=aK.Instance,Speed=if a_
-then ag.MuzzleSpeed(aZ)else 2000,Pellets=math.max(a_ and a_.PelletCount or 1,1),
-Cone=if a_ then aD(aK,aZ)else 0,Need=ah['Combat/Rage/HitChance'].Value/100,
-Multipoint=ah['Combat/Rage/Multipoint'].Value,Instant=ag.InstantHitActive~=nil
-and ag.InstantHitActive()==true,Traces=0}local a1=aA()local a2={}local a3,a4=aL.
-Position,aM.CFrame.Position local a5=aQ or aW+1e-3<math.pi local a6=function(a6,
-a7)if not a7 or a7==aK.Instance then return end local a8=a7:FindFirstChild
-'HumanoidRootPart'if not a8 then return end local b=a8.Position local c=(b-a3).
-Magnitude if c>aN or not aw(a7)then return end local d=a5 and math.acos(math.
-clamp(aV:Dot((b-a4).Unit),-1,1))if a5 and d>aW+1e-3 then return end local e=if
-aQ then d elseif aR then aR(a6,a7,0,c)else c if not aQ and not aR and a7==aI.
-Target then e*=ax end table.insert(a2,{Player=a6,Model=a7,Score=e,Marked=af.
-IsPreferred(a6,a7),Reloading=aT and a6~=nil and ag.IsReloading~=nil and ag.
-IsReloading(a7),Later=a6==nil and c>az})end for a7,a8 in aa:GetPlayers()do if a8
-~=ai then a6(a8,a8.Character)end end if aO['Include Zombies']then local a7=
-workspace:FindFirstChild'Zombies'if a7 then for a8,b in a7:GetChildren()do a6(
-nil,b)end end end table.sort(a2,function(a7,a8)if a7.Marked~=a8.Marked then
-return a7.Marked end if a7.Reloading~=a8.Reloading then return a7.Reloading end
-if a7.Later~=a8.Later then return a8.Later end return a7.Score<a8.Score end)
-local a7=os.clock()local a8=0 local b for c,d in a2 do local e=d.Model if a0.
-Traces>=aq then break end if e~=aI.Target and a7-(aJ[e]or-math.huge)<ar then
-continue end local f=true for g,h in aX do if not h(d.Player,e,e:FindFirstChild
-'HumanoidRootPart')then f=false break end end if not f then continue end a8+=1
-local g=aC(a1,d.Player)local h,i,j=aH(a0,e,g)if not h and a8<=4 then local k for
-l,m in g do k=e:FindFirstChild(m)if k then break end end h=k and ag.Reachable(ag
-.PartsOf(e,k,g),0)if h then i=Vector3.zero j=aE(a0.From,h,1,a0.Cone,a0.Pellets)
-end end if h then aJ[e]=nil if j>=a0.Need then return d.Player,e,h,i,j end b=b
-or{d.Player,e,h,i,j}elseif a0.Traces<aq then aJ[e]=a7 end end if b then return
-table.unpack(b,1,5)end return nil end local aL=function()aI.Player,aI.Target,aI.
-Part,aI.Offset,aI.Chance=aK()aI.At=os.clock()for aL,aM in aJ do if aI.At-aM>1
-then aJ[aL]=nil end end end ag.Rage={Names=aA,Select=function(aM)if aM or os.
-clock()-aI.At>an then aL()end if aI.Target and(not aI.Part or aI.Part.Parent~=aI
-.Target or not aw(aI.Target))then aL()end if not aI.Target then return nil end
-return aI.Target,aI.Part,aI.Part.Position+aI.Offset,aI.Chance end}ad.OnCleanup(
-function()ag.Rage=nil table.clear(aJ)end)local aM=0 local aN=function(aN,aO,aP)
-local aQ=ad.RageCard if not aQ or not ah['Combat/Rage/Panel'].Value or os.clock(
-)-aM<0.1 then return end aM=os.clock()local aR={Rows={{'State',aN}}}if aO and aI
-.Target then local aT=aI.Player aR.Name=if aT then ag.ShownName(aT,true)else
-'Zombie'aR.Sub=if aT then'@'..ag.ShownName(aT)else''if aT and ag.ShownName(aT)==
-aT.Name then aR.UserId=aT.UserId end local aV=aO.Instance:FindFirstChild'Head'
-table.insert(aR.Rows,{'Bone',aI.Part.Name})table.insert(aR.Rows,{'Chance',`{math
-.floor(aI.Chance*100)}% of {ah['Combat/Rage/HitChance'].Value}%`})if aV then
-table.insert(aR.Rows,{'Distance',`{math.round((aI.Part.Position-aV.Position).
-Magnitude)} st`})end end if aP then table.insert(aR.Rows,{'Gun',tostring(aP.
-DisplayName or aP.Name)})end aQ:Set(aR)end local aO=function(aO,aP,aQ,aR)local
-aT=aP.FireConfig local aV=math.max(aT.PelletCount or 1,1)local aW=aT.
-AutoFireRate or aT.SemiFireRate or aT.BurstFireRate or aT.FireRate or 100 local
-aX=aE(aQ,aR,1,aD(aO,aP),aV)return aX*(aT.Damage or 1)*aV*aW/60 end local aP=
-function(aP,aQ,aR)if not ah['Combat/Rage/BestGun'].Value then ag.Holster.Prefer(
-nil)return end local aT=aP.Instance:FindFirstChild'Head'if not aT then return
-end local aV,aW=aR,aR and aO(aP,aR,aT.Position,aQ)*at or 0 for aX,aY in ag.
-Holster.Guns(aP)do local aZ=aO(aP,aY,aT.Position,aQ)if aZ>aW then aV,aW=aY,aZ
-end end if aV then ag.Holster.Prefer(aV.Id)end end local aQ,aR=false local aT=0
-local aV=0.8 local aW=function(aW)if aQ then aQ=false if aW and aW.Actions then
-task.spawn(pcall,aW.Actions.UseItem,aW,'End')end end end local aX=function(aX)
-local aY=aX.Attachments and aX.Attachments.Ammo if aY then return(aY.
-WorkingAmount or 0)<=0 end if aX.FireConfig and aX.FireConfig.InternalMag then
-return(aX.WorkingAmount or 0)<=0 end return false end ae.Connection(ab.Heartbeat
-:Connect(function()local aY=av()if not ah['Combat/Rage/Enabled'].Value then aW(
-aY)if ag.Holster then ag.Holster.Prefer(nil)end aN('Ragebot off',nil,nil)return
-end local aZ=aY and aY.EquippedItem local a_=aY~=nil and ag.Holster~=nil and ah[
-'Combat/Guns/FromInventory'].Value and(not aZ or aZ.Type=='Melee')local a0=aZ~=
-nil and aZ.Type=='Firearm'if not aY or not aY.Actions or not(a_ or a0)or ag.
-SpectateTarget or ac.MenuIsOpen then aW(aY)aN('No gun to shoot',nil,nil)return
-end if not ah['Combat/Rage/Fire'].Value then aW(aY)aN('Auto Fire is off',aY,a0
-and aZ or nil)return end local a1=ah['Combat/Rage/HitChance'].Value/100 local a2
-,a3=ag.Rage.Select()if a_ then aW(aY)local a4=ag.Holster.Gun(aY)if a2 and a4
-then aP(aY,a3,a4)a4=ag.Holster.Gun(aY)end if not a2 then aN('No target',aY,a4)
-return end if not a4 then ag.Holster.Reload(aY)aN('Reloading',aY,nil)return end
-if aI.Chance<a1 then aN('Hit chance too low',aY,a4)else ag.Holster.Fire(aY,a4)
-aN('Firing from inventory',aY,a4)end return end if aR~=aZ then aW(aY)aR=aZ end
-if aZ.Reloading then aW(aY)aN('Reloading',aY,aZ)return end if not a2 then aW(aY)
-aN('No target',aY,aZ)return end local a4=if aX(aZ)then'Empty'elseif aI.Chance<a1
-*(if aQ then aV else 1)then'Hit chance too low'else nil if a4 then aW(aY)aN(a4,
-aY,aZ)return end aN('Firing',aY,aZ)if aQ then if aZ.FireMode~='Automatic'then
-aW(aY)elseif not aY.UsingItem or not aY.UseItemInput then aW(aY)aT=os.clock()+
-0.15 end return end if aY.UseItemInput or os.clock()<aT or workspace:
-GetServerTimeNow()<(aZ.NextShotValid or 0)then return end aQ=true task.spawn(
-pcall,aY.Actions.UseItem,aY,'Begin')end))ad.OnCleanup(function()aW(av())end)end
-end function a.aG()local aa=game:GetService'Players'local ab=game:GetService
-'RunService'local ac=a.load'aa'local ad=a.load'b'local ae=a.load'av'local af=a.
-load'ab'local ag=a.load'ae'local ah=ac.Flags local ai=aa.LocalPlayer local aj=10
-local ak=10 local al=2.5 local am=5 local an=30 local aq=0.7 return function(ar)
-local as for at,au in ad.GetUpvalues(ag.Libraries.Network.Add)do if type(au)==
-'table'and rawget(au,'Replicate Shot')then as=au break end end if not as then
-warn'[Onyx] shot warning: could not find the network handlers'return end local
-at=false local au=function(au,av)local aw=as[au]if not aw then warn(
-'[Onyx] no network handler '..au)return end local ax=function(...)local ax=table
-.pack(aw(...))local az,aA=true if not at then az,aA=pcall(av,...)end if not az
-then warn(`[Onyx] {au}:`,aA)end return table.unpack(ax,1,ax.n)end as[au]=ax ac.
-OnCleanup(function()if as[au]==ax then as[au]=aw end end)end local av={}local aw
-={}local ax={}ag.ShotAtBy=function(az)local aA=av[az]return if aA and os.clock()
--aA<ak then aA else nil end local az=function()local az=ai.Character return az
-and(az:FindFirstChild'Head'or az:FindFirstChild'HumanoidRootPart')end local aA=
-function(aA,aC,aD,aE)local aF=aC.Unit local aG=(aD-aA):Dot(aF)if aG<=0 then
-return nil end local aH=aA+aF*aG local aI=ag.Configs.ItemData[aE]local aJ=type(
-aI)=='table'and aI.FireConfig and(aI.FireConfig.MuzzleVelocity or 0)if aJ and aJ
->0 then local aK=aG/(aJ*ag.Configs.Globals.MuzzleVelocityMod)aH+=Vector3.new(0,
-ag.Configs.Globals.ProjectileGravity*aK*aK,0)end return(aH-aD).Magnitude end
-local aC=function(aC)local aD=aC.Character if af.IsSpared(aC,aD)then return true
-end local aE,aF=pcall(ag.Interface.PlayerList.IsSquadCharacter,ag.Interface.
-PlayerList,aD)return aE and aF==true end local aD=function(aD,aE,aF)local aG=ax[
-aD]if not aG then local aH=Drawing.new'Triangle'aH.Filled=true aH.Visible=false
-aG={Drawing=aH}ax[aD]=aG end aG.From,aG.Until=aE,os.clock()+al if os.clock()-(aw
-[aD]or-math.huge)>=am then aw[aD]=os.clock()ac.Notify(`{aD.Name} is shooting at you, {
-math.round(aF)} studs`,'info')end end local aE={}local aF=function(aF,aG)local
-aH=ag.Configs.ItemData[aF]local aI=type(aH)=='table'and aH.ReloadData and aH.
-ReloadData[type(aG)=='table'and aG.ReloadCase or'Default']local aJ=aI and aI.
-ThirdPerson if not aJ then return nil end local aK,aL,aM=0 for aN,aO in aJ do aK
-=math.max(aK,aO.Time)for aP,aQ in aO.Events or{}do if aQ.Name=='Loop'and aQ.
-Value=='Start'then aL=aO.Time elseif aQ.Name=='Loop'and aQ.Value=='End'then aM=
-aO.Time end end end local aN=type(aG)=='table'and tonumber(aG.LoopCount)or 0 if
-aL and aM then aK+=math.max(aN,0)*math.max(aM-aL,0)end return math.min(aK,an)end
-local aG=function(aG)local aH=aE[aG]if not aH then return false end local aI=os.
-clock()local aJ=aI>=aH.Until or not aG.Parent local aK,aL=pcall(ag.Classes.
-Animators.find,aG)local aM=aK and aL and aL.States if not aJ and aM then local
-aN=aM.EquippedItem local aO=type(aN)=='table'and aN.ItemName or nil if aO==aH.
-Gun then aH.Seen=true elseif aH.Seen then aJ=true end local aP=aM.Zooming==true
-if aP and aH.Zooming==false then aJ=true end aH.Zooming=aP aH.Falling=if aM.
-MoveState=='Falling'then aH.Falling or aI else nil if aH.Falling and aI-aH.
-Falling>aq or type(aM.MoveState)=='string'and aM.MoveState:find'Swimming'then aJ
-=true end end if aJ then aE[aG]=nil end return not aJ end ag.IsReloading=aG au(
-'Animator Action Run',function(aH,aI,aJ,aK)if typeof(aH)~='Instance'then return
-end if aI=='Stop Firearm Reload'then aE[aH]=nil elseif aI=='Play Firearm Reload'
-then local aL=os.clock()for aM,aN in aE do if aL>=aN.Until then aE[aM]=nil end
-end local aM=type(aJ)=='string'and aF(aJ,aK)aE[aH]=if aM then{Gun=aJ,Until=aL+aM
-}else nil aG(aH)end end)au('Replicate Shot',function(aH,aI,aJ,aK)if typeof(aH)==
-'Instance'and aH~=ai and aH.Character then aE[aH.Character]=nil end if typeof(aH
-)~='Instance'or aH==ai or typeof(aJ)~='Vector3'or typeof(aK)~='Vector3'then
-return end local aL=az()local aM=aL and aA(aJ,aK,aL.Position,aI)if not aM or aM>
-aj or aC(aH)then return end av[aH]=os.clock()if ah['Misc/ShotWarning'].Value
-then aD(aH,aJ,(aJ-aL.Position).Magnitude)end end)local aH local aI local aJ=
-false local aK local aL=function()if aJ then aJ=false aI.Visible=false end end
-au('Killed By Player',function(aM)if typeof(aM)~='Instance'or aM==ai then return
-end aH=aM if ah['Visuals/Players/Killer'].Value then ac.Notify(`Killed by {aM.
-Name}: they are marked.`,'info')end end)ae.Connection(ab.RenderStepped:Connect(
-function()local aM=workspace.CurrentCamera if next(ax)then local aN=aM.
-ViewportSize/2 local aO=ah['Misc/ShotWarning'].Color.Value for aP,aQ in ax do if
-os.clock()>aQ.Until or not ah['Misc/ShotWarning'].Value then aQ.Drawing:Remove()
-ax[aP]=nil continue end local aR=aM.CFrame:VectorToObjectSpace(aQ.From-aM.CFrame
-.Position)local aT=math.atan2(aR.X,-aR.Z)local aV=Vector2.new(math.sin(aT),-math
-.cos(aT))local aW=Vector2.new(-aV.Y,aV.X)aQ.Drawing.PointA=aN+aV*150 aQ.Drawing.
-PointB=aN+aV*128+aW*10 aQ.Drawing.PointC=aN+aV*128-aW*10 aQ.Drawing.Color=aO aQ.
-Drawing.Visible=true end end if not aH or not ah['Visuals/Players/Killer'].Value
-then aL()return end local aN=aH.Character local aO=aN and(aN:FindFirstChild
-'Head'or aN:FindFirstChild'HumanoidRootPart')if not aO then aL()return end local
-aP,aQ=aM:WorldToViewportPoint(aO.Position+Vector3.new(0,2.5,0))if not aQ then
-aL()return end if not aI then aI=Drawing.new'Text'aI.Center=true aI.Outline=true
-aI.Size=14 end local aR=math.round((aO.Position-aM.CFrame.Position).Magnitude)if
-aR~=aK then aK=aR aI.Text=`YOUR KILLER [{aR}]`end aI.Color=ah[
-'Visuals/Players/Killer'].Color.Value aI.Position=Vector2.new(aP.X,aP.Y-14)if
-not aJ then aJ=true aI.Visible=true end end))ae.Connection(aa.PlayerRemoving:
-Connect(function(aM)av[aM],aw[aM]=nil,nil if aM==aH then aH=nil end end))ac.
-OnCleanup(function()at=true for aM,aN in ax do aN.Drawing:Remove()end table.
-clear(ax)if aI then aI:Remove()aI=nil end table.clear(aE)ag.IsReloading=nil ag.
-ShotAtBy=nil end)end end function a.aH()local aa=game:GetService'RunService'
-local ab=a.load'aa'local ac=a.load'av'local ad=a.load'ae'local ae=ab.Flags local
-af=0.1 local ag=40 local ah=600 local ai,aj=3,2 local ak=80 local al=8 local am=
-45 local an=3 local aq=0.5 local ar=4 local as=0.7 local at={{Style='Plasma',
-Icon='TracerPlasma',Scroll=1.5,Flicker=0.25},{Style='DNA',Icon='TracerDNA',
-Scroll=1},{Style='Chain',Icon='TracerChain',Scroll=0.6},{Style='Arrow Stream',
-Icon='TracerArrows',Scroll=1.5},{Style='Hearts',Icon='TracerHearts',Scroll=0.8},
-{Style='Stars',Icon='TracerStars',Scroll=0.8,Flicker=0.15},{Style='Skulls',Icon=
-'TracerSkulls',Scroll=0.8},{Style='Frost',Icon='TracerFrost',Scroll=0.5},{Style=
-'Matrix',Icon='TracerMatrix',Scroll=1.5},{Style='Equalizer',Icon=
-'TracerEqualizer',Scroll=1,Flicker=0.45},{Style='Flame',Icon='TracerFlame',
-Scroll=2,Flicker=0.3,Colored=true},{Style='Galaxy',Icon='TracerGalaxy',Scroll=
-0.4,Colored=true}}local au={Beam=true,Rainbow=true,Pulse=true}local av=Color3.
-new(1,1,1)local aw={Laser='Beam',Neon='Beam',Glitch='Lightning',Zigzag=
-'Lightning',Wave='Helix',['Double Helix']='Helix',Dotted='Dashed',Chevrons=
-'Arrow Stream',Ladder='DNA',Twin='Solid'}local ax=function(ax,az,aA,aC)local aD=
-az-ax local aE=aD.Magnitude if aE<2 then return{ax,az}end local aF=aD.Unit local
-aG=aF:Cross(Vector3.yAxis)if aG.Magnitude<0.01 then aG=Vector3.xAxis end aG=aG.
-Unit local aH=aG:Cross(aF)aA=aA or 8 aC=aC or math.clamp(aE*0.02,0.2,2)local aI=
-{ax}for aJ=1,aA-1 do local aK=aJ/aA local aL=math.sin(aK*math.pi)local aM=(aG*(
-math.random()*2-1)+aH*(math.random()*2-1))*aC*aL table.insert(aI,ax+aD*aK+aM)end
-table.insert(aI,az)return aI end local az=function(az,aA,aC,aD,aE)local aF=(aD-
-aA):Dot(aC)local aG=(aE-aA):Dot(aC)if aF<=af and aG<=af then return nil,nil end
-if aF<=af then aD=aD:Lerp(aE,(af-aF)/(aG-aF))elseif aG<=af then aE=aE:Lerp(aD,(
-af-aG)/(aF-aG))end local aH=az:WorldToViewportPoint(aD)local aI=az:
-WorldToViewportPoint(aE)return Vector2.new(aH.X,aH.Y),Vector2.new(aI.X,aI.Y)end
-return function(aA)local aC=ad.Libraries.Bullets local aD=ad.Libraries.
-Raycasting local aE={}local aF={}local aG=function(aG,aH,aI)local aJ=aF[aG]if
-not aJ then aJ={}aF[aG]=aJ end if aJ[aH]~=aI then aJ[aH]=aI aG[aH]=aI end end
-local aH,aI local aJ={}for aK=1,an do aJ[aK]=ab.Icons['lightning_'..aK]end local
-aK=#aJ==an local aL=function(aL)local aM=Drawing.new'Line'aM.Visible=false aM.
-Thickness=aL return aM end local aM=function(aM,aN,aO)local aP=Instance.new
-'Beam'aP.Attachment0,aP.Attachment1=aM.Start,aM.End aP.Width0,aP.Width1=aN,aO aP
-.Segments=1 aP.FaceCamera=true aP.LightEmission=1 aP.LightInfluence=0 aP.
-Transparency=NumberSequence.new(1)aP.Parent=workspace.Terrain table.insert(aM.
-Instances,aP)return aP end local aN=function(aN)for aO,aP in aN.Objects do aF[aP
-]=nil pcall(function()aP:Remove()end)end for aO,aP in aN.Instances do pcall(
-function()aP:Destroy()end)end table.clear(aN.Objects)table.clear(aN.Instances)
-end local aO=function(aO,aP,aQ,aR,aT,aV)local aW,aX=az(aO,aH,aI,aQ,aR)if aW then
-aG(aP,'From',aW)aG(aP,'To',aX)aG(aP,'Color',aT)aG(aP,'Transparency',aV)aG(aP,
-'Visible',true)else aG(aP,'Visible',false)end end local aP=function(aP,aQ)local
-aR=aL(aQ)table.insert(aP.Objects,aR)table.insert(aP.Lines,aR)return aR end local
-aQ=function(aQ,aR,aT,aV,aW,aX)for aY=1,#aV-1 do local aZ=aR.Lines[aT+aY]if aZ
-then aO(aQ,aZ,aV[aY],aV[aY+1],aW,aX)end end end local aR=function(aR,aT,aV)for
-aW=aT,aV do if aR[aW]then aG(aR[aW],'Visible',false)end end end local aT={}aT.
-Rainbow={Build=function(aV,aW)aV.Glow=aM(aV,aW*0.3,aW*0.3)aV.Core=aM(aV,aW*0.1,
-aW*0.1)end,Update=function(aV,aW,aX,aY,aZ)local a_={}for a0=0,8 do local a1=a0/8
-table.insert(a_,ColorSequenceKeypoint.new(a1,Color3.fromHSV((a1*0.7-aX*0.6)%1,
-0.85,1)))end aV.Glow.Color=ColorSequence.new(a_)aV.Glow.Transparency=
-NumberSequence.new(1-aZ*0.9)aV.Core.Color=ColorSequence.new(av)aV.Core.
-Transparency=NumberSequence.new(1-aZ*0.7)end}aT.Pulse={Build=function(aV,aX)aV.
-Glow=aM(aV,aX*0.3,aX*0.3)aV.Speed=ae['Combat/Tracers/DashSpeed'].Value end,
-Update=function(aV,aX,aY,aZ,a_)local a0=0.06+((aY*aV.Speed/aV.Length)%1)*0.88 aV
-.Glow.Color=ColorSequence.new(aZ)aV.Glow.Transparency=NumberSequence.new{
-NumberSequenceKeypoint.new(0,1-a_*0.2),NumberSequenceKeypoint.new(a0-0.05,1-a_*
-0.2),NumberSequenceKeypoint.new(a0,1-a_),NumberSequenceKeypoint.new(a0+0.05,1-a_
-*0.2),NumberSequenceKeypoint.new(1,1-a_*0.2)}end}local aV=function(aV)return{
-Build=function(aX,aY,aZ)aX.Count=math.clamp(math.floor(aZ),12,if aV==1 then 60
-else 36)aX.Pitch=math.max(8,aZ/(aX.Count/6))aX.Radius=0.35+aY*0.12 aX.Speed=ae[
-'Combat/Tracers/DashSpeed'].Value for a_=1,aX.Count*aV do aP(aX,aY)end end,
-Update=function(aX,aY,aZ,a_,a0)local a1=aX.Count for a2=1,aV do local a3={}for
-a4=0,a1 do local a5=a4/a1 local a6=a5*aX.Length/aX.Pitch*math.pi*2+aZ*aX.Speed*
-0.02+(a2-1)*math.pi local a7=math.sqrt(math.sin(a5*math.pi))*aX.Radius a3[a4+1]=
-aX.From+aX.Direction*(aX.Length*a5)+(aX.Right*math.cos(a6)+aX.Up*math.sin(a6))*
-a7 end aQ(aY,aX,(a2-1)*a1,a3,a_,a0)end end}end aT.Helix=aV(1)aT.Arc={Build=
-function(aX,aY,aZ)local a_=math.clamp(math.floor(aZ/3),10,40)local a0=math.
-clamp(aZ*0.1,1.5,15)aX.Points={}for a1=0,a_ do local a2=a1/a_ aX.Points[a1+1]=aX
-.From+aX.Direction*(aZ*a2)+Vector3.yAxis*math.sin(a2*math.pi)*a0 end for a1=1,a_
-do aP(aX,aY)end end,Update=function(aX,aY,aZ,a_,a0)aQ(aY,aX,0,aX.Points,a_,a0)
-end}aT.Rings={Build=function(aX,aY,aZ)aX.Sides=8 aX.Spacing=math.max(6,aZ/9)aX.
-Rings=math.min(math.ceil(aZ/aX.Spacing)+1,10)aX.Radius=0.9+aY*0.15 aX.Speed=ae[
-'Combat/Tracers/DashSpeed'].Value for a_=1,aX.Rings*aX.Sides do aP(aX,math.max(
-aY*0.6,1))end end,Update=function(aX,aY,aZ,a_,a0)local a1=aX.Sides local a2=(aZ*
-aX.Speed)%aX.Spacing for a3=1,aX.Rings do local a4=(a3-2)*aX.Spacing+a2 local a5
-=(a3-1)*a1 if a4>=0 and a4<=aX.Length then local a6=aX.From+aX.Direction*a4
-local a7={}for a8=0,a1 do local b=a8/a1*math.pi*2 a7[a8+1]=a6+(aX.Right*math.
-cos(b)+aX.Up*math.sin(b))*aX.Radius end aQ(aY,aX,a5,a7,a_,a0)else aR(aX.Lines,a5
-+1,a5+a1)end end end}for aX,aY in at do au[aY.Style]=true aT[aY.Style]={Build=
-function(aZ,a_)local a0=a_*as local a1=aM(aZ,a0,a0)a1.Texture=ab.Icons[aY.Icon]
-or''a1.TextureMode=Enum.TextureMode.Wrap a1.TextureLength=a0*ar a1.TextureSpeed=
-ae['Combat/Tracers/DashSpeed'].Value/250*aY.Scroll aZ.Picture,aZ.Width=a1,a0 end
-,Update=function(aZ,a_,a0,a1,a2)if aY.Flicker then local a3=aZ.Width*(1+math.
-noise(a0*14,aZ.Born)*aY.Flicker)aZ.Picture.Width0,aZ.Picture.Width1=a3,a3 end
-local a3=if aY.Colored then aZ.Color or av else a1 if aZ.ShownColor~=a3 then aZ.
-ShownColor=a3 aZ.Picture.Color=ColorSequence.new(a3)end if aZ.ShownOpacity~=a2
-then aZ.ShownOpacity=a2 aZ.Picture.Transparency=NumberSequence.new(1-a2)end end}
-end local aX=function(aX,aY,aZ)local a_=ae['Combat/Tracers/Style'].Value a_=aw[
-a_]or a_ local a0=ae['Combat/Tracers/Thickness'].Value local a1=aY-aX local a2=
-a1.Magnitude if a2<0.5 then return end local a3={Style=a_,Born=os.clock(),
-Lifetime=ae['Combat/Tracers/Lifetime'].Value,Fade=ae['Combat/Tracers/Fade'].
-Value,Thickness=a0,From=aX,To=aY,Direction=a1.Unit,Length=a2,Objects={},Lines={}
-,Instances={},Segments={}}local a4=a3.Direction:Cross(Vector3.yAxis)if a4.
-Magnitude<0.01 then a4=Vector3.xAxis end a3.Right=a4.Unit a3.Up=a3.Right:Cross(
-a3.Direction)local a5=ae['Combat/Tracers/HitColor']if aZ and a5.Value then a3.
-Color,a3.Alpha=a5.Color.Value,a5.Color.Alpha end local a6=aT[a_]if au[a_]or(a_==
-'Lightning'and aK)then a3.Start,a3.End=Instance.new'Attachment',Instance.new
-'Attachment'a3.Start.Parent,a3.End.Parent=workspace.Terrain,workspace.Terrain a3
-.Start.WorldPosition,a3.End.WorldPosition=aX,aY table.insert(a3.Instances,a3.
-Start)table.insert(a3.Instances,a3.End)end if a6 then a6.Build(a3,a0,a2)elseif
-a_=='Beam'then local a7=a0*0.3 local a8=ae['Combat/Tracers/Taper'].Value a3.Glow
-=aM(a3,if a8 then a7*0.2 else a7*2.4,a7*2.4)a3.Core=aM(a3,if a8 then a7*0.08
-else a7*0.8,a7*0.8)elseif a_=='Lightning'and aK then local a7=a0*aq local a8=aM(
-a3,a7,a7)a8.Texture=aJ[1]a8.TextureMode=Enum.TextureMode.Wrap a8.TextureLength=
-a7*ar a3.Lightning,a3.Width=a8,a7 elseif a_=='Lightning'then a3.Points=ax(aX,aY)
-for a7=1,#a3.Points-1 do table.insert(a3.Objects,aL(a0))end elseif a_=='Dashed'
-then for a7=1,math.min(math.ceil(a2/(ai+aj))+1,ak)do table.insert(a3.Objects,aL(
-a0))end a3.Speed=ae['Combat/Tracers/DashSpeed'].Value elseif a_=='Comet'then a3.
-Speed=ae['Combat/Tracers/Speed'].Value a3.Fade=0.3 a3.Lifetime=a2/a3.Speed+0.3
-for a7=1,al do table.insert(a3.Objects,aL(a0*(1.6-a7/al)))end else table.insert(
-a3.Objects,aL(a0))end if ae['Combat/Tracers/Impact'].Value then a3.Marker=
-Drawing.new'Circle'a3.Marker.Visible=false a3.Marker.NumSides=20 a3.Marker.
-Thickness=1.5 a3.Marker.Filled=false a3.Marker.Radius=ae[
-'Combat/Tracers/ImpactSize'].Value table.insert(a3.Objects,a3.Marker)end table.
-insert(aE,a3)local a7=0 for a8,b in aE do a7+=#b.Objects end while#aE>ag or(#aE>
-1 and a7>ah)do local a8=table.remove(aE,1)a7-=#a8.Objects aN(a8)end end ac.
-Connection(aC.LocalHit:Connect(function(aY,aZ,a_,a0)if not ae[
-'Combat/Tracers/Enabled'].Value then return end local a1=(aD:IsHitCharacter(aY)
-or aD:IsHitZombie(aY))and true or false if ae['Combat/Tracers/HitOnly'].Value
-and not a1 then return end local a2=a_ if ae['Combat/Tracers/Origin'].Value==
-'Camera'then a2=workspace.CurrentCamera.CFrame:PointToWorldSpace(Vector3.new(0,-
-1,0))end aX(a2,a0,a1)end))ac.Connection(aa.RenderStepped:Connect(function()local
-aY=workspace.CurrentCamera local aZ=ae['Combat/Tracers/Enabled']local a_=os.
-clock()if aE[1]then aH,aI=aY.CFrame.Position,aY.CFrame.LookVector end for a0=#aE
-,1,-1 do local a1=aE[a0]local a2=a_-a1.Born if a2>=a1.Lifetime then aN(a1)table.
-remove(aE,a0)continue end local a3=if a1.Fade>0 then math.clamp((a1.Lifetime-a2)
-/a1.Fade,0,1)else 1 local a4=a1.Color or aZ.Color.Value local a5=(1-(a1.Alpha or
-aZ.Color.Alpha))*a3 local a6=a1.Style local a7=aT[a6]if a7 then a7.Update(a1,aY,
-a2,a4,a5)elseif a6=='Beam'then if a1.ShownColor~=a4 then a1.ShownColor=a4 a1.
-Glow.Color=ColorSequence.new(a4)a1.Core.Color=ColorSequence.new(a4:Lerp(av,0.75)
-)end if a1.ShownOpacity~=a5 then a1.ShownOpacity=a5 a1.Glow.Transparency=
-NumberSequence.new{NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(
-0.3,1-a5*0.55),NumberSequenceKeypoint.new(1,1-a5*0.8)}a1.Core.Transparency=
-NumberSequence.new{NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(
-0.3,1-a5*0.8),NumberSequenceKeypoint.new(1,1-a5)}end elseif a6=='Lightning'and
-a1.Lightning then local a8=math.floor(a2*18)local b=a1.Width*(1+math.noise(a8*
-1.7,a1.Born)*0.35)a1.Lightning.Texture=aJ[a8%an+1]a1.Lightning.Width0,a1.
-Lightning.Width1=b,b a1.Lightning.TextureLength=b*ar a1.Lightning.Color=
-ColorSequence.new(a4)a1.Lightning.Transparency=NumberSequence.new(1-a5)elseif a6
-=='Lightning'then for a8,b in a1.Objects do if a1.Points[a8+1]then aO(aY,b,a1.
-Points[a8],a1.Points[a8+1],a4,a5)end end elseif a6=='Dashed'then local a8=ai+aj
-local b=(a2*a1.Speed)%a8 for c,d in a1.Objects do if d~=a1.Marker then local e=(
-c-2)*a8+b local f=e+ai if f>0 and e<a1.Length then aO(aY,d,a1.From+a1.Direction*
-math.max(e,0),a1.From+a1.Direction*math.min(f,a1.Length),a4,a5)else aG(d,
-'Visible',false)end end end elseif a6=='Comet'then local a8=math.min(a2*a1.Speed
-,a1.Length)local b=math.min(a8,am)/al for c=1,al do local d=a1.Objects[c]local e
-,f=a8-c*b,a8-(c-1)*b if b>0 then aO(aY,d,a1.From+a1.Direction*e,a1.From+a1.
-Direction*f,if c==1 then a4:Lerp(av,0.6)else a4,a5*(1-(c-1)/al))else aG(d,
-'Visible',false)end end else aO(aY,a1.Objects[1],a1.From,a1.To,a4,a5)end if a1.
-Marker then local a8=aY:WorldToViewportPoint(a1.To)aG(a1.Marker,'Visible',a8.Z>0
-)aG(a1.Marker,'Position',Vector2.new(a8.X,a8.Y))aG(a1.Marker,'Color',a4)aG(a1.
-Marker,'Transparency',a5)end end end))ab.OnCleanup(function()for aY,aZ in aE do
-aN(aZ)end table.clear(aE)end)end end function a.aI()local aa=game:GetService
-'RunService'local ab=game:GetService'TextService'local ac=a.load'aa'local ad,ae=
-Color3.new(1,1,1),Color3.new(0,0,0)local af=Color3.fromRGB(255,40,40)local ag=
-Color3.fromRGB(255,220,40)local ah=Color3.fromRGB(60,255,60)local ai={Plex=
-'Arial',UI='SourceSans',System='Arial',Mono='RobotoMono'}local aj={Plex=
-'ArialBold',UI='SourceSansBold',System='ArialBold',Mono='RobotoMono'}local ak=
-0.2 local al=1.5 local am=15 local an=70 local aq=0.8 local ar=pcall(function()
-Instance.new'UIShadow':Destroy()end)local as=function(as)return if as>0.5 then
-ag:Lerp(ah,as*2-1)else af:Lerp(ag,as*2)end local at=function(at,au,av)local aw=
-Instance.new(at)if aw:IsA'GuiObject'then aw.BorderSizePixel=0 end if av then for
-ax,az in av do aw[ax]=az end end aw.Parent=au return{Object=aw,Last={}}end local
-au=function(au,av,aw)if au.Last[av]~=aw then au.Last[av]=aw au.Object[av]=aw end
-end local av=function(av,aw,ax)if av.X~=aw or av.Y~=ax then av.X,av.Y=aw,ax av.
-Object.Position=UDim2.fromOffset(aw,ax)end end local aw=function(aw,ax,az)if aw.
-Width~=ax or aw.Height~=az then aw.Width,aw.Height=ax,az aw.Object.Size=UDim2.
-fromOffset(ax,az)end end local ax=function(ax)return math.floor((1-math.clamp(ax
-,0,1))*50+0.5)/50 end local az=function(az,aA,aC)local aD=at('Frame',az,aC)aD.
-Object.ZIndex=aA return aD end local aA=function(aA)at('UICorner',aA.Object,{
-CornerRadius=UDim.new(0.5,0)})end local aC=function(aC,aD,aE)return at(
-'UIStroke',aC.Object,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,LineJoinMode=
-Enum.LineJoinMode.Miter,Color=aD,Thickness=aE})end local aD=function(aD,aE,aF)
-local aG={Rotation=aE}if aF then aG.Transparency=aF end return at('UIGradient',
-aD.Object,aG)end local aE=function(aE,aF,aG)if aE.Tint~=aF then aE.Tint=aF aE.
-Object.Color=aG(aF)end end local aF=function(...)local aF={}local aG={...}for aH
-,aI in aG do table.insert(aF,ColorSequenceKeypoint.new((aH-1)/(#aG-1),aI))end
-return ColorSequence.new(aF)end local aG=function(aG)return aF(aG,aG:Lerp(ad,0.4
-),aG,aG:Lerp(ae,0.15),aG)end local aH=function(aH)return aF(aH:Lerp(ae,0.4),aH)
-end local aI=function(aI,aJ,aK,aL,aM)if not ar then return nil end return at(
-'UIShadow',aI.Object,{BlurRadius=UDim.new(0,aJ),Spread=UDim2.fromOffset(aK,aK),
-Inset=aL==true,ShowBehindParent=aM==true})end local aJ=function(aJ,aK,aL,aM)if
-aJ then au(aJ,'Enabled',aM)if aM then au(aJ,'Color',aK)au(aJ,'Transparency',ax(
-aL))end end end local aK=function(aK)local aL={}for aM,aN in aK do table.insert(
-aL,NumberSequenceKeypoint.new(aN[1],aN[2]))end return NumberSequence.new(aL)end
-local aL=Vector2.new(0.5,0.5)return function(aM,aN)local aO=at('ScreenGui',nil,{
-Name='OnyxEsp',ResetOnSpawn=false,IgnoreGuiInset=true,ScreenInsets=Enum.
-ScreenInsets.None,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=10+aM}
-).Object local aP=typeof(gethui)=='function'and pcall(function()aO.Parent=
-gethui()end)if not aP then aO.Parent=game:GetService'CoreGui'end local aQ={}
-local aR={}local aT,aV local aX,aY,aZ=0,0,false local a_,a0=os.clock(),0 local
-a1={Font='Plex',TextSize=15,Outline=true,Glow=true,Animate=true}local a2,a3={},0
-local a4=function()local a4=az(aO,1,{BackgroundTransparency=1,Size=UDim2.
-fromScale(1,1)})return{Root=a4,Pools={},Used={},Seen=0,Shown=-math.huge,Born=a_,
-Phase=math.random(),Ease=1,Flash=0}end local a5=function(a5)local a6 if a5==nil
-then aT=aT or a4()a6=aT else a6=aR[a5]if not a6 then a6=a4()aR[a5]=a6 end end aV
-=a6 if a6.Seen==aX then return end if a_-a6.Shown>al then a6.Born=a_ a6.Health=
-nil a6.FlashAt=nil end a6.Seen,a6.Shown=aX,a_ table.clear(a6.Used)aY+=1 au(a6.
-Root,'ZIndex',if a6==aT then 100000 else aY)a6.Ease=if a1.Animate and a6~=aT
-then math.clamp((a_-a6.Born)/ak,0,1)else 1 a6.Flash=if a1.Animate and a6.FlashAt
-then math.clamp(1-(a_-a6.FlashAt)/0.35,0,1)else 0 a6.Accent=nil end local a6=
-function(a6,a7)local a8=aV.Pools[a6]if not a8 then a8={}aV.Pools[a6]=a8 end
-local b=(aV.Used[a6]or 0)+1 aV.Used[a6]=b local c=a8[b]if not c then c=a7(aV.
-Root.Object)a8[b]=c end au(c.Root,'Visible',true)return c end function aQ.Begin(
-a7)if a7 then a1.Font,a1.TextSize=a7.Font,a7.TextSize a1.Outline,a1.Glow,a1.
-Animate=a7.Outline,a7.Glow,a7.Animate end local a8=os.clock()a0=math.min(a8-a_,
-0.1)a_=a8 aX+=1 aY,aZ=0,true a5(nil)end function aQ.Clear()aQ.Begin(nil)end
-function aQ.Body(a7)a5(a7)end local a7=function()if not aZ then return end aZ=
-false local a7=function(a7)for a8,b in a7.Pools do for c=(a7.Used[a8]or 0)+1,#b
-do au(b[c].Root,'Visible',false)end end end if aT then a7(aT)end for a8,b in aR
-do if b.Seen==aX then au(b.Root,'Visible',true)a7(b)else au(b.Root,'Visible',
-false)if a_-b.Shown>am then b.Root.Object:Destroy()aR[a8]=nil end end end end
-local a8=false local b=aa.RenderStepped:Connect(function()task.defer(function()
-if not a8 then a7()end end)end)function aQ.Hide()for c,d in aR do d.Root.Object:
-Destroy()aR[c]=nil end if aT then aT.Root.Object:Destroy()aT=nil end aZ=false
-end aN(function()a8=true b:Disconnect()aO:Destroy()end)local c=function(c)local
-d=az(c,2)aD(d,90,aK{{0,0.98},{1,0.78}})return d end local d=function(d,e,f,g,h,i
-,j,k)au(d,'Visible',k)if k then av(d,e,f)aw(d,g,h)au(d,'BackgroundColor3',i)au(d
-,'BackgroundTransparency',ax(j))end end local e=function(e)local f={Root=az(e,3,
-{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})}local g=f.Root.Object f.
-Halo=az(g,1,{BackgroundTransparency=1})f.Glow=aI(f.Halo,9,2,false,false)f.Fill=
-c(g)f.Outline=az(g,3,{BackgroundTransparency=1})f.OutlineStroke=aC(f.Outline,ae,
-1)f.Inline=az(g,3,{BackgroundTransparency=1})f.InlineStroke=aC(f.Inline,ae,1)f.
-Rim=az(g,4,{BackgroundTransparency=1})f.Line=aC(f.Rim,ad,1)f.Sweep=at(
-'UIGradient',f.Line.Object)return f end local f=function(f)local g={Root=az(f,3,
-{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)}),Bars={}}local h=g.Root.
-Object g.Fill=c(h)for i=1,8 do local j=az(h,4)g.Bars[i]={Node=j,Edge=aC(j,ae,1),
-Glow=aI(j,8,3,false,true)}end return g end local g=function()return if a1.
-Animate then 0.85+0.15*math.sin(a_*3+aV.Phase*6.3)else 1 end function aQ.Box(h,i
-,j,k,l,m,n,o)aV.Accent=l local p,q=j-h,k-i local r=l:Lerp(ad,aV.Flash)local s=m*
-aV.Ease local t=a1.Glow and q>=24 if n=='Corners'then local u=a6('Corners',f)d(u
-.Fill,h,i,p,q,r,s,o==true)local v=math.max(math.floor(math.min(p,q)*0.25),3)for
-w,x in u.Bars do local y=math.ceil(w/2)local z=w%2==0 local A,B=y%2==0,y>2 local
-C=if A then j else h local D=if B then k else i local E,F=v,1 if z then E,F=1,v
-end av(x.Node,if A then C-E+1 else C,if B then D-F+1 else D)aw(x.Node,E,F)au(x.
-Node,'BackgroundColor3',r)au(x.Node,'BackgroundTransparency',ax(s))au(x.Edge,
-'Transparency',ax(s))aJ(x.Glow,r,s*g(),t)end return end local u=a6('Box',e)d(u.
-Fill,h,i,p,q,r,s,o==true)av(u.Outline,h,i)aw(u.Outline,p,q)au(u.OutlineStroke,
-'Transparency',ax(s))av(u.Rim,h+1,i+1)aw(u.Rim,p-2,q-2)au(u.Line,'Transparency',
-ax(s))av(u.Inline,h+2,i+2)aw(u.Inline,p-4,q-4)au(u.InlineStroke,'Transparency',
-ax(s*0.85))aE(u.Sweep,r,aG)au(u.Sweep,'Rotation',if a1.Animate then math.floor((
-a_*an+aV.Phase*360)%360)else 90)av(u.Halo,h,i)aw(u.Halo,p,q)aJ(u.Glow,r,s*0.6*g(
-),t)end local h=function(h,i,j)local k=i..j local l=a2[k]if not l then l={}a2[k]
-=l end local m=l[h]if not m then local n,o=pcall(ab.GetTextSize,ab,h,i,Enum.Font
-[j],Vector2.new(2000,2000))m=if n then math.ceil(o.X)else math.ceil(#h*i*0.55)l[
-h]=m a3+=1 if a3>3000 then table.clear(a2)a3=0 end end return m end local i=
-function(i)local j=at('TextLabel',i,{ZIndex=8,BackgroundTransparency=1,
-TextXAlignment=Enum.TextXAlignment.Center})return{Root=j,Edge=at('UIStroke',j.
-Object,{ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual,Color=ae,Thickness=1})}
-end local j=function(j,k)if k=='Flag'then return math.max(j-3,9)elseif k=='Info'
-then return math.max(j-5,9)end return j-3 end local k=function(k,l,m,n,o,p,q,r)
-local s=a6('Text',i)local t=r=='Info'or r=='Flag'local u=if t then aj[a1.Font]or
-aj.Plex else ai[a1.Font]or ai.Plex local v=j(q,r)if t then k=string.upper(k)end
-local w=h(k,v,u)+4 w+=w%2 local x=p*aV.Ease local y=s.Root au(y,'TextXAlignment'
-,if n==0 then Enum.TextXAlignment.Left elseif n==1 then Enum.TextXAlignment.
-Right else Enum.TextXAlignment.Center)av(y,math.floor(l-w*n),math.floor(m))aw(y,
-w,v+2)au(y,'Font',Enum.Font[u])au(y,'TextSize',v)au(y,'Text',k)au(y,'TextColor3'
-,o)au(y,'TextTransparency',ax(x))au(s.Edge,'Transparency',ax(if a1.Outline then
-x else 0))end function aQ.Text(l,m,n,o,p,q)k(l,m.X,m.Y,if q then 0 else 0.5,n,o,
-p or a1.TextSize)end function aQ.Stack(l,m,n,o,p,q)q=q or#l local r=a1.TextSize-
-1 local s=if p then n-q*r else n for t=1,q do k(l[t][1],m,s+(t-1)*r,0.5,l[t][2],
-o,a1.TextSize)end end function aQ.Side(l,m,n,o,p,q,r)local s=o-2 if l=='Top'then
-s=o-4-r for t,u in m do s-=j(u[4],u[5])+1 end elseif l=='Bottom'then s=q+3+r end
-for t,u in m do local v,w=(n+p)/2,0.5 if l=='Right'then v,w=p+4+r,0 elseif l==
-'Left'then v,w=n-4-r,1 end k(u[1],v,s,w,u[2],u[3],u[4],u[5])s+=j(u[4],u[5])+1
-end end local l=function(l)local m=at('TextLabel',l,{ZIndex=8,
-BackgroundTransparency=1,Font=Enum.Font.ArialBold,Size=UDim2.fromOffset(30,12)})
-return m,at('UIStroke',m.Object,{ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual
-,Color=ae,Thickness=1})end local m=function(m)local n={Root=az(m,5,{
-BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})}local o=n.Root.Object n.
-Track=az(o,5,{BackgroundColor3=Color3.fromRGB(20,20,20)})n.TrackEdge=aC(n.Track,
-ae,1)n.Chip=az(o,6,{BackgroundColor3=ad})n.Under=az(o,6)n.Glow=aI(n.Under,8,3,
-false,true)n.Colors=aD(n.Under,0)n.Text,n.TextEdge=l(o)n.Damage,n.DamageEdge=l(o
-)return n end function aQ.Health(n,o,p,q,r,s,t)local u=aV.Health if not u then u
-={Shown=r,Chip=r,Last=r,HitAt=-math.huge,Damage=0}aV.Health=u end if r<u.Last-
-0.01 then local v=a_-u.HitAt<aq u.Damage=(if v then u.Damage else 0)+(u.Last-r)u
-.HitAt=a_ aV.FlashAt=a_ end u.Last=r if a1.Animate then u.Shown+=(r-u.Shown)*
-math.min(a0*16,1)if u.Chip<u.Shown then u.Chip=u.Shown elseif a_-u.HitAt>0.4
-then u.Chip+=(u.Shown-u.Chip)*math.min(a0*6,1)end else u.Shown,u.Chip=r,r end
-local v=a6('Health',m)local w=t=='Top'or t=='Bottom'local x=if w then p-n else q
--o local y=math.floor(x*u.Shown+0.5)local z=math.floor(x*u.Chip+0.5)local A=s*aV
-.Ease local B=as(u.Shown)local C=r<0.995 local D,E if w then D,E=n,if t=='Top'
-then o-6 else q+4 else D,E=if t=='Right'then p+4 else n-6,o end local F=function
-(F,G)if w then av(F,D,E)aw(F,G,2)else av(F,D,E+x-G)aw(F,2,G)end end F(v.Track,x)
-au(v.Track,'BackgroundTransparency',ax(A*0.85))au(v.TrackEdge,'Transparency',ax(
-A))F(v.Chip,z)au(v.Chip,'Visible',z>y)au(v.Chip,'BackgroundTransparency',ax(A))
-local G=math.floor(u.Shown*100+0.5)if v.Tone~=G then v.Tone=G v.Colors.Object.
-Color=aH(as(G/100))end F(v.Under,y)au(v.Under,'BackgroundColor3',ad)au(v.Under,
-'BackgroundTransparency',ax(A))au(v.Colors,'Rotation',if w then 0 else-90)local
-H=if r<0.3 and a1.Animate then 0.3+0.7*math.abs(math.sin(a_*7))else 0.55 aJ(v.
-Glow,B,A*H,a1.Glow)local I,J if w then I,J=D+y,E+1 else I,J=D+1,E+x-y end au(v.
-Text,'Visible',C)if C then av(v.Text,I-15,J-6)au(v.Text,'TextSize',math.max(a1.
-TextSize-6,9))au(v.Text,'Text',tostring(math.floor(u.Shown*100+0.5)))au(v.Text,
-'TextColor3',ad)au(v.Text,'TextTransparency',ax(A))au(v.TextEdge,'Transparency',
-ax(A))end local K=(a_-u.HitAt)/aq local L=a1.Animate and K<1 au(v.Damage,
-'Visible',L)if L then local M=if t=='Right'then 4 else-34 av(v.Damage,I+M,math.
-floor(J-10-18*(1-(1-K)^2)))au(v.Damage,'TextSize',math.max(a1.TextSize-2,11))au(
-v.Damage,'Text','-'..math.floor(u.Damage*100+0.5))au(v.Damage,'TextColor3',ad:
-Lerp(af,math.min(K*2,1)))au(v.Damage,'TextTransparency',ax(A*(1-K*K)))au(v.
-DamageEdge,'Transparency',ax(A*(1-K*K)))end if w then return 6 end return if C
-then 14 else 6 end local n=function(n)local o=az(n,4,{AnchorPoint=aL})return{
-Root=o,Edge=aC(o,ae,1)}end local o=function(o,p,q)local r,s=q.X-p.X,q.Y-p.Y
-local t=math.sqrt(r*r+s*s)av(o,math.floor((p.X+q.X)/2+0.5),math.floor((p.Y+q.Y)/
-2+0.5))aw(o,math.floor(t+1),1)au(o,'Rotation',math.floor(math.deg(math.atan2(s,r
-))*2+0.5)/2)end local p=function(p,q,r,s,t)local u=a6('Segment',n)o(u.Root,p,q)
-au(u.Root,'BackgroundColor3',r)au(u.Root,'BackgroundTransparency',ax(s*aV.Ease))
-au(u.Edge,'Enabled',t)au(u.Edge,'Transparency',ax(s*aV.Ease*0.55))end function
-aQ.Line(q,r,s,t)p(q,r,s,t,false)end function aQ.Stroke(q,r,s,t)p(q,r,s,t,a1.
-Outline)end function aQ.Lines(q,r,s,t,u)local v=s:Lerp(ad,aV.Flash)for w=1,r,2
-do p(q[w],q[w+1],v,t,a1.Outline and not u)end end local q=function(q)local r={
-Root=az(q,4,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})}local s=r.Root
-.Object r.Outline=az(s,3,{AnchorPoint=aL,BackgroundTransparency=1})r.
-OutlineStroke=aC(r.Outline,ae,1)r.Glow=aI(r.Outline,10,2,false,false)aA(r.
-Outline)r.Rim=az(s,4,{AnchorPoint=aL,BackgroundTransparency=1})r.Line=aC(r.Rim,
-ad,1)aA(r.Rim)return r end function aQ.Ring(r,s,t,u)local v=a6('Ring',q)local w=
-math.floor(s*2+0.5)local x=t:Lerp(ad,aV.Flash)local y=u*aV.Ease local z,A=math.
-floor(r.X+0.5),math.floor(r.Y+0.5)av(v.Rim,z,A)aw(v.Rim,w,w)au(v.Line,'Color',x)
-au(v.Line,'Transparency',ax(y))av(v.Outline,z,A)aw(v.Outline,w+2,w+2)au(v.
-OutlineStroke,'Transparency',ax(if a1.Outline then y else 0))aJ(v.Glow,x,y*0.7,
-a1.Glow and w>=8)end local r=function(r)local s=az(r,0,{AnchorPoint=aL})aD(s,0,
-aK{{0,0.85},{1,0}})return{Root=s}end function aQ.Snapline(s,t,u,v)local w=a6(
-'Snap',r)o(w.Root,s,t)au(w.Root,'BackgroundColor3',u)au(w.Root,
-'BackgroundTransparency',ax(v*aV.Ease))end local s=function(s)local t=az(s,4,{
-AnchorPoint=aL,Size=UDim2.fromOffset(4,4)})return{Root=t,Edge=aC(t,ae,1),Glow=
-aI(t,10,5,false,true)}end function aQ.Dot(t,u,v,w)local x=a6('Dot',s)local y=w*
-aV.Ease av(x.Root,math.floor(t+0.5),math.floor(u+0.5))au(x.Root,
-'BackgroundColor3',v)au(x.Root,'BackgroundTransparency',ax(y))au(x.Edge,
-'Transparency',ax(y))aJ(x.Glow,v,y*0.8,a1.Glow)end local t=function(t)local u=ac
-.Icons.arrow local v=if u then at('ImageLabel',t,{ZIndex=9,AnchorPoint=aL,
-BackgroundTransparency=1,Image=u,Size=UDim2.fromOffset(40,40)})else at(
-'TextLabel',t,{ZIndex=9,AnchorPoint=aL,BackgroundTransparency=1,Font=Enum.Font.
-GothamBold,TextSize=22,Text=utf8.char(9654),Size=UDim2.fromOffset(40,40)})return
-{Root=v,Picture=u~=nil}end function aQ.Arrow(u,v,w,x)local y=a6('Arrow',t)local
-z=if a1.Animate then 0.75+0.25*math.sin(a_*5+aV.Phase*6.3)else 1 local A=x*aV.
-Ease*z av(y.Root,math.floor(u.X+0.5),math.floor(u.Y+0.5))au(y.Root,'Rotation',
-math.floor(math.deg(math.atan2(v.Y,v.X))+0.5))if y.Picture then au(y.Root,
-'ImageColor3',w)au(y.Root,'ImageTransparency',ax(A))else au(y.Root,'TextColor3',
-w)au(y.Root,'TextTransparency',ax(A))end end return aQ end end function a.aJ()
-local aa=Color3.new(0,0,0)local ab=Color3.fromRGB(255,40,40)local ac=Color3.
-fromRGB(255,220,40)local ad=Color3.fromRGB(60,255,60)local ae=0.35 local af=0.45
-local ag,ah=0.02,0.4 local ai,aj=8,10 local ak=24 local al,am=4,12 local an=6
-local aq=Color3.new(1,1,1)local ar={Small=13,Medium=15,Large=18}local as={UI=
-'UI',System='System',Plex='Plex',Mono='Monospace'}local at={Line=5,Circle=6,
-FilledCircle=5,Triangle=6,FilledTriangle=5,Rectangle=6,FilledRectangle=5,Text=7,
-OutlinedText=9}return function(au,av,aw)local ax=a.load'aw'local az=(ax and ax.
-Fonts)or(Drawing and Drawing.Fonts)or{}local aA={Ready=ax~=nil,TextSize=15}local
-aC,aD={},0 local aE=az.Plex or az.UI or 2 local aF=true local aG=true local aH=
-true local aI=function(aI,aJ,aK,aL,aM,aN,aO,aP,aQ,aR)aD+=1 local aT=aC[aD]if not
-aT then aT={}aC[aD]=aT end aT[1],aT[2],aT[3],aT[4],aT[5]=aI,aJ,aK,aL,aM aT[6],aT
-[7],aT[8],aT[9],aT[10]=aN,aO,aP,aQ,aR end aA.Push=aI if ax then local aJ=ax.
-GetPaint(aw):Connect(function()for aJ=1,aD do local aK=aC[aJ]local aL=aK[1]ax[aL
-](table.unpack(aK,2,at[aL]+1))end end)av(function()aD=0 pcall(function()aJ:
-Disconnect()end)end)end function aA.Body()end local aJ={'Line','Lines','Stroke',
-'Snapline','Ring','Text','Stack','Box','Side','Health','Dot','Arrow','Body'}
-local aK={}local aL,aM=false local aN={}local aO=function()local aO=au[
-'Visuals/Players/ScreenGui']local aP=aO~=nil and aO.Value==true if aP==aL then
-return end aL=aP if aP then aM=aM or a.load'aI'(aw,av)for aQ,aR in aJ do aK[aR]=
-aK[aR]or aA[aR]aA[aR]=aM[aR]end else for aQ,aR in aJ do aA[aR]=aK[aR]end aM.
-Hide()end end function aA.Clear()aO()aD=0 if aL then aM.Clear()end end function
-aA.Begin()aO()aD=0 aE=az[as[au['Visuals/Players/Font'].Value]or'Plex']or az.Plex
-or 2 aA.TextSize=ar[au['Visuals/Players/TextSize'].Value]or ar.Medium aF=au[
-'Visuals/Players/TextOutline'].Value aG=au['Visuals/Players/Fade'].Value aH=au[
-'Visuals/Players/Glow'].Value if aL then aN.Font,aN.TextSize=au[
-'Visuals/Players/Font'].Value,aA.TextSize aN.Outline,aN.Glow=aF,aH aN.Animate=au
-['Visuals/Players/GuiAnimations'].Value aM.Begin(aN)end end function aA.Fade(aP,
-aQ)if not aG then return 1 end local aR=(aP/math.max(aQ,1)-ae)/(1-ae)return 1-
-math.clamp(aR,0,1)*(1-af)end function aA.Line(aP,aQ,aR,aT)aI('Line',aP,aQ,aR,aT,
-1)end function aA.Lines(aP,aQ,aR,aT,aV)if aF and not aV then for aX=1,aQ,2 do
-aI('Line',aP[aX],aP[aX+1],aa,aT*0.75,3)end end for aX=1,aQ,2 do aI('Line',aP[aX]
-,aP[aX+1],aR,aT,1)end end local aP={}function aA.Stroke(aQ,aR,aT,aV)aP[1],aP[2]=
-aQ,aR aA.Lines(aP,2,aT,aV)end function aA.Snapline(aQ,aR,aT,aV)local aX=(aR-aQ)/
-an local aY=aQ for aZ=1,an do local a_=if aZ==an then aR else aQ+aX*aZ aI('Line'
-,aY,a_,aT,aV*(0.15+0.85*aZ/an),1)aY=a_ end end function aA.Ring(aQ,aR,aT,aV)if
-aF then aI('Circle',aQ,aR,aa,aV*0.75,20,3)end aI('Circle',aQ,aR,aT,aV,20,1)end
-function aA.Text(aQ,aR,aT,aV,aX,aY)aX=aX or aA.TextSize if aF then aI(
-'OutlinedText',aR,aE,aX,aT,aV,aa,aV,aQ,not aY)else aI('Text',aR,aE,aX,aT,aV,aQ,
-not aY)end end function aA.Stack(aQ,aR,aT,aV,aX,aY)aY=aY or#aQ local aZ=aA.
-TextSize-1 local a_=if aX then aT-aY*aZ else aT for a0=1,aY do aA.Text(aQ[a0][1]
-,Vector2.new(aR,a_+(a0-1)*aZ),aQ[a0][2],aV)end end function aA.Box(aQ,aR,aT,aV,
-aX,aY,aZ,a_)local a0,a1=aT-aQ,aV-aR local a2=aH and a1>=ak local a3,a4 if a2 or
-aZ~='Corners'then a3,a4=Vector2.new(aQ,aR),Vector2.new(a0,a1)end if a_ then
-local a5=math.clamp(a1//ai,1,aj)local a6=aR for a7=1,a5 do local a8=aR+math.
-floor(a1*a7/a5+0.5)local b=ag+(ah-ag)*(a7-0.5)/a5 aI('FilledRectangle',Vector2.
-new(aQ,a6),Vector2.new(a0,a8-a6),aX,aY*b,0)a6=a8 end end if aZ=='Corners'then
-local a5=math.max(math.floor(math.min(a0,a1)*0.25),3)for a6=if a2 then 1 else 2,
-2 do local a7,a8,b=aa,1,3 if a6==1 then a7,a8,b=aX,0.45,5 end for c=1,4 do local
-d,e=aQ,1 local f,g=aR,1 if c%2==0 then d,e=aT,-1 end if c>2 then f,g=aV,-1 end
-aI('Line',Vector2.new(d-e,f),Vector2.new(d+e*(a5+1),f),a7,aY*a8,b)aI('Line',
-Vector2.new(d,f-g),Vector2.new(d,f+g*(a5+1)),a7,aY*a8,b)end end for a6=1,4 do
-local a7,a8=aQ,a5 local b,c=aR,a5 if a6%2==0 then a7,a8=aT,-a5 end if a6>2 then
-b,c=aV,-a5 end local d=Vector2.new(a7,b)aI('Line',d,Vector2.new(a7+a8,b),aX,aY,1
-)aI('Line',d,Vector2.new(a7,b+c),aX,aY,1)end else if a2 then aI('Rectangle',a3,
-a4,aX,aY*0.14,0,7)aI('Rectangle',a3,a4,aX,aY*0.3,0,5)end aI('Rectangle',a3,a4,aa
-,aY,0,3)aI('Rectangle',a3,a4,aX,aY,0,1)end end function aA.Side(aQ,aR,aT,aV,aX,
-aY,aZ)local a_=aV-2 if aQ=='Top'then a_=aV-3-aZ for a0,a1 in aR do a_-=a1[4]-1
-end elseif aQ=='Bottom'then a_=aY+2+aZ end for a0,a1 in aR do local a2,a3=a1[1],
-a1[4]if aQ=='Right'then aA.Text(a2,Vector2.new(aX+4+aZ,a_),a1[2],a1[3],a3,true)
-elseif aQ=='Left'then aA.Text(a2,Vector2.new(aT-4-aZ-#a2*a3*0.25,a_),a1[2],a1[3]
-,a3)else aA.Text(a2,Vector2.new((aT+aX)/2,a_),a1[2],a1[3],a3)end a_+=a3-1 end
-end local aQ=function(aQ)return if aQ>0.5 then ac:Lerp(ad,aQ*2-1)else ab:Lerp(ac
-,aQ*2)end function aA.Health(aR,aT,aV,aX,aY,aZ,a_)local a0=aY<0.995 local a1=if
-a0 then tostring(math.floor(aY*100+0.5))else''local a2=math.max(aA.TextSize-2,11
-)local a3=a_=='Top'or a_=='Bottom'local a4=if a3 then aV-aR else aX-aT local a5=
-math.floor(a4*aY+0.5)local a6=math.clamp(a4//al,1,am)local a7,a8,b,c if a3 then
-a8=if a_=='Top'then aT-7 else aX+3 aI('FilledRectangle',Vector2.new(aR-1,a8),
-Vector2.new(a4+2,4),aa,aZ,0)b,c=aV+3+#a1*a2*0.25,a8+2-a2/2 else a7=if a_==
-'Right'then aV+3 else aR-7 aI('FilledRectangle',Vector2.new(a7,aT-1),Vector2.
-new(4,a4+2),aa,aZ,0)b=if a_=='Right'then a7+6+#a1*a2*0.25 else a7-2-#a1*a2*0.25
-c=aX-a5-a2/2 end local d=0 for e=1,a6 do local f=math.min(math.floor(a4*e/a6+0.5
-),a5)if f<=d then break end local g=aQ((e-0.5)/a6)if a3 then aI(
-'FilledRectangle',Vector2.new(aR+d,a8+1),Vector2.new(f-d,2),g,aZ,0)else aI(
-'FilledRectangle',Vector2.new(a7+1,aX-f),Vector2.new(2,f-d),g,aZ,0)end d=f end
-if a0 then aA.Text(a1,Vector2.new(b,c),aq,aZ,a2)end if a_=='Top'or a_=='Bottom'
-then return 7 end return if a0 then 25 else 7 end function aA.Dot(aR,aT,aV,aX)
-local aY=Vector2.new(aR,aT)if aH then aI('FilledCircle',aY,8,aV,aX*0.2,4)end aI(
-'FilledCircle',aY,5,aa,aX,4)aI('FilledCircle',aY,3.5,aV,aX,4)end function aA.
-Arrow(aR,aT,aV,aX,aY)local aZ=Vector2.new(-aT.Y,aT.X)local a_=aR+aT*aY local a0=
-aR-aT*aY*0.2 local a1=a0+aZ*aY*0.7 local a2=a0-aZ*aY*0.7 local a3=aR+aT*aY*0.2
-if aH then aI('Line',a_,a1,aV,aX*0.22,6)aI('Line',a1,a3,aV,aX*0.22,6)aI('Line',
-a3,a2,aV,aX*0.22,6)aI('Line',a2,a_,aV,aX*0.22,6)end aI('FilledTriangle',a_,a1,a3
-,aV,aX)aI('FilledTriangle',a_,a3,a2,aV,aX)aI('Line',a_,a1,aa,aX,1)aI('Line',a1,
-a3,aa,aX,1)aI('Line',a3,a2,aa,aX,1)aI('Line',a2,a_,aa,aX,1)end return aA end end
-function a.aK()local aa=game:GetService'RunService'local ab=game:GetService
-'Players'local ac=game:GetService'CoreGui'local ad=a.load'aa'local ae=a.load'av'
-local af=a.load'aJ'local ag=a.load'ae'local ah=a.load'ab'local ai=ad.Flags local
-aj=ab.LocalPlayer local ak=0.1 local al=6 local am=1 local an=6 local aq=12
-local ar=Color3.new(1,1,1)local as=Color3.fromRGB(210,210,210)local at=1.04
-local au=0.12 local av=4 local aw=0.07 local ax={Crouching='CROUCH',Running=
-'RUN',Swimming='SWIM',SprintSwimming='SWIM',Climbing='CLIMB',Sitting='SIT'}local
-az=Color3.fromRGB(255,90,90)local aA=Color3.fromRGB(255,220,90)local aC=Color3.
-fromRGB(110,215,255)local aD=Color3.fromRGB(255,160,60)local aE=Color3.fromRGB(
-190,140,255)local aF={'Sight','Barrel','Underbarrel'}local aG={'Head',
-'UpperTorso','LowerTorso','LeftUpperArm','LeftLowerArm','LeftHand',
-'RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg',
-'LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'}local aH={Neck={'Head',
-'Neck'},Waist={'UpperTorso','Waist'},LeftShoulder={'LeftUpperArm','LeftShoulder'
-},LeftElbow={'LeftLowerArm','LeftElbow'},LeftWrist={'LeftHand','LeftWrist'},
-RightShoulder={'RightUpperArm','RightShoulder'},RightElbow={'RightLowerArm',
-'RightElbow'},RightWrist={'RightHand','RightWrist'},LeftHip={'LeftUpperLeg',
-'LeftHip'},LeftKnee={'LeftLowerLeg','LeftKnee'},LeftAnkle={'LeftFoot',
-'LeftAnkle'},RightHip={'RightUpperLeg','RightHip'},RightKnee={'RightLowerLeg',
-'RightKnee'},RightAnkle={'RightFoot','RightAnkle'}}local aI={{'Head','Neck'},{
-'Neck','Waist'},{'Neck','LeftShoulder'},{'LeftShoulder','LeftElbow'},{
-'LeftElbow','LeftWrist'},{'LeftWrist','LeftHand'},{'Neck','RightShoulder'},{
-'RightShoulder','RightElbow'},{'RightElbow','RightWrist'},{'RightWrist',
-'RightHand'},{'Waist','LeftHip'},{'LeftHip','LeftKnee'},{'LeftKnee','LeftAnkle'}
-,{'LeftAnkle','LeftFoot'},{'Waist','RightHip'},{'RightHip','RightKnee'},{
-'RightKnee','RightAnkle'},{'RightAnkle','RightFoot'}}local aJ={Head='Head',
-LeftHand='LeftHand',RightHand='RightHand',LeftFoot='LeftFoot',RightFoot=
-'RightFoot'}return function(aK)local aL=ag.Classes.Animators local aM=ag.
-Interface.PlayerList local aN pcall(function()aN=ag.Configs.ItemData end)local
-aO=ac if typeof(gethui)=='function'then pcall(function()aO=gethui()end)end local
-aP={}local aQ={}local aR=af(ai,ad.OnCleanup,2)if not aR.Ready then warn
-[[[Onyx] player ESP: this executor cannot draw, only chams will show]]end local
-aT=function(aT)if aT.ChamsShown then for aV,aX in aT.Chams do aX.Visible=false
-end aT.ChamsShown=false end end local aV=function(aV)for aX,aY in aV.Chams do
-pcall(function()aY:Destroy()end)end table.clear(aV.Chams)aV.ChamsShown=false aV.
-ChamState=nil end local aX=function(aX)for aY,aZ in aX.SizeWatch do aZ:
-Disconnect()end table.clear(aX.SizeWatch)table.clear(aX.Sizes)end local aY=
-function(aY)for aZ,a_ in aY.Connections do a_:Disconnect()end aX(aY)aV(aY)aP[aY.
-Model]=nil end local aZ=function(aZ)local a_=aZ.Model local a0,a1={},{}for a2,a3
-in aG do local a4=a_:FindFirstChild(a3)if a4 and a4:IsA'BasePart'then table.
-insert(a0,a4)a1[a3]=a4 end end if#a0==0 then for a2,a3 in a_:GetChildren()do if
-a3:IsA'BasePart'and a3.Name~='HumanoidRootPart'then table.insert(a0,a3)end end
-end local a2={}for a3,a4 in aH do local a5=a1[a4[1] ]local a6=a5 and a5:
-FindFirstChild(a4[2])if a6 and a6:IsA'Motor6D'then a2[a3]=a6 end end local a3=aZ
-.Parts local a4=a3~=nil and#a3==#a0 if a4 then for a5,a6 in a0 do if a3[a5]~=a6
-then a4=false break end end end if not a4 then aX(aZ)for a5,a6 in a0 do table.
-insert(aZ.SizeWatch,a6:GetPropertyChangedSignal'Size':Connect(function()aZ.Sizes
-[a5]=nil end))end end aZ.Parts=if a4 then a3 else a0 aZ.Named=a1 aZ.Motors=a2 aZ
-.Root=a_:FindFirstChild'HumanoidRootPart'or a_.PrimaryPart or a0[1]aZ.Humanoid=
-a_:FindFirstChildOfClass'Humanoid'aZ.Dirty=#a0<#aG aZ.NextRebuild=os.clock()+am
-end local a_=function(a_,a0,a1)local a2=aP[a_]if a2 then a2.Player=a0 return a2
-end a2={Model=a_,Player=a0,Dead=a1,Chams={},ChamsShown=false,Connections={},
-Sizes={},SizeWatch={},Dirty=true,NextRebuild=0}local a3=function()a2.Dirty=true
-a2.NextRebuild=0 end table.insert(a2.Connections,a_.ChildAdded:Connect(a3))table
-.insert(a2.Connections,a_.ChildRemoved:Connect(a3))aP[a_]=a2 return a2 end local
-a0=function(a0)for a1,a2 in a0:GetChildren()do if a2:IsA'Model'then aQ[a2]=true
-end end ae.Connection(a0.ChildAdded:Connect(function(a1)if a1:IsA'Model'then aQ[
-a1]=true end end))ae.Connection(a0.ChildRemoved:Connect(function(a1)aQ[a1]=nil
-end))end ae.NewThread(function()local a1=workspace:WaitForChild('Corpses',30)if
-a1 then a0(a1)end end)local a1=function(a1,a2)local a3=a1.Animator if a3 and a3.
-States and not a3.Destroyed then return a3 end if a2<(a1.NextAnimator or 0)then
-return nil end a1.NextAnimator=a2+am local a4,a5=pcall(aL.find,a1.Model)a1.
-Animator=if a4 then a5 else nil return a1.Animator end local a2=function(a2)
-local a3=aN and aN[a2]return if type(a3)=='table'and a3.DisplayName then a3.
-DisplayName else a2 end local a3=function(a3,a4,a5)local a6=a1(a3,a4)local a7=a6
-and a6.States and a6.States.EquippedItem local a8=type(a7)=='table'and a7.
-ItemName or nil if not a8 or a8==''then local b=a3.Model:FindFirstChild
-'Equipped'local c=b and b:FindFirstChildWhichIsA'Model'a8=c and c.Name end if
-not a8 then return nil end local b=a5 and type(a7)=='table'and a7.Attachments if
-type(b)~='table'then return a2(a8)end local c=a3.Held if not c then c={Fitted={}
-}a3.Held=c end local d=c.Name==a8 for e,f in aF do local g=b[f]if c.Fitted[f]~=g
-then c.Fitted[f]=g d=false end end if d then return c.Text end local e={}for f,g
-in aF do local h=b[g]if type(h)=='string'and h~=''then table.insert(e,a2(h))end
-end local f=a2(a8)if#e>0 then f..=` [{table.concat(e,', ')}]`end c.Name,c.Text=
-a8,f return f end local a4=function(a4)return a4==true or(type(a4)=='string'and
-a4~='')end local a5=function(a5,a6)local a7=a1(a5,a6)local a8=a7 and a7.States
-local b=a8~=nil and a8.InventorySearch==true local c=a8~=nil and(a8.Zooming==
-true or a4(a8.Binoculars))if not b then a5.ClosedInventory=nil elseif c and a5.
-WasAiming==false then a5.ClosedInventory=true end a5.WasAiming=c a5.InInventory=
-b and not c and not a5.ClosedInventory end local a6={Top={},Bottom={},Left={},
-Right={}}local a7={Top=0,Bottom=0,Left=0,Right=0}local a8,b={},0 local c=
-function()b=0 for c,d in a6 do table.clear(d)a7[c]=0 end end local d=function(d,
-e,f,g,h,i)b+=1 local j=a8[b]if not j then j={}a8[b]=j end j[1],j[2],j[3],j[4],j[
-5]=e,f,g,h or aR.TextSize,i table.insert(a6[d],j)end local e=function(e,f,g,h,i)
-if ag.IsReloading and ag.IsReloading(e.Model)then d(g,'RELOAD',aD,h,i,'Flag')end
-local j=a1(e,f)local k=j and j.States if not k then return end if k.Zooming==
-true then d(g,'AIM',az,h,i,'Flag')end local l=ax[k.MoveState]if l then d(g,l,ar,
-h,i,'Flag')end if a4(k.Light)then d(g,'LIGHT',aA,h,i,'Flag')end if a4(k.
-Binoculars)then d(g,'BINOCS',aC,h,i,'Flag')end if e.InInventory then d(g,
-'INVENTORY',aE,h,i,'Flag')end end local f=function(f,g,h,i)local j=a1(f,g)local
-k=j and j.States if not k or k.Zooming~=true then return false end local l=k.
-LookDirection if typeof(l)~='Vector3'or l.Magnitude<0.01 then return false end l
-=l.Unit local m=i-h.Position local n=m:Dot(l)return n>0 and(m-l*n).Magnitude<=
-math.max(av,n*aw)end local g=function(g,h,i)local j=a1(g,h)local k=j and j.
-States and j.States.LookDirection if typeof(k)=='Vector3'and k.Magnitude>0.01
-then return k.Unit end return i.CFrame.LookVector end local h=function(h,i)if i<
-(h.NextSquad or 0)then return h.Squad==true end h.NextSquad=i+0.5 local j,k=
-pcall(aM.IsSquadCharacter,aM,h.Model)h.Squad=j and k==true return h.Squad end
-local i=CFrame.identity local j,k,l=0,0,1 local m,n,o,p=1,1,1,1 local q=function
-(q)local r=-q.Z return Vector2.new(j+q.X/r*l,k-q.Y/r*l)end local r=function(r,s)
-local t,u=-r.Z,-s.Z if t<=ak and u<=ak then return nil,nil end if t<=ak then r=r
-:Lerp(s,(ak-t)/(u-t))elseif u<=ak then s=s:Lerp(r,(ak-u)/(t-u))end return q(r),
-q(s)end local s=function(s)local t=-s.Z if t<-al then return false end return
-math.abs(s.X)<=t*m+al*o and math.abs(s.Y)<=t*n+al*p end local t=function(t)local
-u,v=t.Sizes,ag.HitboxRealSizes local w,x,y,z=math.huge,math.huge,-math.huge,-
-math.huge for A,B in t.Parts do local C=i*B.CFrame local D=v and v[B]if D then u
-[A]=nil else D=u[A]if not D then D=B.Size u[A]=D end end local E=D*0.5 local F=C
-.Position local G,H,I=C.XVector*E.X,C.YVector*E.Y,C.ZVector*E.Z for J=1,4 do
-local K=if J<=2 then F+G else F-G K=if J%2==1 then K+H else K-H local L,M=K+I,K-
-I local N,O=-L.Z,-M.Z if N<=ak or O<=ak then return nil end local P,Q=L.X/N,M.X/
-O if P>Q then P,Q=Q,P end if P<w then w=P end if Q>y then y=Q end local R,S=L.Y/
-N,M.Y/O if R>S then R,S=S,R end if R<x then x=R end if S>z then z=S end end end
-if w==math.huge then return nil end return j+w*l,k-z*l,j+y*l,k-x*l end local u=
-function(u)local v=ai[u]return v.Color.Value,1-v.Color.Alpha end local v={
-Whitelist=Color3.fromRGB(96,200,120),Target=Color3.fromRGB(230,88,88)}local w
-local x=function(x)if ah.IsSpared(x)then return v.Whitelist end return if ah.
-IsPreferred(x)then v.Target else nil end local y=function(y,z,A,B)return w or(if
-y then z.SquadColor else A),B end local z local A=function(A,B)local C=z if C
-then for D,E in C do if type(E)=='table'and E.Character==B and type(E.Health)==
-'table'then local F=E.Health[1]if type(F)=='number'then return math.clamp(F/100,
-0,1)end end end end local D=A.Humanoid if D and D.Parent and D.MaxHealth>0 and D
-.Health<D.MaxHealth then return math.clamp(D.Health/D.MaxHealth,0,1)end if A.
-Player and ag.EstimateHealth then return ag.EstimateHealth(A.Player)end return
-nil end local B=function(B,C)local D=aJ[C]if D then local E=B.Named[D]return E
-and E.Position end local E=B.Motors[C]local F=E and E.Part1 if F then return F.
-CFrame*E.C1.Position end local G=B.Named[aH[C][1] ]return G and G.Position end
-local C={}local D=function(D,E)local F=C[E]if not F then local G=B(D,E)F=G and i
-*G C[E]=F end return F end local E={}local F=60 local G=function(G,H,I,J)table.
-clear(C)local K=0 for L,M in aI do local N,O=D(G,M[1]),D(G,M[2])if N and O then
-local P,Q=r(N,O)if P then E[K+1],E[K+2]=P,Q K+=2 end end end aR.Lines(E,K,H,I,J)
-end local H=function(H,I,J)local K=Vector2.new(H.X,-H.Y)K=if K.Magnitude>0.001
-then K.Unit else Vector2.new(0,1)local L=Vector2.new(j,k)+K*(math.min(j,k)*0.8)
-aR.Arrow(L,K,I,J,aq)end local I=RaycastParams.new()I.FilterType=Enum.
-RaycastFilterType.Exclude I.IgnoreWater=true I.RespectCanCollide=true local J=
-function(J,K,L)if L<(J.NextSight or 0)then return J.Seen end J.NextSight=L+au
-local M=J.Named.Head or J.Root local N=K.CFrame.Position local O={J.Model,K}if
-aj.Character then table.insert(O,aj.Character)end local P=workspace:
-FindFirstChild'Characters'if P then table.insert(O,P)end local Q=workspace:
-FindFirstChild'Effects'if Q then table.insert(O,Q)end if ah.Vehicle then table.
-insert(O,ah.Vehicle)end I.FilterDescendantsInstances=O J.Seen=workspace:Raycast(
-N,M.Position-N,I)==nil return J.Seen end local a9=function(K,L,M,N,O,P,Q)if not
-L or not M.Chams then aT(K)return end if K.ChamsShown and K.ChamsFor==K.Parts
-and not K.Dead and not s(Q)then return end if K.ChamsFor~=K.Parts then aV(K)K.
-ChamsFor=K.Parts for R,S in K.Parts do local T=Instance.new'BoxHandleAdornment'T
-.Adornee=S T.ZIndex=5 T.Visible=false T.Parent=aO K.Chams[S]=T end end local R
-if w then R=w elseif N then R=M.SquadColor elseif M.Rainbow then R=M.
-RainbowColor elseif M.VisibleCheck and J(K,O,P)then R=M.VisibleColor else R=M.
-ChamsColor end local S=1-M.Fill*M.ChamsOpacity*M.Pulse local T=K.ChamState if
-not T then T={Sizes={},NextSize=0}K.ChamState=T end local U=P>=T.NextSize if U
-then T.NextSize=P+0.25 end local V=T.Color~=R local W=T.Transparency==nil or
-math.abs(T.Transparency-S)>0.004 local X=T.Walls~=M.Walls local Y=not K.
-ChamsShown local Z=ag.HitboxRealSizes if not(U or V or W or X or Y)then return
-end for _,a9 in K.Chams do if U then local ba=((Z and Z[_])or _.Size)*at if T.
-Sizes[_]~=ba then T.Sizes[_]=ba a9.Size=ba end end if V then a9.Color3=R end if
-X then a9.AlwaysOnTop=M.Walls end if W then a9.Transparency=S end if Y then a9.
-Visible=true end end T.Color,T.Walls=R,M.Walls if W then T.Transparency=S end K.
-ChamsShown=true end local ba=function(ba,K,L,M,N)local O=ba.Model if ba.Dirty
-and M>=ba.NextRebuild then aZ(ba)end local P=ba.Root if not P or not P.Parent or
-#ba.Parts==0 then aT(ba)return end local Q=ba.Dead local R=not Q and h(ba,M)w=ba
-.Player and x(ba.Player)or nil local S=if Q then K.Show['Dead Players']elseif R
-then K.Show['Squad Members']else K.Show.Enemies local T=P.Position local U=(T-L)
-.Magnitude local V=i*T S=S==true and U<=K.MaxDistance a9(ba,S,K,R,N,M,V)ba.
-Distance=U if not Q then a5(ba,M)end if not S or not K.Enabled then return end
-aR.Body(ba)local W=aR.Fade(U,K.MaxDistance)local X=ba.Named.Head local Y=K.Warn
-and not Q and not R and X~=nil and K.Mine~=nil and f(ba,M,X,K.Mine)local Z,_,bb,
-bc local bd=not s(V)if not bd then Z,_,bb,bc=t(ba)if Z and(bb<0 or Z>j*2 or bc<0
-or _>k*2)then Z,bd=nil,true elseif not Z and V.Z>0 then bd=true end end if not Z
-then if bd and K.Arrows and not Q then local be,bf=y(R,K,K.ArrowColor,K.
-ArrowOpacity)if Y then be,bf=K.WarnColor,K.WarnOpacity end H(V,be,bf*W)end
-return end Z,_=math.floor(Z)-1,math.floor(_)-1 bb,bc=math.ceil(bb)+1,math.ceil(
-bc)+1 local be=(Z+bb)/2 local bf if Y then bf=K.WarnColor elseif K.Sight and not
-w and not R and not Q and J(ba,N,M)then bf=K.SightColor end if K.Snaplines and
-not Q then local bg,bh=y(R,K,K.SnaplineColor,K.SnaplineOpacity)aR.Snapline(
-Vector2.new(j,k*2),Vector2.new(be,bc),bf or bg,bh*W)end if K.Boxes then local bg
-,bh=y(R,K,K.BoxColor,K.BoxOpacity)bg=bf or bg aR.Box(Z,_,bb,bc,bg,bh*W,K.
-BoxStyle,K.BoxFill)end if K.Skeleton then local bg,bh=y(R,K,K.SkeletonColor,K.
-SkeletonOpacity)G(ba,bf or bg,bh*W,bc-_<F)end if K.HeadDot and X then local bg=i
-*X.Position local bh=-bg.Z if bh>ak then local bi,bj=y(R,K,K.HeadDotColor,K.
-HeadDotOpacity)local bk=math.clamp(((ag.HitboxRealSizes and ag.HitboxRealSizes[X
-])or X.Size).Y*0.5/bh*l,2,60)aR.Ring(q(bg),bk,bi,bj*W)end end if K.Look and X
-and not Q then local bg=X.Position local bh,bi=r(i*bg,i*(bg+g(ba,M,X)*an))if bh
-then local bj,bk=y(R,K,K.LookColor,K.LookOpacity)aR.Stroke(bh,bi,bj,bk*W)end end
-local bg=K.Layout c()if K.Health and not Q then local bh=A(ba,O)if bh then a7[bg
-.Health]=aR.Health(Z,_,bb,bc,bh,W,bg.Health)end end if K.Names then local bh=if
-Q then'Corpse'elseif ba.Player then ag.ShownName(ba.Player,K.DisplayName)else O.
-Name local bi,bj=y(R,K,K.NameColor,K.NameOpacity)d(bg.Name,bh,bi,bj*W,nil,'Name'
-)end if K.Distance then local bh=math.round(U)if ba.Studs~=bh then ba.Studs,ba.
-StudsText=bh,string.format('%d studs',bh)end d(bg.Distance,ba.StudsText,ar,W,nil
-,'Info')end if(K.Item or K.Attachments)and not Q then local bh=a3(ba,M,K.
-Attachments)if bh then d(bg.Item,bh,as,W,nil,'Info')end end if not Q and(K.Flags
-or Y)then local bh=math.max(aR.TextSize-3,11)if Y then d(bg.Flags,
-'AIMING AT YOU',K.WarnColor,W,bh,'Flag')end if K.Flags then e(ba,M,bg.Flags,W,bh
-)end end for bh,bi in a6 do if#bi>0 then aR.Side(bh,bi,Z,_,bb,bc,a7[bh])end end
-end local bb={}local bc={}local bd={}local be=false local bf=function(bf,bg)
-return(bf.Distance or 0)>(bg.Distance or 0)end ae.Connection(aa.RenderStepped:
-Connect(function()local bg=ai['Visuals/Players/Enabled'].Value local bh=ai[
-'Visuals/Chams/Enabled'].Value aR.Begin()if not bg and not bh then if not be
-then for bi,bj in aP do aY(bj)end be=true end return end be=false local bi=
-workspace.CurrentCamera if not bi then return end local bj=bi.ViewportSize i=bi.
-CFrame:Inverse()j,k=bj.X/2,bj.Y/2 n=math.tan(math.rad(bi.FieldOfView)/2)m=n*bj.X
-/math.max(bj.Y,1)o,p=math.sqrt(1+m*m),math.sqrt(1+n*n)l=k/n bb.Enabled=bg bb.
-Show=ai['Visuals/Players/Show'].Value or{}bb.MaxDistance=ai[
-'Visuals/Players/MaxDistance'].Value bb.SquadColor=ai[
-'Visuals/Players/SquadColor'].Value bb.Boxes=ai['Visuals/Players/Boxes'].Value
-bb.BoxColor,bb.BoxOpacity=u'Visuals/Players/Boxes'bb.BoxStyle=ai[
-'Visuals/Players/BoxStyle'].Value bb.BoxFill=ai['Visuals/Players/BoxFill'].Value
-bb.Names=ai['Visuals/Players/Names'].Value bb.NameColor,bb.NameOpacity=u
-'Visuals/Players/Names'local bk=ai['Visuals/Players/Info'].Value or{}bb.Health=
-bk['Health Bar']==true bb.Distance=bk.Distance==true bb.Item=bk['Held Item']==
-true bb.Attachments=bk.Attachments==true bb.Flags=ai['Visuals/Players/Flags'].
-Value bb.Sight=ai['Visuals/Players/Visible'].Value bb.SightColor=ai[
-'Visuals/Players/Visible'].Color.Value bb.Warn=ai['Visuals/Players/AimWarning'].
-Value bb.WarnColor,bb.WarnOpacity=u'Visuals/Players/AimWarning'bb.Snaplines=ai[
-'Visuals/Players/Snaplines'].Value bb.SnaplineColor,bb.SnaplineOpacity=u
-'Visuals/Players/Snaplines'bb.Skeleton=ai['Visuals/Players/Skeleton'].Value bb.
-SkeletonColor,bb.SkeletonOpacity=u'Visuals/Players/Skeleton'bb.Arrows=ai[
-'Visuals/Players/Arrows'].Value bb.ArrowColor,bb.ArrowOpacity=u
-'Visuals/Players/Arrows'bb.HeadDot=ai['Visuals/Players/HeadDot'].Value bb.
-HeadDotColor,bb.HeadDotOpacity=u'Visuals/Players/HeadDot'bb.Look=ai[
-'Visuals/Players/Look'].Value bb.LookColor,bb.LookOpacity=u
-'Visuals/Players/Look'z=nil if bb.Health then local K=aM and aM.IsSquadCharacter
-if typeof(K)=='function'then local L,M=pcall(debug.getupvalue,K,1)if L and type(
-M)=='table'then z=M end end end bb.DisplayName=ai['Visuals/Players/NameSource'].
-Value=='Display Name'bb.Layout=ai['Visuals/Players/Layout'].Value bb.Chams=bh bb
-.ChamsColor,bb.ChamsOpacity=u'Visuals/Chams/Enabled'bb.Walls=ai[
-'Visuals/Chams/Walls'].Value bb.Fill=ai['Visuals/Chams/Fill'].Value bb.
-VisibleCheck=ai['Visuals/Chams/Visible'].Value bb.VisibleColor=ai[
-'Visuals/Chams/Visible'].Color.Value local K=ai['Visuals/Chams/Effect'].Value bb
-.Pulse=if K=='Pulse'then 0.55+0.45*math.sin(os.clock()*4)else 1 bb.Rainbow=K==
-'Rainbow'bb.RainbowColor=Color3.fromHSV((os.clock()*0.25)%1,0.75,1)local L=aj.
-Character and aj.Character:FindFirstChild'HumanoidRootPart'local M=if L then L.
-Position else bi.CFrame.Position local N=os.clock()bb.Mine=L and L.Position
-table.clear(bc)table.clear(bd)for O,P in ab:GetPlayers()do local Q=P~=aj and P.
-Character if Q and Q.Parent then bc[Q]=true table.insert(bd,a_(Q,P,false))end
-end if bb.Show['Dead Players']then for O in aQ do if O.Parent then bc[O]=true
-table.insert(bd,a_(O,nil,true))end end end table.sort(bd,bf)for O,P in bd do ba(
-P,bb,M,N,bi)end for O,P in aP do if not bc[O]then aY(P)end end end))ad.
-OnCleanup(function()for bg,bh in aP do aY(bh)end table.clear(aP)table.clear(aQ)
-end)end end function a.aL()local aa=game:GetService'RunService'local ab=game:
-GetService'Players'local ac=game:GetService'CoreGui'local ad=a.load'aa'local ae=
-a.load'av'local af=a.load'aJ'local ag=a.load'ae'local ah=a.load'ai'local ai=ad.
-Flags local aj=ab.LocalPlayer local ak=0.1 local al=6 local am=1 local an=1.04
-local aq=0.25 local ar=0.5 local as=60 local at=60 local au=0.5 local av=20
-local aw=30 local ax=Color3.new(1,1,1)local az=Color3.fromRGB(210,210,210)local
-aA=Color3.fromRGB(255,90,60)local aC={Attacking={'CHASING',Color3.fromRGB(255,70
-,70)},Investigating={'ALERT',Color3.fromRGB(255,215,70)}}local aD={'AgroState',
-'Buried'}local aE={Rare=Color3.fromRGB(255,215,90),Special=Color3.fromRGB(255,95
-,200),Legacy=Color3.fromRGB(255,140,50),Event=Color3.fromRGB(70,235,215)}local
-aF={'Head','UpperTorso','LowerTorso','LeftUpperArm','LeftLowerArm','LeftHand',
-'RightUpperArm','RightLowerArm','RightHand','LeftUpperLeg','LeftLowerLeg',
-'LeftFoot','RightUpperLeg','RightLowerLeg','RightFoot'}local aG={Neck={'Head',
-'Neck'},Waist={'UpperTorso','Waist'},LeftShoulder={'LeftUpperArm','LeftShoulder'
-},LeftElbow={'LeftLowerArm','LeftElbow'},LeftWrist={'LeftHand','LeftWrist'},
-RightShoulder={'RightUpperArm','RightShoulder'},RightElbow={'RightLowerArm',
-'RightElbow'},RightWrist={'RightHand','RightWrist'},LeftHip={'LeftUpperLeg',
-'LeftHip'},LeftKnee={'LeftLowerLeg','LeftKnee'},LeftAnkle={'LeftFoot',
-'LeftAnkle'},RightHip={'RightUpperLeg','RightHip'},RightKnee={'RightLowerLeg',
-'RightKnee'},RightAnkle={'RightFoot','RightAnkle'}}local aH={{'Head','Neck'},{
-'Neck','Waist'},{'Neck','LeftShoulder'},{'LeftShoulder','LeftElbow'},{
-'LeftElbow','LeftWrist'},{'LeftWrist','LeftHand'},{'Neck','RightShoulder'},{
-'RightShoulder','RightElbow'},{'RightElbow','RightWrist'},{'RightWrist',
-'RightHand'},{'Waist','LeftHip'},{'LeftHip','LeftKnee'},{'LeftKnee','LeftAnkle'}
-,{'LeftAnkle','LeftFoot'},{'Waist','RightHip'},{'RightHip','RightKnee'},{
-'RightKnee','RightAnkle'},{'RightAnkle','RightFoot'}}local aI={Head='Head',
-LeftHand='LeftHand',RightHand='RightHand',LeftFoot='LeftFoot',RightFoot=
-'RightFoot'}return function(aJ)local aK pcall(function()aK=ag.Interface.Inspect
-end)local aL=ac if typeof(gethui)=='function'then pcall(function()aL=gethui()end
-)end local aM={}local aN={}local aO=af(ai,ad.OnCleanup,1)if not aO.Ready then
-warn
-[[[Onyx] zombie ESP: this executor cannot draw, only the highlight and alerts will work]]
-end local aP=function(aP,aQ)if aQ<aP.NextName then return aP.KnownName end aP.
-NextName=aQ+ar aP.KnownName='Infected'if aK and aK.GetKnownName then local aR,aT
-=pcall(aK.GetKnownName,aK,aP.Model)if aR and type(aT)=='string'then aP.KnownName
-=aT end end return aP.KnownName end local aQ=function(aQ,aR,aT)local aV=aQ.
-States if aT>=aQ.NextStates then aQ.NextStates=aT+ar local aX=aQ.Model:
-FindFirstChild'Animator'for aY,aZ in aD do local a_=aX and aX:FindFirstChild(aZ)
-aV[aZ]=if a_ and a_:IsA'ValueBase'then a_ else nil end end local aX=aV[aR]return
-if aX then(aX).Value else nil end local aR=function(aR)if aR.ChamsShown then for
-aT,aV in aR.Chams do aV.Visible=false end aR.ChamsShown=false end end local aT=
-function(aT)for aV,aX in aT.Chams do pcall(function()aX:Destroy()end)end table.
-clear(aT.Chams)aT.ChamsShown=false aT.ChamsFor=nil aT.ChamState=nil end local aV
-=function(aV)for aX,aY in aV.Connections do aY:Disconnect()end aT(aV)aN[aV.Model
-]=nil aV.Gone=true end local aX=function(aX,aY)if aX.ChamsFor~=aX.Parts then aT(
-aX)aX.ChamsFor=aX.Parts for aZ,a_ in aX.Parts do local a0=Instance.new
-'BoxHandleAdornment'a0.Adornee=a_ a0.ZIndex=5 a0.AlwaysOnTop=aY.ChamsWalls a0.
-Visible=false a0.Parent=aL aX.Chams[a_]=a0 end end local aZ=aY.HighlightColor
-local a_=1-aY.HighlightOpacity*0.5 local a0=aX.ChamState if not a0 then a0={
-Sizes={},NextSize=0}aX.ChamState=a0 end local a1=os.clock()local a2=a1>=a0.
-NextSize if a2 then a0.NextSize=a1+0.25 end if a0.Walls~=aY.ChamsWalls then a0.
-Walls=aY.ChamsWalls for a3,a4 in aX.Chams do a4.AlwaysOnTop=aY.ChamsWalls end
-end local a3=a0.Color~=aZ local a4=a0.Transparency==nil or math.abs(a0.
-Transparency-a_)>0.004 local a5=not aX.ChamsShown local a6=ag.HitboxRealSizes if
-not(a2 or a3 or a4 or a5)then return end for a7,a8 in aX.Chams do if a2 then
-local a9=((a6 and a6[a7])or a7.Size)*an if a0.Sizes[a7]~=a9 then a0.Sizes[a7]=a9
-a8.Size=a9 end end if a3 then a8.Color3=aZ end if a4 then a8.Transparency=a_ end
-if a5 then a8.Visible=true end end a0.Color=aZ if a4 then a0.Transparency=a_ end
-aX.ChamsShown=true end local aY=function(aY)local aZ=aY.Model local a_,a0={},{}
-for a1,a2 in aF do local a3=aZ:FindFirstChild(a2)if a3 and a3:IsA'BasePart'then
-table.insert(a_,a3)a0[a2]=a3 end end local a1={}for a2,a3 in aG do local a4=a0[
-a3[1] ]local a5=a4 and a4:FindFirstChild(a3[2])if a5 and a5:IsA'Motor6D'then a1[
-a2]=a5 end end local a2=aY.Parts local a3=a2~=nil and#a2==#a_ if a3 then for a4,
-a5 in a_ do if a2[a4]~=a5 then a3=false break end end end aY.Parts=if a3 then a2
-else a_ aY.Named=a0 aY.Motors=a1 aY.Root=aZ:FindFirstChild'HumanoidRootPart'or
-aZ.PrimaryPart or a_[1]aY.Dirty=#a_<#aF aY.NextRebuild=os.clock()+am end local
-aZ=function(aZ)local a_=aN[aZ]if a_ then return a_ end a_={Model=aZ,Type=ah.Of(
-aZ.Name),Parts={},Named={},Motors={},Chams={},ChamsShown=false,Connections={},
-Dirty=true,NextRebuild=0,Distance=0,Skip=0,States={},NextStates=0,NextName=0,
-Halves={},Frames={},NextMeasure=0,JointLimbs={},JointOffsets={},NextJoints=0}
-local a0=function()a_.Dirty=true a_.NextRebuild=0 end table.insert(a_.
-Connections,aZ.ChildAdded:Connect(a0))table.insert(a_.Connections,aZ.
-ChildRemoved:Connect(a0))aN[aZ]=a_ return a_ end local a_=function(a_)for a0,a1
-in a_:GetChildren()do if a1:IsA'Model'then aM[a1]=true end end ae.Connection(a_.
-ChildAdded:Connect(function(a0)if a0:IsA'Model'then aM[a0]=true end end))ae.
-Connection(a_.ChildRemoved:Connect(function(a0)aM[a0]=nil local a1=aN[a0]if a1
-then aV(a1)end end))end ae.NewThread(function()local a0=workspace:WaitForChild(
-'Zombies',30)if a0 then a_(a0)end end)local a0=CFrame.identity local a1,a2,a3=0,
-0,1 local a4,a5,a6,a7=1,1,1,1 local a8=function(a8)local a9=-a8.Z return Vector2
-.new(a1+a8.X/a9*a3,a2-a8.Y/a9*a3)end local a9=function(a9,b)local ba,bb=-a9.Z,-b
-.Z if ba<=ak and bb<=ak then return nil,nil end if ba<=ak then a9=a9:Lerp(b,(ak-
-ba)/(bb-ba))elseif bb<=ak then b=b:Lerp(a9,(ak-bb)/(ba-bb))end return a8(a9),a8(
-b)end local b=function(b)local ba=-b.Z if ba<-al then return false end return
-math.abs(b.X)<=ba*a4+al*a6 and math.abs(b.Y)<=ba*a5+al*a7 end local ba=function(
-ba,bb)local bc=ag.HitboxRealSizes for bd,be in ba.Parts do ba.Halves[bd]=((bc
-and bc[be])or be.Size)*0.5 end ba.MeasuredFor=ba.Parts ba.NextMeasure=bb+aq*(
-0.75+math.random()*0.5)end local bb=function(bb,bc)if bb.MeasuredFor~=bb.Parts
-or bc>=bb.NextMeasure then ba(bb,bc)end local bd,be=bb.Halves,bb.Frames local bf
-,bg,bh,bi=math.huge,math.huge,-math.huge,-math.huge for bj,bk in bb.Parts do
-local c=a0*bk.CFrame be[bj]=c local d=c.Position local e=bd[bj]local f,g,h=c.
-XVector*e.X,c.YVector*e.Y,c.ZVector*e.Z for i=1,4 do local j=if i<=2 then d+f
-else d-f j=if i%2==1 then j+g else j-g local k,l=j+h,j-h local m,n=-k.Z,-l.Z if
-m<=ak or n<=ak then return nil end local o,p=k.X/m,l.X/n if o>p then o,p=p,o end
-if o<bf then bf=o end if p>bh then bh=p end local q,r=k.Y/m,l.Y/n if q>r then q,
-r=r,q end if q<bg then bg=q end if r>bi then bi=r end end end if bf==math.huge
-then return nil end return a1+bf*a3,a2-bi*a3,a1+bh*a3,a2-bg*a3 end local bc=
-function(bc)local bd=ai[bc]return bd.Color.Value,1-bd.Color.Alpha end local bd=
-function(bd,be)local bf,bg=bd.JointLimbs,bd.JointOffsets table.clear(bf)for bh,
-bi in aG do local bj=bd.Motors[bh]local bk=bj and bj.Part1 local c=bk and table.
-find(bd.Parts,bk)if c then bf[bh],bg[bh]=c,bj.C1.Position else bf[bh],bg[bh]=
-table.find(bd.Parts,bd.Named[bi[1] ]),Vector3.zero end end for bh,bi in aI do bf
-[bh],bg[bh]=table.find(bd.Parts,bd.Named[bi]),Vector3.zero end bd.JointsFor=bd.
-Parts bd.NextJoints=be+aq*(0.75+math.random()*0.5)end local be,bf={},{}local bg=
-{}local bh=60 local bi=function(bi,bj,bk,c,d)if bi.JointsFor~=bi.Parts or bj>=bi
-.NextJoints then bd(bi,bj)end table.clear(be)table.clear(bf)local e=0 for f,g in
-bi.JointLimbs do local h=bi.Frames[g]*bi.JointOffsets[f]be[f]=h if-h.Z>ak then
-bf[f]=a8(h)end end for f,g in aH do local h,i=g[1],g[2]local j,k=bf[h],bf[i]if
-not(j and k)then j=nil if be[h]and be[i]then j,k=a9(be[h],be[i])end end if j
-then bg[e+1],bg[e+2]=j,k e+=2 end end aO.Lines(bg,e,bk,c,d)end local bj={Name=
-'Top',Distance='Bottom',Item='Bottom',Flags='Right'}local bk={Top={},Bottom={},
-Left={},Right={}}local c,d={},0 local e=function()d=0 for e,f in bk do table.
-clear(f)end end local f=function(f,g,h,i,j,k)d+=1 local l=c[d]if not l then l={}
-c[d]=l end l[1],l[2],l[3],l[4],l[5]=g,h,i,j or aO.TextSize,k table.insert(bk[f],
-l)end local g=function(g,h,...)f(g[h]or bj[h],...)end local h=function(h)local i
-=math.round(h.Distance)if h.Studs~=i then h.Studs,h.StudsText=i,string.format(
-'%d studs',i)end return h.StudsText end local i=function(i,j,k)local l,m,n,o=bb(
-i,k)if not l or n<0 or l>a1*2 or o<0 or m>a2*2 then return end l,m=math.floor(l)
--1,math.floor(m)-1 n,o=math.ceil(n)+1,math.ceil(o)+1 local p=(l+n)/2 aO.Body(i)
-local q=aE[i.Type.Tags[1] ]local r=aO.Fade(i.Distance,j.MaxDistance)if j.Boxes
-then aO.Box(l,m,n,o,j.BoxColor,j.BoxOpacity*r,j.BoxStyle,j.BoxFill)end if j.
-Skeleton then bi(i,k,j.SkeletonColor,j.SkeletonOpacity*r,o-m<bh)end local s=j.
-Layout e()if j.Names then g(s,'Name',aP(i,k),q or j.NameColor,j.NameOpacity*r,
-nil,'Name')end if j.Distance then g(s,'Distance',h(i),az,r,nil,'Info')end if j.
-Type then local t=i.Type.Label if aQ(i,'Buried',k)==true then t..=' (buried)'end
-g(s,'Item',t,q or ax,r,nil,'Info')end local t=j.Chase and aC[aQ(i,'AgroState',k)
-]if t then g(s,'Flags',t[1],t[2],r,math.max(aO.TextSize-3,11),'Flag')end for u,v
-in bk do if#v>0 then aO.Side(u,v,l,m,n,o,0)end end end local j={}local k=0 local
-l=-math.huge local m=function(m,n)table.clear(j)local o=#m local p=table.create(
-o,0)for q=1,o do p[q]=q end local q=function(q)while p[q]~=q do p[q]=p[p[q] ]q=p
-[q]end return q end local r=av*av for s=1,o-1 do local t=m[s]local u,v=t.
-Position,t.Distance+av+0.01 for w=s+1,o do local x=m[w]if x.Distance>v then
-break end local y=x.Position-u if y:Dot(y)<=r then local z,A=q(s),q(w)if z~=A
-then p[z]=A end end end end local s={}for t,u in m do local v=q(t)local w=s[v]if
-not w then w={}s[v]=w end table.insert(w,u)end for t,u in s do if#u>=n then
-table.insert(j,u)end end end local n=function(n,o)aO.Body()local p,q=math.huge,0
-for r,s in j do local t,u=Vector3.zero,0 for v,w in s do local x=w.Root if x and
-x.Parent then t+=x.Position u+=1 end end if u>0 then local v=t/u local w=(v-o).
-Magnitude if w<p then p,q=w,u end local x=a0*(v+Vector3.new(0,8,0))if-x.Z>ak
-then local y=a8(x)local z=string.format('HORDE x%d   %d studs',u,math.round(w))
-aO.Text(z,y,aA,1,aO.TextSize+2)end end end return p,q end local o={}local p,q={}
-,{}local r=false local s=0 local t,u,v=0,0 local w=function(w,x,y)w.LookedAt=y
-if w.Dirty and y>=w.NextRebuild then aY(w)end local z=w.Root if z and#w.Parts>0
-then local A=z.Position local B=(A-x).Magnitude if B>o.MaxDistance then w.Skip=s
-+math.min(B-o.MaxDistance,at)elseif z.Parent and w.Model.Parent then w.Position,
-w.Distance=A,B table.insert(p,w)return end end aR(w)end local x=function()for x=
-2,#p do local y=p[x]local z=y.Distance local A=x-1 while A>0 and p[A].Distance>z
-do p[A+1]=p[A]A-=1 end if A+1~=x then p[A+1]=y end end end ae.Connection(aa.
-RenderStepped:Connect(function()local y=ai['Visuals/Zombies/Enabled'].Value
-local z=ai['Visuals/Zombies/Highlight'].Value local A=ai['Visuals/Zombies/Horde'
-].Value local B=ai['Visuals/Zombies/Special'].Value aO.Begin()if not y and not z
-and not A and not B then if not r then for C,D in aN do aT(D)end table.clear(j)
-table.clear(p)r=true end return end r=false local C=workspace.CurrentCamera if
-not C then return end local D=C.ViewportSize a0=C.CFrame:Inverse()a1,a2=D.X/2,D.
-Y/2 a5=math.tan(math.rad(C.FieldOfView)/2)a4=a5*D.X/math.max(D.Y,1)a6,a7=math.
-sqrt(1+a4*a4),math.sqrt(1+a5*a5)a3=a2/a5 o.MaxDistance=ai[
-'Visuals/Zombies/MaxDistance'].Value o.MaxCount=ai['Visuals/Zombies/MaxCount'].
-Value o.Boxes=ai['Visuals/Zombies/Boxes'].Value o.BoxColor,o.BoxOpacity=bc
-'Visuals/Zombies/Boxes'o.BoxStyle=ai['Visuals/Zombies/BoxStyle'].Value o.BoxFill
-=ai['Visuals/Zombies/BoxFill'].Value o.Names=ai['Visuals/Zombies/Names'].Value o
-.NameColor,o.NameOpacity=bc'Visuals/Zombies/Names'o.Skeleton=ai[
-'Visuals/Zombies/Skeleton'].Value o.SkeletonColor,o.SkeletonOpacity=bc
-'Visuals/Zombies/Skeleton'o.HighlightColor,o.HighlightOpacity=bc
-'Visuals/Zombies/Highlight'o.Type=ai['Visuals/Zombies/Type'].Value o.Chase=ai[
-'Visuals/Zombies/Chase'].Value o.Distance=ai['Visuals/Zombies/Distance'].Value o
-.ChamsWalls=ai['Visuals/Zombies/ChamsWalls'].Value o.Layout=ai[
-'Visuals/Zombies/Layout'].Value local E=aj.Character and aj.Character:
-FindFirstChild'HumanoidRootPart'local F=if E then E.Position else C.CFrame.
-Position local G=os.clock()if v then s+=(F-v).Magnitude+(G-t)*as+math.max(o.
-MaxDistance-u,0)end v,t,u=F,G,o.MaxDistance p,q=q,p table.clear(p)for H,I in q
-do if not I.Gone then w(I,F,G)end end for H in aM do local I=aZ(H)if I.LookedAt
-~=G and s>=I.Skip then w(I,F,G)end end x()if B then for H,I in p do if not I.
-Announced and#I.Type.Tags>0 then I.Announced=true ad.Notify{Text=string.format(
-'%s zombie nearby: %s  |  %d studs',table.concat(I.Type.Tags,', '),I.Model.Name,
-math.round(I.Distance)),Icon='info'}end end end if A then if G>=k then k=G+au
-local H=#j>0 m(p,ai['Visuals/Zombies/HordeSize'].Value)if not H and#j>0 and G-l
->=aw then l=G local I=0 for J,K in j do I=math.max(I,#K)end ad.Notify{Text=
-string.format('Horde nearby: %d zombies close together',I),Icon='info'}end end
-elseif#j>0 then table.clear(j)end local H=0 for I,J in p do J.Picked=H<o.
-MaxCount and ah.Passes(J.Type)if J.Picked then H+=1 end end for I=#p,1,-1 do
-local J=p[I]if not J.Picked then aR(J)continue end local K=b(a0*J.Position)if
-not z then aR(J)elseif K then aX(J,o)end if y and K then i(J,o,G)end end if A
-then n(o,F)end end))ad.OnCleanup(function()for y,z in aN do aV(z)end table.
-clear(aN)table.clear(aM)table.clear(j)table.clear(p)table.clear(q)end)end end
-function a.aM()local aa=game:GetService'RunService'local ab=game:GetService
-'Players'local ac=game:GetService'CollectionService'local ad=a.load'aa'local ae=
-a.load'b'local af=a.load'av'local ag=a.load'aJ'local ah=a.load'ae'local ai=ad.
-Flags local aj=ab.LocalPlayer local ak=0.25 local al=250 local am=3 local an=5
-local aq=80 local ar={Weapons=Color3.fromRGB(255,100,100),Ammo=Color3.fromRGB(
-255,205,80),Attachments=Color3.fromRGB(90,210,255),Medical=Color3.fromRGB(90,235
-,140),Food=Color3.fromRGB(255,150,70),Clothing=Color3.fromRGB(185,140,255),Other
-=Color3.fromRGB(200,210,225)}local as={Rare=Color3.fromRGB(255,225,90),Special=
-Color3.fromRGB(255,95,200),Legacy=Color3.fromRGB(255,120,40),Event=Color3.
-fromRGB(70,235,215)}local at,au,av='Entity Loot Node','Entity Loot Group',
-'Entity Deployable'local aw={Firearm='Weapons',Melee='Weapons',Explosive=
-'Weapons',['Placed Explosive']='Weapons',Detonator='Weapons',Ammo='Ammo',
-Attachment='Attachments',Medical='Medical',Consumable='Food',Backpack='Clothing'
-}local ax={Accessory=true,Belt=true,Bottom=true,Hat=true,Top=true,Vest=true}
-local az={Rare='RareItem',Special='SpecialItem',Legacy='LegacyItem',Event=
-'EventItem'}local aA=function()local aA={}local aC=ag(ai,ad.OnCleanup,0)local aD
-=function(aD)aD=string.gsub(tostring(aD),'<[^>]->','')aD=string.gsub(aD,'%s+',
-' ')return(string.match(aD,'^%s*(.-)%s*$'))end local aE=function(aE,aF)local aG,
-aH,aI for aJ,aK in debug.getupvalues(aF)do if type(aK)=='table'then aG=aK end
-end for aJ,aK in debug.getupvalues(aE)do if typeof(aK)=='CFrame'then aH=aK
-elseif typeof(aK)=='Vector3'then aI=aK end end if not aG or not aH or not aI
-then return end for aJ,aK in aG do local aL=aK:FindFirstChild'TextLabel'local aM
-=aK.Position local aN=aH:PointToWorldSpace(Vector3.new(aM.X.Scale*aI.X,0,aM.Y.
-Scale*aI.Z))if aL and not aA[aJ]then aA[aJ]={Name=aD(aL.Text),Position=aN,Flat=
-true}end end end af.NewThread(function()local aF if not ae.Upvalues then return
-end while not aF do for aG,aH in debug.getupvalues(ah.Libraries.Network.Add)do
-if type(aH)=='table'and rawget(aH,'Add Map Marker')and rawget(aH,
-'Remove Map Marker')then aF=aH break end end if not aF then task.wait(2)end end
-local aG,aH=aF['Add Map Marker'],aF['Remove Map Marker']local aI=function(aI,aJ,
-...)pcall(function()aA[aI]={Name=aD(aJ.MapText),Position=aJ.WorldPosition,Flat=
-false}end)return aG(aI,aJ,...)end local aJ=function(aJ,...)aA[aJ]=nil return aH(
-aJ,...)end aF['Add Map Marker'],aF['Remove Map Marker']=aI,aJ ad.OnCleanup(
-function()if aF['Add Map Marker']==aI then aF['Add Map Marker']=aG end if aF[
-'Remove Map Marker']==aJ then aF['Remove Map Marker']=aH end end)local aK,aL=
-pcall(aE,aG,aH)if not aK then warn(
-'[Onyx] event finder: could not read the map: '..tostring(aL))end end)local aF=
-function(aF,aG)local aH=aF.Position if aF.Flat then aH=Vector3.new(aH.X,aG.
-CFrame.Position.Y,aH.Z)end local aI=aj.Character and aj.Character:FindFirstChild
-'HumanoidRootPart'return aH,(aH-(if aI then aI.Position else aG.CFrame.Position)
-).Magnitude end if aC.Ready then af.Connection(aa.RenderStepped:Connect(function
-()aC.Clear()local aG=ai['World/Events/Markers']local aH=workspace.CurrentCamera
-if not aG.Value or not aH or not next(aA)then return end aC.Begin()local aI,aJ=
-aG.Color.Value,1-aG.Color.Alpha for aK,aL in aA do local aM,aN=aF(aL,aH)local aO
-=aH:WorldToViewportPoint(aM)if aO.Z>0 then aC.Stack({{aL.Name,aI},{`{math.round(
-aN)} st`,aI}},aO.X,aO.Y,aJ,true)end end end))end af.NewThread(function()while
-true do task.wait(0.5)local aG=workspace.CurrentCamera if not ai[
-'World/Events/List'].Value or not ad.EventCard or not aG then continue end local
-aH={}for aI,aJ in aA do local aK,aL=aF(aJ,aG)table.insert(aH,{aJ.Name,`{math.
-round(aL)} st`,nil,aL})end table.sort(aH,function(aI,aJ)return aI[4]<aJ[4]end)ad
-.EventCard:Set(if#aH>0 then{Rows=aH}else nil)end end)end return function(aC)aA()
-local aD=ah.Libraries.Entities local aE pcall(function()aE=ah.Configs.ItemData
-end)local aF=function(aF)if not aF then return'Other'end if aF.SubType==
-'Magazine'then return'Ammo'end if aF.EquipSlot and ax[aF.EquipSlot]then return
-'Clothing'end return aw[aF.Type]or'Other'end local aG=function(aG,aH,aI)if not
-aI then return aH end local aJ if aG then for aK,aL in az do if aG[aL]then aJ=aK
-break end end end return(aJ and as[aJ])or ar[aF(aG)]or aH end local aH=function(
-aH,aI,aJ)if not aJ[aF(aH)]then return false end local aK=false if aH then for aL
-,aM in az do if aH[aM]then aK=true if aI[aL]then return true end end end end
-return not aK and aI.Normal==true end local aI=function()local aI={}for aJ in
-string.gmatch(string.lower(ai['World/Loot/Watchlist'].Value or''),'[^,]+')do
-local aK=string.match(aJ,'^%s*(.-)%s*$')if aK~=''then table.insert(aI,aK)end end
-return aI end local aJ=function(aJ,aK)if not aK[1]then return false end local aL
-=string.lower(aJ)for aM,aN in aK do if string.find(aL,aN,1,true)then return true
-end end return false end local aK={[at]={},[au]={},[av]={}}for aL,aM in aK do
-local aN=function(aN)if aN:IsDescendantOf(workspace)then aM[aN]=aN:IsA'BasePart'
-end end for aO,aP in ac:GetTagged(aL)do aN(aP)end af.Connection(ac:
-GetInstanceAddedSignal(aL):Connect(aN))af.Connection(ac:
-GetInstanceRemovedSignal(aL):Connect(function(aO)aM[aO]=nil end))end local aL=
-function(aL)local aM=aD:Find(aL)if aM and not aM.Destroyed and aM.GetState then
-return aM end return nil end local aM=function(aM)if aM:IsA'BasePart'then return
-aM end if aM:IsA'Model'then return aM.PrimaryPart or aM:FindFirstChildWhichIsA(
-'BasePart',true)end return nil end local aN=function(aN)local aO=aE and aE[aN]
-return aO and aO.DisplayName or aN,aO end local aO={}pcall(function()for aP,aQ
-in aE do if type(aQ)=='table'and type(aQ.DeployableModelName)=='string'and aQ.
-DisplayName then aO[aQ.DeployableModelName]=aQ.DisplayName end end end)local aP,
-aQ={},0 local aR={}local aT=function(aT,aV,aX,aY,aZ,a_,a0)aQ+=1 local a1=aP[aQ]
-if not a1 then a1={}aP[aQ]=a1 end a1.Part,a1.Label,a1.Color,a1.Opacity,a1.
-Distance,a1.Loot=aT,aV,aX,aY,aZ,a_ a1.Watched=a0==true end local aV=function(aV)
-local aX=ai[aV]return aX.Color.Value,1-aX.Color.Alpha end local aX=function()aQ=
-0 local aX=ai['World/Loot/Enabled'].Value local aY=aX and ai[
-'World/Loot/Containers'].Value local aZ=aX and ai['World/Loot/Items'].Value
-local a_=ai['World/Deployables'].Value local a0=ai['World/Loot/Alert'].Value
-local a1=ai['World/Corpses'].Value if not(aY or aZ or a_ or a1 or a0)then return
-end local a2=workspace.CurrentCamera local a3=aj.Character and aj.Character:
-FindFirstChild'HumanoidRootPart'local a4=if a3 then a3.Position elseif a2 then
-a2.CFrame.Position else nil if not a4 then return end local a5=ai[
-'World/Loot/MaxDistance'].Value local a6=ai['World/Loot/AlertRange'].Value local
-a7=ai['World/Loot/Rarity'].Value or{}local a8=ai['World/Loot/Category'].Value or
-{}if aZ or a0 then local a9=math.max(if aZ then a5 else 0,if a0 then a6 else 0)
-local b,ba=aV'World/Loot/Items'local bb=ai['World/Loot/CategoryColors'].Value
-local bc=aI()local bd=ai['World/Loot/WatchColor'].Value local be,bf={},0 for bg,
-bh in aK[at]do if not bh or(bg.Position-a4).Magnitude>a9+10 then continue end
-local bi=aL(bg)local bj=bi and bi:GetState'DrawItems'if type(bj)~='table'then
-continue end local bk=bi.LootModels or{}for c,d in bj do if type(d)~='table'or
-type(d.Name)~='string'then continue end local e=bk[c]if e and not e.Parent then
-continue end local f=e and e.PrimaryPart or bg local g=(f.Position-a4).Magnitude
-local h,i=aN(d.Name)local j=aJ(h,bc)if not j and not aH(i,a7,a8)then continue
-end if aZ and g<=a5 then local k=if j then bd else aG(i,b,bb)aT(f,if d.BagEmpty
-==true then h..' (empty)'else h,k,ba,g,true,j)end if a0 and g<=a6 then local k=
-tostring(bi.Id)..tostring(c)if not aR[k]then aR[k]=true if#be<am then table.
-insert(be,`{h} nearby ({math.floor(g)} studs)`)else bf+=1 end end end end end
-for bg,bh in be do ad.Notify{Text=bh,Icon='search'}end if bf>0 then ad.Notify{
-Text=`{bf} more items nearby`,Icon='search'}end end if aY then local a9,b=aV
-'World/Loot/Containers'for ba in aK[au]do local bb=ba:IsA'Model'and ba.
-PrimaryPart if not bb then continue end local bc=(bb.Position-a4).Magnitude
-local bd=bc<=a5 and aL(ba)if not bd then continue end local be=bd.Interactable
-local bf=be and be.VicinityTitle or'Container'if bd:GetState'Locked'==true then
-bf..=' (locked)'end aT(bb,bf,a9,b,bc,true)end end if a_ then local a9,b=aV
-'World/Deployables'for ba in aK[av]do local bb=aM(ba)if not bb then continue end
-local bc=(bb.Position-a4).Magnitude if bc<=a5 and aL(ba)then aT(bb,aO[ba.Name]or
-(aN(ba.Name)),a9,b,bc)end end end local a9=a1 and workspace:FindFirstChild
-'Corpses'if a9 then local b,ba=aV'World/Corpses'for bb,bc in a9:GetChildren()do
-local bd=aM(bc)if not bd then continue end local be=(bd.Position-a4).Magnitude
-if be<=a5 then aT(bd,if ab:FindFirstChild(bc.Name)then`{bc.Name}'s body`else
-'Corpse',b,ba,be)end end end for b=aQ+1,#aP do aP[b].Part=nil end local b=table.
-move(aP,1,aQ,1,{})table.sort(b,function(ba,bb)if ba.Watched~=bb.Watched then
-return ba.Watched end return ba.Distance<bb.Distance end)table.move(b,1,aQ,1,aP)
-end af.NewThread(function()while true do local aY,aZ=pcall(aX)if not aY then aQ=
-0 warn('[Onyx] loot ESP:',aZ)end task.wait(ak)end end)local aY=ag(ai,ad.
-OnCleanup,0)if not aY.Ready then warn
-[[[Onyx] loot ESP: this executor cannot draw, nothing will be shown]]return end
-ad.OnCleanup(function()aQ=0 table.clear(aP)end)local aZ={}local a_,a0={},0 local
-a1=function(a1,a2,a3)a1.Used+=1 local a4=a1.Lines[a1.Used]if not a4 then a4={}a1
-.Lines[a1.Used]=a4 end a4[1],a4[2]=a2,a3 end local a2=function(a2,a3,a4,a5,a6,a7
-,a8)local a9 for b=1,a0 do local ba=a_[b]if math.abs(ba.X-a2)<aq and math.abs(ba
-.Y-a3)<a8 then a9=ba break end end if not a9 then a0+=1 a9=a_[a0]if not a9 then
-a9={Lines={}}a_[a0]=a9 end a9.X,a9.Y,a9.Used,a9.Extra,a9.Opacity=a2,a3,0,0,a7
-end if a9.Used<an then local b=math.floor(a5)if a4.Studs~=b or a4.Named~=a4.
-Label then a4.Studs,a4.Named,a4.Text=b,a4.Label,`{a4.Label} [{b}]`end a1(a9,a4.
-Text,a6)else a9.Extra+=1 end end af.Connection(aa.RenderStepped:Connect(function
-()aY.Clear()local a3=workspace.CurrentCamera if aQ==0 or not a3 then return end
-aY.Begin()local a4=ai['World/Loot/Names'].Value local a5=ai[
-'World/Loot/MaxDistance'].Value local a6=aj.Character and aj.Character:
-FindFirstChild'HumanoidRootPart'local a7=if a6 then a6.Position else a3.CFrame.
-Position local a8=a3.ViewportSize local a9=a3.CFrame:Inverse()local b,ba=a8.X/2,
-a8.Y/2 local bb=ba/math.tan(math.rad(a3.FieldOfView)/2)local bc=0 for bd=1,aQ do
-if bc>=al then break end local be=aP[bd]local bf=be.Part if not bf then continue
-end local bg=bf.Position local bh=a9*bg local bi=-bh.Z if bi<=0.1 then continue
-end local bj,bk=b+bh.X/bi*bb,ba-bh.Y/bi*bb if bj<0 or bj>a8.X or bk<0 or bk>a8.Y
-then continue end if not bf:IsDescendantOf(workspace)then continue end bc+=1
-local c=aZ[bc]if not c then c={}aZ[bc]=c end c.Mark,c.X,c.Y=be,bj,bk c.Distance=
-(bg-a7).Magnitude c.Opacity=be.Opacity*aY.Fade(c.Distance,a5)end for bd=bc,1,-1
-do local be=aZ[bd]aY.Body(be.Mark)aY.Dot(be.X,be.Y,be.Mark.Color,be.Opacity)end
-aY.Body()a0=0 for bd=1,bc do local be=aZ[bd]local bf=be.Mark if a4 or not bf.
-Loot then a2(be.X,be.Y,bf,be.Distance,bf.Color,be.Opacity,aY.TextSize*2.5)end
-end for bd=a0,1,-1 do local be=a_[bd]if be.Extra>0 then a1(be,`+{be.Extra} more`
-,Color3.fromRGB(210,210,210))end aY.Stack(be.Lines,be.X,be.Y-5,be.Opacity,true,
-be.Used)end end))end end function a.aN()local aa=game:GetService'RunService'
-local ab=game:GetService'Lighting'local ac=a.load'aa'local ad=a.load'b'local ae=
-a.load'av'local af=a.load'ae'local ag=ac.Flags local ah=Color3.new(1,1,1)return
-function(ai)local aj=af.Libraries.Lighting local ak=af.Libraries.Cameras local
-al=af.Libraries.UserSettings local am={}local an=0 local aq=function(aq,ar,as)
-local at=am[aq]if not at then at={}am[aq]=at end local au=aq[ar]local av=at[ar]
-if not av then av={Original=au}at[ar]=av elseif au~=av.Written then av.Original=
-au end if type(as)=='function'then as=as(av.Original)end if au~=av.Written or as
-~=av.Asked then if au~=as then aq[ar]=as au=aq[ar]end av.Written,av.Asked=au,as
-end av.Frame=an end local ar=function(ar,as,at)pcall(function()if ar[as]==at.
-Written then ar[as]=at.Original end end)am[ar][as]=nil if next(am[ar])==nil then
-am[ar]=nil end end local as=function()for as,at in am do for au,av in at do if
-av.Frame~=an then ar(as,au,av)end end end end local at=function()for at,au in am
-do for av,aw in au do ar(at,av,aw)end end end local au=function(au)aq(au,
-'Enabled',false)end local av={BlurEffect='World/NoBlur',DepthOfFieldEffect=
-'World/NoBlur',BloomEffect='World/NoBloom',SunRaysEffect='World/NoSunRays'}local
-aw={'WaterBlur','UnderWater'}local ax={'FP Camera FoV','TP Camera FoV'}local az=
-{}local aA=function()az[1],az[2]=ab,workspace.CurrentCamera for aA=1,2 do local
-aC=az[aA]if aC then for aD,aE in aC:GetChildren()do local aF=av[aE.ClassName]if
-aF and ag[aF].Value then au(aE)end end end end end local aC local aD=function()
-local aD,aE,aF=pcall(function()return debug.getupvalue(aj.SetMode,1),debug.
-getupvalue(aj.SetMode,2)end)if aD and(aE==nil or type(aE)=='number')and(aF==nil
-or type(aF)=='string')then return true,aE,aF end return false end local aE=
-function()local aE,aF,aG=aD()local aH=ag['World/CustomTime'].Value and(ag[
-'World/TimeOfDay'].Value*60)%1440 or nil if not aE or aG~=nil then aC=nil return
-end if aH and aF~=aH then aj:SetMode(nil,aH)aC=aH elseif not aH and aC and aF==
-aC then aj:SetMode(nil,nil)aC=nil end end local aF=function()local aF=ak:
-GetCamera'Character'if not aF then return end local aG,aH local aI,aJ=pcall(
-debug.getupvalue,aF.GetAnimationSpringValue,1)if aI and type(aJ)=='table'and
-type(aJ.SnapTo)=='function'then aG=aJ end local aK,aL=pcall(debug.getupvalues,aF
-.Flinch)if aK then for aM,aN in aL do if type(aN)=='table'and typeof(rawget(aN,
-'p'))=='Vector3'and typeof(rawget(aN,'v'))=='Vector3'then aH=aN end end end
-return aG,aH end local aG,aH aa:BindToRenderStep('Onyx No Shake',9,function()
-local aI,aJ=ag['World/NoShake'].Value,ag['Misc/Actions/NoFlinch'].Value if not
-aI and not aJ then return end if not aG or not aH then aG,aH=aF()end if aG and
-aI then aG:SnapTo()end if aH then aH.p=Vector3.zero aH.v=Vector3.zero end end)
-local aI=false ae.NewThread(function()while true do local aJ=ag[
-'Visuals/Players/Map'].Value if aJ~=aI then local aK,aL=pcall(function()local aK
-=af.Interface.Map if aJ then aK:EnableGodview()else aK:DisableGodview()end end)
-if aK then aI=aJ else warn('[Onyx] players on map: '..tostring(aL))task.wait(5)
-end end task.wait(0.5)end end)ac.OnCleanup(function()if aI then pcall(function()
-af.Interface.Map:DisableGodview()end)end end)local aJ={'World/Fullbright',
-'World/NoShadows','World/CustomTime','World/NoFog','World/Fog/Custom',
-'World/SkyColor','World/NoClouds','World/Clouds/Custom','World/NoSunMoon',
-'World/ColorTint','World/NoBlur','World/NoBloom','World/NoSunRays',
-'World/NoWater','World/NoDamageFlash','World/FOV/Enabled'}local aK={
-'World/Exposure','World/Brightness','World/Contrast','World/Saturation'}local aL
-=function()for aL,aM in aJ do if ag[aM].Value then return true end end for aL,aM
-in aK do if ag[aM].Value~=0 then return true end end return false end local aM,
-aN,aO,aP,aQ=0,0,0,0,0 local aR,aT=ah local aV=function(aV)return aV:Lerp(aR,aM)
-end local aX=function(aX)return math.max(aX,2*aM)end local aY=function(aY)return
-aY+(math.max(aY,0)-aY)*aM+aN end local aZ=function(aZ)return aZ+(math.max(aZ,0)-
-aZ)*aM+aO end local a_=function(a_)return a_+(math.min(a_,0)-a_)*aM+aP end local
-a0=function(a0)return if aT.Value then aT.Color.Value else a0:Lerp(ah,aM)end
-local a1=function(a1)return math.clamp(a1+aQ,-1,1)end local a2=function(a2)local
-a3=ag['World/Fullbright']aM=if a3.Value then ag['World/Fullbright/Strength'].
-Value/100 else 0 aN=ag['World/Exposure'].Value if a3.Value then aR=a3.Color.
-Value aq(ab,'Ambient',aV)aq(ab,'OutdoorAmbient',aV)aq(ab,'Brightness',aX)end if
-a3.Value or aN~=0 then aq(ab,'ExposureCompensation',aY)end if not a2 then return
-end aO=ag['World/Brightness'].Value aP=ag['World/Contrast'].Value aQ=ag[
-'World/Saturation'].Value aT=ag['World/ColorTint']if a3.Value or aO~=0 then aq(
-a2,'Brightness',aZ)end if a3.Value or aP~=0 then aq(a2,'Contrast',a_)end if a3.
-Value or aT.Value then aq(a2,'TintColor',a0)end if aQ~=0 then aq(a2,'Saturation'
-,a1)end end local a3=function()local a3=ab:FindFirstChildOfClass'Atmosphere'
-local a4=ag['World/NoFog'].Value if a4 then aq(ab,'FogEnd',1e6)aq(ab,'FogStart',
-1e6)end if a3 then if a4 then aq(a3,'Density',0)aq(a3,'Haze',0)elseif ag[
-'World/Fog/Custom'].Value then aq(a3,'Density',ag['World/Fog/Density'].Value/100
-)aq(a3,'Haze',ag['World/Fog/Haze'].Value)end local a5=ag['World/SkyColor']if a5.
-Value then aq(a3,'Color',a5.Color.Value)aq(a3,'Decay',a5.Color.Value)end end
-local a5=workspace.Terrain:FindFirstChildOfClass'Clouds'if a5 then local a6=ag[
-'World/Clouds/Custom']if ag['World/NoClouds'].Value then aq(a5,'Enabled',false)
-elseif a6.Value then aq(a5,'Enabled',true)aq(a5,'Cover',ag['World/Clouds/Cover']
-.Value/100)aq(a5,'Density',ag['World/Clouds/Density'].Value/100)aq(a5,'Color',a6
-.Color.Value)end end if ag['World/NoSunMoon'].Value then local a6=ab:
-FindFirstChildOfClass'Sky'if a6 then aq(a6,'CelestialBodiesShown',false)end end
-end local a4={ColorCorrectionEffect={ColorCorrection=true,ColorCorrectionEffect=
-true},BlurEffect={Blur=true,BlurEffect=true}}local a5=function(a5)for a6,a7 in
-ab:GetChildren()do local a8=a4[a7.ClassName]if a8 and a8[a7.Name]and a7~=a5 then
-au(a7)end end end aa:BindToRenderStep('Onyx Lighting',Enum.RenderPriority.Last.
-Value,function()if next(am)==nil and not aC and not aL()then return end an+=1 if
-aC or ag['World/CustomTime'].Value then pcall(aE)end local a6=ab:FindFirstChild
-'ColorCorrection'a2(a6)a3()if ag['World/NoShadows'].Value then aq(ab,
-'GlobalShadows',false)end if ag['World/CustomTime'].Value and aC then aq(ab,
-'ClockTime',aC/60)end if ag['World/NoBlur'].Value or ag['World/NoBloom'].Value
-or ag['World/NoSunRays'].Value then aA()end if ag['World/NoDamageFlash'].Value
-then a5(a6)end if ag['World/NoWater'].Value then for a7,a8 in aw do local a9=ab:
-FindFirstChild(a8)if a9 and a9:IsA'PostEffect'then au(a9)end end end if ag[
-'World/FOV/Enabled'].Value then local a7=ag['World/FOV/Amount'].Value for a8,a9
-in ax do local b=al:GetSettingConfig(a9)if type(b)=='table'and type(b.Value)==
-'number'then aq(b,'Value',a7)end end end as()end)local a6=1 local a7 local a8,a9
-local b local ba=function()local ba=ak:GetCamera'Character'if not ba or ak:
-GetCurrent()~=ba then return nil end if ba.Step~=a9 then a9,a8=ba.Step,nil for
-bb,bc in ad.GetUpvalues(ba.Step)do if type(bc)=='table'and type(rawget(bc,
-'Pitch'))=='number'and type(rawget(bc,'Yaw'))=='number'then a8=bc break end end
-end return a8,ba end local bb=function(bb,bc)local bd,be=pcall(function()local
-bd=(al:GetSetting'Camera Aim Sensitivity'or 75)/100 local be=if bb.FirstPerson
-then al:GetSetting'FP Camera FoV'or 75 else al:GetSetting'TP Camera FoV'or 70
-local bf=math.clamp(math.tan(math.rad(bc)/2)/math.tan(math.rad(be)/2),0,1)local
-bg=math.clamp((a6-1)*2,0,1)return(1-(1-bd)*bg)*bf end)return if bd then be else
-1/a6 end aa:BindToRenderStep('Onyx Zoom Restore',Enum.RenderPriority.First.Value
-,function()if b then local bc=b b=nil local bd=ba()if bd==bc[1]then local be,bf=
-bd.Yaw-bc[2],bd.Pitch-bc[3]if(be~=0 or bf~=0)and math.abs(be)<1 and math.abs(bf)
-<1 then bd.Yaw=bc[2]+be*bc[4]bd.Pitch=bc[3]+bf*bc[4]end end end if a7 then a7.
-Camera.FieldOfView=a7.FieldOfView a7=nil af.ZoomReal=nil end end)aa:
-BindToRenderStep('Onyx Zoom',Enum.RenderPriority.Last.Value,function(bc)local bd
-=if ag['World/Zoom/Enabled'].Value and not af.SpectateTarget then ag[
-'World/Zoom/Amount'].Value else 1 a6+=(bd-a6)*(1-math.exp(-14*bc))if ag[
-'World/Zoom/Transition'].Value=='Instant'or math.abs(bd-a6)<0.005 then a6=bd end
-local be=bd>1 local bf=workspace.CurrentCamera if a6>1.001 and bf then a7={
-Camera=bf,FieldOfView=bf.FieldOfView}af.ZoomReal=bf.FieldOfView bf.FieldOfView=
-math.deg(2*math.atan(math.tan(math.rad(bf.FieldOfView)/2)/a6))local bg=af.
-Classes.Players.get()local bh=bg and bg.Character local bi=bh and(bh.Zooming or(
-bh.BinocularsEnabled or'')~='')if be and not bi then local bj,bk=ba()if bj then
-b={bj,bj.Yaw,bj.Pitch,bb(bk,bf.FieldOfView)}end end end end)ac.OnCleanup(
-function()aa:UnbindFromRenderStep'Onyx Zoom Restore'aa:UnbindFromRenderStep
-'Onyx Zoom'if a7 then a7.Camera.FieldOfView=a7.FieldOfView a7=nil end b=nil af.
-ZoomReal=nil end)ac.OnCleanup(function()aa:UnbindFromRenderStep'Onyx Lighting'aa
-:UnbindFromRenderStep'Onyx No Shake'at()local bc,bd,be=aD()if aC and bc and be==
-nil and bd==aC then pcall(aj.SetMode,aj,nil,nil)end aC=nil end)end end function
-a.aO()local aa=game:GetService'RunService'local ab=a.load'aa'local ac=a.load'ae'
-local ad=a.load'ao'local ae=ab.Flags local af='Onyx Cosmetics'local ag=0.9995
-local ah={'Head','LowerTorso','UpperTorso','RightUpperArm','RightLowerArm',
-'RightHand','LeftUpperArm','LeftLowerArm','LeftHand','RightUpperLeg',
-'RightLowerLeg','RightFoot','LeftUpperLeg','LeftLowerLeg','LeftFoot'}return
-function(ai)local aj={Body={},Gun={},Hidden={},Outfit={}}local ak=function(ak,al
-)local am=ak[al]local an=al.Transparency if not am then local aq=if ak==aj.
-Outfit or ak==aj.Hidden then aj.Body[al]else nil am={Transparency=if aq then aq.
-Transparency else an}if ak~=aj.Hidden and ak~=aj.Outfit and al:IsA'BasePart'then
-am.Color,am.Material=al.Color,al.Material end ak[al]=am am.Gone=al.Destroying:
-Connect(function()ak[al]=nil if am.Mesh then ad.Bared[am.Mesh]=nil end end)
-elseif an~=am.Wrote then am.Transparency=an end return am,an end local al=
-function(al)local am=al.Mesh if am and ad.Bared[am]then am.TextureId=ad.Bared[am
-]ad.Bared[am]=nil end al.Mesh=nil end local am=function(am,an,aq)am[an]=nil aq.
-Gone:Disconnect()al(aq)if an.Parent then pcall(function()if aq.Shown or an.
-Transparency==aq.Wrote then an.Transparency=aq.Transparency end if aq.Color then
-an.Color,an.Material=aq.Color,aq.Material end if aq.TextureID then an.TextureID=
-aq.TextureID end if aq.Removed then for ar,as in aq.Removed do as.Parent=an end
-end end)end end local an=function(an)for aq,ar in an do am(an,aq,ar)end end
-local aq=function(aq,ar,as,at,au,av)local aw=aj.Outfit[ar]if(not aq[ar]and not
-ar.Parent)or(aw and not aw.Shown)then return end local ax,az=ak(aq,ar)if ax.
-Transparency>=0.99 then ax.Wrote=nil return end if ar.Color~=as then ar.Color=as
-end if ar.Material~=at then ar.Material=at end local aA=math.max(ax.Transparency
-,au)if az~=ax.Wrote or aA~=ax.Asked then ar.Transparency=aA ax.Wrote,ax.Asked=ar
-.Transparency,aA end if not av and ax.Plain then ax.Plain=nil pcall(function()if
-ax.TextureID then ar.TextureID=ax.TextureID end for aC,aD in ax.Removed or{}do
-aD.Parent=ar end al(ax)end)ax.TextureID,ax.Removed=nil,nil end if av and not ax.
-Plain and not ar:IsA'MeshPart'then ax.Plain,ax.Mesh=true,ar:
-FindFirstChildOfClass'SpecialMesh'elseif av and not ax.Plain then ax.Plain,ax.
-Removed=true,{}if ar.TextureID~=''then ax.TextureID=ar.TextureID pcall(function(
-)ar.TextureID=''end)end for aC,aD in ar:GetChildren()do if aD:IsA
-'SurfaceAppearance'then table.insert(ax.Removed,aD)aD.Parent=nil end end end
-local aC=ax.Mesh if aC and aC.TextureId~=''then if not aC:GetAttribute
-'OriginalTextureId'then aC:SetAttribute('OriginalTextureId',aC.TextureId)end ad.
-Bared[aC]=aC.TextureId aC.TextureId=''end end local ar=function(ar,as,at)local
-au=aj.Gun[ar]if not au and not ar.Parent then return end local av=au and au.
-Wrote local aw,ax=ak(aj.Gun,ar)if ax~=av then local az=aj.Gun[ar.Parent]if az
-and ax==az.Wrote then aw.Transparency=az.Transparency end end if aw.Transparency
->=0.99 then aw.Wrote=nil return end local az=if at then ag else math.max(aw.
-Transparency,as)if ax~=aw.Wrote or az~=aw.Asked then ar.Transparency=az aw.Wrote
-,aw.Asked=ar.Transparency,az end end local as=function(as,at,au)local av,aw=ak(
-at or aj.Hidden,as)if aw~=av.Wrote then as.Transparency=au or 1 av.Wrote=as.
-Transparency end end local at={}local au=function(au)local av=at[au]if av and av
-.Added then av.Added:Disconnect()av.Removing:Disconnect()end at[au]=nil end
-local av=function(av,aw)local ax=at[av]if not ax or ax.Folder~=aw or ax.Dirty
-then au(av)ax={Folder=aw,Items={},Parts={},Textures={},Dirty=false}at[av]=ax if
-aw then local az=function(az)if az:IsA'BasePart'or az:IsA'Decal'then ax.Dirty=
-true end end for aA,aC in aw:GetDescendants()do if aC:IsA'BasePart'then table.
-insert(ax.Items,aC)table.insert(ax.Parts,aC)elseif aC:IsA'Decal'then table.
-insert(ax.Items,aC)if aC:IsA'Texture'then table.insert(ax.Textures,aC)end end
-end ax.Added=aw.DescendantAdded:Connect(az)ax.Removing=aw.DescendantRemoving:
-Connect(az)end end return ax.Items,ax.Parts,ax.Textures end local aw local ax,az
-local aA=function()if aw then aw.Folder:Destroy()aw=nil end end local aC=
-10596556692 local aD=180 local aE={}local aF={}local aG=400 local aH=function(aH
-)if aF[aH]then return end aF[aH]=true task.spawn(function()local aI,aJ=pcall(
-function()return game:GetObjects('rbxassetid://'..aH)end)if not aI or type(aJ)~=
-'table'then aI,aJ=pcall(function()return{game:GetService'InsertService':
-LoadAsset(aH)}end)end local aK=Instance.new'Model'local aL=0 if aI and type(aJ)
-=='table'then for aM,aN in aJ do for aO,aP in aN:GetDescendants()do if aP:IsA
-'LuaSourceContainer'then aP:Destroy()end end local aO=aN:GetDescendants()table.
-insert(aO,aN)for aP,aQ in aO do if aQ:IsA'BasePart'and aQ.Name~=
-'HumanoidRootPart'and aQ.Transparency<0.99 and aL<aG then local aR=aQ:Clone()aR:
-ClearAllChildren()for aT,aV in aQ:GetChildren()do if aV:IsA'SpecialMesh'or aV:
-IsA'SurfaceAppearance'or aV:IsA'Texture'or aV:IsA'Decal'then aV:Clone().Parent=
-aR end end aR.Parent=aK aL+=1 end end pcall(function()aN:Destroy()end)end end if
-aL==0 then aE[aH]=false warn(`[Onyx] costume: asset {aH} gave no parts`)aK:
-Destroy()else local aM,aN=aK:GetBoundingBox()local aO local aP local aQ=0 for aR
-,aT in aK:GetChildren()do for aV,aX in aT:GetChildren()do if aX:IsA'Decal'then
-local aY=string.lower(aX.Name)local aZ=if aY=='face'then 3 elseif string.lower(
-aT.Name)=='head'and aX.Face==Enum.NormalId.Front then 2 else 0 if aZ>aQ then
-local a_=aM:VectorToObjectSpace(aT.CFrame:VectorToWorldSpace(Vector3.
-FromNormalId(aX.Face)))a_=Vector3.new(a_.X,0,a_.Z)if a_.Magnitude>0.5 then aQ,aO
-,aP=aZ,a_.Unit,aT end end end end end if not aP then local aR=-math.huge for aT,
-aV in aK:GetChildren()do local aX=aM:ToObjectSpace(aV.CFrame).Position.Y if aV:
-IsA'BasePart'and aX>aR then aR,aP=aX,aV end end end if aP then aP:SetAttribute(
-'OnyxFace',true)end aE[aH]={Model=aK,Frame=aM,Size=aN,Count=aL,Id=aH,Facing=aO}
-end end)end local aI={LeftUpperArm=true,LeftLowerArm=true,LeftHand=true,
-RightUpperArm=true,RightLowerArm=true,RightHand=true,LeftUpperLeg=true,
-LeftLowerLeg=true,LeftFoot=true,RightUpperLeg=true,RightLowerLeg=true,RightFoot=
-true}local aJ=function(aJ,aK)local aL=aE[aC]if aL==nil then aH(aC)return nil,
-'loading',true elseif not aL then return nil,'the model would not load'end for
-aM,aN in{'UpperTorso','LowerTorso','Head','LeftFoot','RightFoot'}do if not aK[aN
-]then return nil,'the character has no '..aN end end local aM,aN,aO=aK.
-UpperTorso,aK.LowerTorso,aK.Head local aP=Instance.new'Folder'aP.Name=
-'Onyx Costume'local aQ={For=aJ,Folder=aP,Parts={}}local aR=function(aR)return aM
-.CFrame:PointToObjectSpace(aR)end local aT=math.huge for aV,aX in{aK.LeftFoot,aK
-.RightFoot}do aT=math.min(aT,aR(aX.Position-aX.CFrame.UpVector*(aX.Size.Y/2)).Y)
-end local aV=aR(aO.Position+aO.CFrame.UpVector*(aO.Size.Y/2)).Y local aX=(aV-aT)
-*ae['Cosmetics/Steve/Size'].Value/math.max(aL.Size.Y,0.01)local aY=CFrame.new(
-aR(aN.Position).X,(aV+aT)/2+ae['Cosmetics/Steve/Height'].Value,aR(aN.Position).Z
-)local aZ=aL.Model:Clone()local a_,a0,a1,a2=(CFrame.identity)if aL.Facing then
-a_=CFrame.lookAt(Vector3.zero,aL.Facing):Inverse().Rotation end a_*=CFrame.
-Angles(0,math.rad(if aL.Facing then 0 else aD),0)for a3,a4 in aZ:GetChildren()do
-if a4:IsA'BasePart'and a4:GetAttribute'OnyxFace'then a1,a0,a2=a4,aL.Frame:
-ToObjectSpace(a4.CFrame),a4.Size/2*1.2 end end local a3=function(a3)if not a1
-then return false end if a3==a1 then return true end local a4=a0:
-PointToObjectSpace(aL.Frame:ToObjectSpace(a3.CFrame).Position)return math.abs(a4
-.X)<=a2.X and math.abs(a4.Y)<=a2.Y and math.abs(a4.Z)<=a2.Z end local a4={}for
-a5,a6 in aK do table.insert(a4,{Name=a5,Part=a6,Half=a6.Size/2})end for a5,a6 in
-aZ:GetChildren()do if a6:IsA'BasePart'then local a7=aL.Frame:ToObjectSpace(a6.
-CFrame)a6.Anchored,a6.CanCollide,a6.CanQuery,a6.CanTouch=false,false,false,false
-a6.Massless,a6.CastShadow=true,false if a3(a6)then local a8=a_*(a7.Position-a0.
-Position)a7=CFrame.new(a0.Position+a8)*(a_*a7.Rotation)end a6.Size=a6.Size*aX a6
-.CFrame=aM.CFrame*aY*(CFrame.new(a7.Position*aX)*a7.Rotation)for a8,a9 in a6:
-GetChildren()do if a9:IsA'SpecialMesh'and a9.MeshType==Enum.MeshType.FileMesh
-then a9.Scale*=aX a9.Offset*=aX end end local a8,a9=aM,math.huge local b=
-'UpperTorso'for ba,bb in a4 do local bc=bb.Part.CFrame:PointToObjectSpace(a6.
-Position)local bd=Vector3.new(math.max(math.abs(bc.X)-bb.Half.X,0),math.max(math
-.abs(bc.Y)-bb.Half.Y,0),math.max(math.abs(bc.Z)-bb.Half.Z,0))local be=bd.
-Magnitude*1000+bc.Magnitude if be<a9 then a8,a9,b=bb.Part,be,bb.Name end end a6.
-Parent=aP local ba=Instance.new'WeldConstraint'ba.Part0,ba.Part1=a8,a6 ba.Parent
-=a6 table.insert(aQ.Parts,{Part=a6,Mirror=if aI[b]then a8 else aO})end end aZ:
-Destroy()return aQ end local aK=function(aK,aL)for aM,aN in aL do as(aN)local aO
-=aM=='Head'and aN:FindFirstChild'Face'if aO then as(aO,nil,ag)end end for aM,aN
-in av('Hair',aK:FindFirstChild'Hair')do as(aN,nil,ag)end for aM,aN in av(
-'Equipment',aK:FindFirstChild'Equipment')do as(aN)end end local aL local aM=
-function(aM)return type(aM)=='string'and aL.Slots[(string.gsub(aM,'%d+$',''))]==
-true end local aN=function(aN)local aO=aL.For local aP=if aN then table.clone(aL
-.Limbs)else{}local aQ,aR,aT=aN and aL.Hat,aN and aL.Hair,aN and aL.Face local aV
-,aX=aO:FindFirstChild'Equipment',aO:FindFirstChild'Hair'for aY,aZ in if aV then
-aV:GetChildren()else{}do local a_=aZ:GetAttribute'EquipSlot'if aN and aM(a_)then
-continue end if aZ:IsA'Model'then for a0,a1 in if string.find(aZ.Name,
-'3D Clothing',1,true)then aZ:GetChildren()else{aZ}do if a1:GetAttribute
-'HidesLimb'and a1.PrimaryPart then aP[a1.PrimaryPart.Name]=true end end end
-local a0=aL.Hides[aZ:GetAttribute'ItemName'or aZ.Name]aQ=aQ or a_=='Hat'aR=aR or
-(a0 and a0.Hair)aT=aT or(a0 and a0.Face)end local aY=aQ and aX and aX:
-GetAttribute'VisibleUnderHats'return{Limbs=aP,Hair=(aR or(aQ and not aY))==true,
-Face=aT==true}end local aO=function(aO,aP,aQ)local aR=aO.Parent==aL.For local aT
-=if aR then aQ.Limbs[aO.Name]elseif aO:IsA'Decal'then aQ.Face else aQ.Hair aP.
-Transparency=if not aT then 0 elseif aR then 0.999 else 1 local aV=aj.Body[aO]if
-aV then aV.Transparency,aV.Wrote=aP.Transparency,aP.Transparency end end local
-aP=function(aP,aQ)local aR,aT,aV=aL.For,aN(false),aN(true)local aX,aY=aL.Forced,
-{}aL.Gear,aL.HairItems,aL.Forced,aL.Covered=aP,aQ,aY,{}for aZ,a_ in{aT.Limbs,aV.
-Limbs}do for a0 in a_ do local a1=aR:FindFirstChild(a0)if a1 and aT.Limbs[a0]~=
-aV.Limbs[a0]then aY[a1]=aV.Limbs[a0]==true end end end if aT.Hair~=aV.Hair then
-for aZ,a_ in aQ do if a_:IsA'BasePart'then aY[a_]=aV.Hair end end end local aZ=
-aT.Face~=aV.Face and aR:FindFirstChild'Head'local a_=aZ and aZ:FindFirstChild
-'Face'if a_ then aY[a_]=aV.Face end for a0,a1 in aX do local a2=aj.Outfit[a0]if
-a2 and aY[a0]~=a1 then if a2.Shown then aO(a0,a2,aT)end am(aj.Outfit,a0,a2)end
-end local a0=aR:FindFirstChild'Equipment'for a1,a2 in aP do local a3=a2 while a3
-.Parent and a3.Parent~=a0 do a3=a3.Parent end if aM(a3:GetAttribute'EquipSlot')
-then table.insert(aL.Covered,a2)end end end local aQ=function(aQ)local aR,aT=ak(
-aj.Outfit,aQ)local aV=aj.Body[aQ]aR.Shown=true if aT~=aR.Wrote and not(aV and aT
-==aV.Wrote)then aQ.Transparency=0 aR.Wrote=0 end end local aR=function()if aL
-then local aR=aN(false)for aT,aV in aj.Outfit do if aV.Shown then aO(aT,aV,aR)
-end end aL.Folder:Destroy()aL=nil end an(aj.Outfit)end local aT=function(aT,aV,
-aX)local aY=aV.PrimaryPart local aZ=aY and aT:FindFirstChild(aY.Name)if not aZ
-then aV:Destroy()return end if aV:GetAttribute'HidesLimb'then aX.Limbs[aZ.Name]=
-true end local a_={}for a0,a1 in aV:GetDescendants()do if a1:IsA'BasePart'then
-table.insert(a_,{Part=a1,Offset=aY.CFrame:ToObjectSpace(a1.CFrame)})end end for
-a0,a1 in aV:GetDescendants()do if a1:IsA'JointInstance'or a1:IsA'WeldConstraint'
-or a1:IsA'Constraint'or a1:IsA'LuaSourceContainer'then a1:Destroy()end end aY.
-Transparency=1 local a0=aY:FindFirstChildOfClass'Decal'if a0 then a0:Destroy()
-end local a1=if aI[aZ.Name]then aZ else aT:FindFirstChild'Head'or aZ for a2,a3
-in a_ do local a4=a3.Part a4.Anchored,a4.CanCollide,a4.CanQuery,a4.CanTouch,a4.
-Massless=false,false,false,false,true a4.CFrame=aZ.CFrame*a3.Offset local a5=
-Instance.new'Weld'a5.Part0,a5.Part1,a5.C0=aZ,a4,a3.Offset a5.Parent=a4 table.
-insert(aX.Parts,{Part=a4,Mirror=a1})end end local aV=function(aV,aX)local aY=ad.
-Wearables()if not aY then return nil end local aZ=Instance.new'Folder'aZ.Name=
-'Onyx Outfit'local a_={For=aV,Choices=aX,Folder=aZ,Parts={},Slots={},Limbs={},
-Forced={},Hides=aY.Hides or{}}for a0,a1 in aX do for a2,a3 in aY[a0]or{}do if a3
-.Name~=a1 then continue end local a4=a3.Template:Clone()a4.Parent=aZ local a5=#
-a_.Parts for a6,a7 in if a3.Clothing then a4:GetChildren()else{a4}do if a7:IsA
-'Model'then aT(aV,a7,a_)end end if#a_.Parts>a5 then local a6=a_.Hides[a3.Model]
-a_.Slots[a0]=true a_.Hat=a_.Hat or a0=='Hat'a_.Hair=a_.Hair or(a6 and a6.Hair)a_
-.Face=a_.Face or(a6 and a6.Face)end break end end aZ.Parent=workspace.
-CurrentCamera return a_ end local aX=function(aX,aY)local aZ=ad.Outfit()if aY or
-not next(aZ)then if aL or next(aj.Outfit)then aR()end return end if not aL or aL
-.For~=aX or aL.Choices~=aZ or aL.Folder.Parent~=workspace.CurrentCamera then aR(
-)aL=aV(aX,aZ)if not aL then return end end local a_,a0=av('Equipment',aX:
-FindFirstChild'Equipment'),av('Hair',aX:FindFirstChild'Hair')if aL.Gear~=a_ or
-aL.HairItems~=a0 then aP(a_,a0)end for a1,a2 in aL.Covered do as(a2,aj.Outfit)
-end for a1,a2 in aL.Forced do if a2 then as(a1,aj.Outfit,ag)else aQ(a1)end end
-for a1,a2 in aL.Parts do local a3=a2.Mirror.LocalTransparencyModifier if a2.Part
-.LocalTransparencyModifier~=a3 then a2.Part.LocalTransparencyModifier=a3 end end
-end local aY,aZ,a_,a0={},0,false local a1={'Hair','Equipment'}local a2=false
-local a3=function()local a3=ae['Cosmetics/Steve'].Value local a4,a5=ae[
-'Cosmetics/Body/Enabled'],ae['Cosmetics/Gun/Enabled']if not(a3 or a4.Value or a5
-.Value or aw or aL or next(ad.Outfit()))and not(next(aj.Body)or next(aj.Gun)or
-next(aj.Hidden)or next(aj.Outfit))then ax=nil for a6 in at do au(a6)end return
-end local a6=ac.Classes.Players.get()local a7=a6 and a6.Character local a8=a7
-and not a7.Destroyed and a7.Instance local a9=os.clock()if not a8 or not a8.
-Parent then aA()aR()return end if a0~=a8 or(a9-aZ>1 and a_)then a0,aZ,a_=a8,a9,
-false table.clear(aY)for b,ba in ah do local bb=a8:FindFirstChild(ba)if bb and
-bb:IsA'BasePart'then aY[ba]=bb else a_=true end end end local b=a3 and string.
-format('%.2f|%.2f',ae['Cosmetics/Steve/Size'].Value,ae['Cosmetics/Steve/Height']
-.Value)if a3 and not(ax==a8 and az==b)then if aw and(aw.For~=a8 or aw.Sign~=b)
-then aA()end if not aw then local ba,bb,bc,bd=pcall(aJ,a8,aY)if ba and bb then
-bb.Folder.Parent=workspace.CurrentCamera bb.Sign=b aw=bb a2=false elseif ba and
-bd then if not a2 then a2=true ab.Notify('Loading Steve...','info')end else ax,
-az=a8,b warn('[Onyx] costume:',if ba then bc else bb)ab.Notify(
-'Steve could not be built: '..tostring(if ba then bc else bb),'info')end end
-else if not a3 then ax=nil end aA()end if aw then if next(aj.Body)then an(aj.
-Body)end if aL then aR()end if aw.Folder.Parent~=workspace.CurrentCamera then aw
-.Folder.Parent=workspace.CurrentCamera end aK(a8,aY)local ba=aY.Head local bb=(
-workspace.CurrentCamera.CFrame.Position-ba.Position).Magnitude<3 for bc,bd in aw
-.Parts do local be=if bb and bd.Mirror==ba then 1 else bd.Mirror.
-LocalTransparencyModifier if bd.Part.LocalTransparencyModifier~=be then bd.Part.
-LocalTransparencyModifier=be end end elseif next(aj.Hidden)then an(aj.Hidden)end
-aX(a8,aw~=nil)if a4.Value and not aw then local ba=a4.Color.Value if ae[
-'Cosmetics/Body/Rainbow'].Value then ba=Color3.fromHSV((a9*0.25)%1,0.8,1)end
-local bb=Enum.Material[ae['Cosmetics/Body/Material'].Value]or Enum.Material.
-SmoothPlastic local bc=ae['Cosmetics/Body/Transparency'].Value for bd,be in aY
-do aq(aj.Body,be,ba,bb,bc,false)end if ae['Cosmetics/Body/Clothes'].Value then
-for bd,be in a1 do local bf,bg=av(be,a8:FindFirstChild(be))for bh,bi in bg do
-aq(aj.Body,bi,ba,bb,bc,false)end end for bd,be in if aL then aL.Parts else{}do
-aq(aj.Body,be.Part,ba,bb,bc,false)end end elseif next(aj.Body)then an(aj.Body)
-end if a5.Value then local ba=a5.Color.Value if ae['Cosmetics/Gun/Rainbow'].
-Value then ba=Color3.fromHSV((a9*0.25+0.5)%1,0.8,1)end local bb=Enum.Material[ae
-['Cosmetics/Gun/Material'].Value]or Enum.Material.Neon local bc=ae[
-'Cosmetics/Gun/Transparency'].Value local bd=ae['Cosmetics/Gun/Plain'].Value
-local be,bf,bg=av('Equipped',a8:FindFirstChild'Equipped')for bh,bi in bf do aq(
-aj.Gun,bi,ba,bb,bc,bd)end for bh,bi in bg do ar(bi,bc,bd)end elseif next(aj.Gun)
-then an(aj.Gun)end end local a4 aa:BindToRenderStep(af,Enum.RenderPriority.Last.
-Value+2,function()local a5,a6=xpcall(a3,debug.traceback)if not a5 and a6~=a4
-then a4=a6 warn('[Onyx] cosmetics:',a6)end end)ab.OnCleanup(function()pcall(aa.
-UnbindFromRenderStep,aa,af)for a5 in at do au(a5)end aA()aR()for a5,a6 in aj do
-an(a6)end end)end end function a.aP()local aa=game:GetService'RunService'local
-ab=game:GetService'UserInputService'local ac=a.load'aa'local ad=a.load'av'local
-ae=a.load'ae'local af=ac.Flags local ag=Color3.new(0,0,0)local ah=a.load'aw'
-local ai=4 local aj={Cross={0,90,180,270},Star={0,45,90,135,180,225,270,315},
-Triangle={0,120,240},Circle={}}return function(ak)local al=ae.Libraries.Bullets
-local am=ae.Libraries.Raycasting local an,aq={},0 local ar=function(ar,as,at,au,
-av,aw,ax)aq+=1 local az=an[aq]if not az then az={}an[aq]=az end az[1],az[2],az[3
-],az[4],az[5],az[6],az[7]=ar,as,at,au,av,aw,ax end local as={Line=5,Circle=6,
-FilledCircle=5}if ah then local at=ah.GetPaint(ai):Connect(function()for at=1,aq
-do local au=an[at]local av=au[1]ah[av](table.unpack(au,2,as[av]+1))end end)ac.
-OnCleanup(function()aq=0 pcall(function()at:Disconnect()end)end)else warn
-'[Onyx] crosshair: this executor cannot draw'end local at=-math.huge ad.
-Connection(al.LocalHit:Connect(function(au)if am:IsHitCharacter(au)or am:
-IsHitZombie(au)then at=os.clock()end end))local au=0 local av=0 local aw=0 local
-ax=function(ax)local az=ae.Classes.Players.get()local aA=az and az.Character
-local aC=ae.Libraries.Cameras:GetCamera'Character'if not aA or not aC then
-return 0 end local aD=al:GetSpreadAngle(aA,aC)local aE=math.tan(math.rad(ax.
-FieldOfView)/2)return math.tan(aD)/aE*(ax.ViewportSize.Y/2)end ad.Connection(aa.
-RenderStepped:Connect(function(az)local aA=af['Visuals/Crosshair/Enabled']aq=0
-local aC=workspace.CurrentCamera local aD=aA.Value if not(aD or af[
-'Visuals/Crosshair/HitMarker'].Value)or not aC then return end local aE=os.
-clock()if not aD and aE-at>=math.max(af['Visuals/Crosshair/HitTime'].Value,0.05)
-then av,aw=0,0 return end local aF=af['Visuals/Crosshair/Length'].Value local aG
-=af['Visuals/Crosshair/Thickness'].Value local aH=af['Visuals/Crosshair/Style'].
-Value local aI=af['Visuals/Crosshair/Outline'].Value local aJ=af[
-'Visuals/Crosshair/Gap'].Value local aK=if af['Visuals/Crosshair/Position'].
-Value=='Mouse'then ab:GetMouseLocation()else aC.ViewportSize/2 local aL=1-math.
-exp(-az*14)local aM=0 if aD and af['Visuals/Crosshair/Spread'].Value then local
-aN,aO=pcall(ax,aC)aM=if aN and type(aO)=='number'then aO else 0 end aw+=(aM-aw)*
-aL local aN=false if af['Visuals/Crosshair/Kick'].Value or af[
-'Visuals/Crosshair/Rotation'].Value=='On Shoot'then local aO=ae.Classes.Players.
-get()local aP=aO and aO.Character and aO.Character.EquippedItem aN=ab:
-IsMouseButtonPressed(Enum.UserInputType.MouseButton1)and aP~=nil and aP.Type==
-'Firearm'end av=if aN then 1 else math.max(av-az*5,0)local aO=if af[
-'Visuals/Crosshair/Kick'].Value then av*5 else 0 local aP=if af[
-'Visuals/Crosshair/Pulse'].Value then math.sin(aE*5)*2.5 else 0 aJ=math.max(aJ+
-aw+aO+aP,0)local aQ=af['Visuals/Crosshair/Rotation'].Value local aR=af[
-'Visuals/Crosshair/Speed'].Value if aQ=='Constant'then au=(au+aR*az)%360 elseif
-aQ=='On Shoot'then au=(au+aR*az*av)%360 elseif aQ=='Swing'then au=math.sin(aE*2)
-*aR/6 else au=0 end local aT=aA.Color.Value local aV=1-aA.Color.Alpha if af[
-'Visuals/Crosshair/Rainbow'].Value then aT=Color3.fromHSV((aE*0.25)%1,1,1)end
-local aX=af['Visuals/Crosshair/HitMarker']local aY=math.max(af[
-'Visuals/Crosshair/HitTime'].Value,0.05)local aZ=(aE-at)/aY if aX.Value and af[
-'Visuals/Crosshair/Flash'].Value and aZ<1 then aT=aX.Color.Value:Lerp(aT,math.
-clamp(aZ,0,1))end if aD then local a_=aj[aH]or aj.Cross local a0={}local a1={}
-for a2,a3 in a_ do if aH=='Cross'and a3==0 and af['Visuals/Crosshair/TStyle'].
-Value then continue end local a4=math.rad(a3+au)local a5=Vector2.new(math.sin(a4
-),-math.cos(a4))local a6,a7=aK+a5*aJ,aK+a5*(aJ+aF)table.insert(a1,{a6,a7})table.
-insert(a0,{a6-a5,a7+a5})end if aI then for a2,a3 in a0 do ar('Line',a3[1],a3[2],
-ag,aV*0.8,aG+2)end end for a2,a3 in a1 do ar('Line',a3[1],a3[2],aT,aV,aG)end if
-aH=='Circle'then local a2=aJ+aF/2 if aI then ar('Circle',aK,a2,ag,aV*0.8,48,aG+2
-)end ar('Circle',aK,a2,aT,aV,48,aG)end if af['Visuals/Crosshair/Dot'].Value then
-if aI then ar('FilledCircle',aK,aG+1,ag,aV*0.8,16)end ar('FilledCircle',aK,aG,aT
-,aV,16)end end if aX.Value and aZ<1 then local a_=math.clamp(aZ,0,1)local a0=1-
-a_*a_ local a1=aJ+4+(1-(1-a_)^3)*9 local a2=10-a_*4 local a3=aX.Color.Value for
-a4=1,3 do local a5,a6,a7=a3,0.25,aG+4 if a4==2 then a5,a6,a7=ag,0.85,aG+2 elseif
-a4==3 then a5,a6,a7=a3,1,aG end for a8=1,4 do local a9=math.rad(45+(a8-1)*90)
-local b=Vector2.new(math.sin(a9),-math.cos(a9))ar('Line',aK+b*a1,aK+b*(a1+a2),a5
-,a0*a6,a7)end end end end))end end function a.aQ()local aa=game:GetService
-'Players'local ab=game:GetService'RunService'local ac=a.load'aa'local ad=ac.
-Flags return function()local ae='Onyx Aspect Ratio'ab:BindToRenderStep(ae,Enum.
-RenderPriority.Last.Value+1,function()local af=workspace.CurrentCamera if not af
-or not ad['Extras/Aspect/Enabled'].Value then return end local ag=ad[
-'Extras/Aspect/Width'].Value/100 local ah=ad['Extras/Aspect/Height'].Value/100
-af.CFrame*=CFrame.new(0,0,0,ag,0,0,0,ah,0,0,0,1)end)local af=function(af,ag)if
-ad['Extras/JoinLeave'].Value then ac.Notify(`{af.Name} {ag}`,'info')end end
-local ag=aa.PlayerAdded:Connect(function(ag)af(ag,'joined')end)local ah=aa.
-PlayerRemoving:Connect(function(ah)af(ah,'left')end)ac.OnCleanup(function()ab:
-UnbindFromRenderStep(ae)ag:Disconnect()ah:Disconnect()end)end end function a.aR(
-)local aa=game:GetService'Players'local ab=a.load'aa'local ac=a.load'ae'local ad
-=ab.Flags local ae=aa.LocalPlayer local af='Player'local ag=100 local ah=20
-local ai=100000 return function()local aj=function(aj)local ak=string.match((
-string.gsub(aj,'[<>&%c]','')),'^%s*(.-)%s*$')if ak==''or not utf8.len(ak)then
-return af end local al=utf8.offset(ak,ah+1)return if al then string.sub(ak,1,al-
-1)else ak end local ak=function(ak)local al=string.gsub(string.lower(ak),'[%s,]'
-,'')al=string.gsub(string.gsub(al,'studs?$',''),'st$','')local am=tonumber(al)if
-not am or am~=am or am<0 or am==math.huge then am=ag end return tostring(math.
-round(math.min(am,ai)))end ac.ShowFakeKill=function(al,am)local an=aj(al)local
-aq=ak(am)local ar=if ad['Visuals/KillFeed/Line'].Value=='Killed You'then`<b>{an}</b> killed <b>you</b> at {
+==aV then aC['Bullet Damage']=aT end end)end end function a.aR()local aa=game:
+GetService'Players'local ab=a.load'aa'local ac=a.load'ai'local ad=ab.Flags local
+ae=aa.LocalPlayer local af='Player'local ag=100 local ah=20 local ai=100000
+return function()local aj=function(aj)local ak=string.match((string.gsub(aj,
+'[<>&%c]','')),'^%s*(.-)%s*$')if ak==''or not utf8.len(ak)then return af end
+local al=utf8.offset(ak,ah+1)return if al then string.sub(ak,1,al-1)else ak end
+local ak=function(ak)local al=string.gsub(string.lower(ak),'[%s,]','')al=string.
+gsub(string.gsub(al,'studs?$',''),'st$','')local am=tonumber(al)if not am or am
+~=am or am<0 or am==math.huge then am=ag end return tostring(math.round(math.
+min(am,ai)))end ac.ShowFakeKill=function(al,am)local an=aj(al)local aq=ak(am)
+local ar=if ad['Visuals/KillFeed/Line'].Value=='Killed You'then`<b>{an}</b> killed <b>you</b> at {
 aq} studs`else`<b>{ae.Name}</b> killed <b>{an}</b> at {aq} studs`task.spawn(
 function()local as,at=pcall(function()if ac.Libraries.UserSettings:GetSetting
 'Kill Feed'=='Off'then ab.Notify(
 "Turn on Kill Feed in the game's settings first.",'info')return end ac.Interface
 .GameLogs:Log('Death',ar)end)if not as then warn(`[Onyx] kill feed preview: {at}`
 )end end)end ab.OnCleanup(function()ac.ShowFakeKill=nil end)end end function a.
-aS()local aa=a.load'aa'local ab=a.load'av'local ac=a.load'ae'local ad=aa.Flags
-return function()local ae=false local af=function(af)task.spawn(function()local
-ag,ah=pcall(function()ac.Interface.Map:SetRevealed(af)end)if not ag then warn(`[Onyx] reveal map: {
-ah}`)end end)end aa.OnCleanup(function()if ae then ae=false af(false)end end)ab.
-NewThread(function()while true do local ag=ad['World/RevealMap'].Value==true if
-ag~=ae then ae=ag af(ag)end task.wait(0.25)end end)end end function a.aT()local
-aa=game:GetService'RunService'local ab=game:GetService'Players'local ac=game:
-GetService'UserInputService'local ad=game:GetService'GuiService'local ae=a.load
-'aa'local af=a.load'av'local ag=a.load'ab'local ah=a.load'ae'local ai=a.load'ai'
-local aj=ae.Flags local ak=ab.LocalPlayer local al=0.1 local am=1 local an=8
-local aq=Color3.fromRGB(96,200,120)local ar=Color3.new(0,0,0)local as=Color3.
-new(1,1,1)return function()local at,au=ae.RadarPanel,ae.MapLayer if not at or
-not au then return end local av=function(av,aw,ax)local az=Instance.new(av)for
-aA,aC in aw do az[aA]=aC end az.Parent=ax return az end local aw=function(aw)
-local ax,az={},0 local aA={}function aA.Begin()az=0 end function aA.Put(aC,aD,aE
-,aF,aG,aH)az+=1 local aI=ax[az]if not aI then local aJ=av('Frame',{AnchorPoint=
-Vector2.new(0.5,0.5),BorderSizePixel=0,ZIndex=3},aw)aI={Frame=aJ,Corner=av(
-'UICorner',{CornerRadius=UDim.new(0,0)},aJ),Stroke=av('UIStroke',{Color=ar,
-Thickness=1},aJ)}ax[az]=aI end aC,aD=math.round(aC),math.round(aD)if aI.X~=aC or
-aI.Y~=aD then aI.X,aI.Y=aC,aD aI.Frame.Position=UDim2.fromOffset(aC,aD)end if aI
-.Size~=aE then aI.Size=aE aI.Frame.Size=UDim2.fromOffset(aE,aE)end if aI.Color~=
-aF then aI.Color=aF aI.Frame.BackgroundColor3=aF end if aI.Transparency~=aG then
-aI.Transparency=aG aI.Frame.BackgroundTransparency=aG aI.Stroke.Transparency=aG
-end if aI.Round~=aH then aI.Round=aH aI.Corner.CornerRadius=UDim.new(if aH then
-1 else 0,0)end if not aI.Shown then aI.Shown=true aI.Frame.Visible=true end end
-function aA.End()for aC=az+1,#ax do local aD=ax[aC]if aD.Shown then aD.Shown=
-false aD.Frame.Visible=false end end end return aA end local ax=av('Frame',{Size
-=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(14,14,16),
-BackgroundTransparency=0.3,BorderSizePixel=0},at)av('UICorner',{CornerRadius=
-UDim.new(1,0)},ax)av('UIStroke',{Color=ar,Thickness=2},ax)local az=av('Frame',{
-AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.
-fromScale(0.5,0.5),BackgroundTransparency=1,BorderSizePixel=0},at)av('UICorner',
-{CornerRadius=UDim.new(1,0)},az)av('UIStroke',{Color=as,Transparency=0.85,
-Thickness=1},az)for aA,aC in{{UDim2.fromScale(0.5,0.03),UDim2.new(0,1,0.94,0)},{
-UDim2.fromScale(0.03,0.5),UDim2.new(0.94,0,0,1)}}do av('Frame',{Position=aC[1],
-Size=aC[2],BackgroundColor3=as,BackgroundTransparency=0.85,BorderSizePixel=0},at
-)end av('Frame',{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.fromScale(0.5,0.5
-),Size=UDim2.fromOffset(2,10),BackgroundColor3=as,BorderSizePixel=0,ZIndex=4},at
-)local aA=av('Frame',{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(
-0.5,0.5),Size=UDim2.fromOffset(6,6),BackgroundColor3=as,BorderSizePixel=0,ZIndex
-=4},at)av('UICorner',{CornerRadius=UDim.new(1,0)},aA)av('UIStroke',{Color=ar,
-Thickness=1},aA)local aC=aw(at)local aD=av('Frame',{BackgroundTransparency=1,
-BorderSizePixel=0,ClipsDescendants=true},au)local aE=aw(aD)local aF=av(
-'TextLabel',{AnchorPoint=Vector2.new(0.5,1),Size=UDim2.fromOffset(200,16),
-BackgroundTransparency=1,BorderSizePixel=0,TextColor3=as,TextStrokeColor3=ar,
-TextStrokeTransparency=0,Font=Enum.Font.GothamMedium,TextSize=13,Visible=false,
-ZIndex=5},aD)local aG={}local aH={}local aI={}local aJ local aK=function(aK,aL)
-local aM=aH[aK]if not aM or aL>=aM[2]then local aN,aO=pcall(function()return ah.
-Interface.PlayerList:IsSquadCharacter(aK)end)aM={aN and aO==true,aL+am}aH[aK]=aM
-end return aM[1]end local aL=function(aL)local aM=aI[aL]if not aM then local aN,
-aO=pcall(function()return ah.Interface.Vehicle:GetDisplayName(aL)end)aM=if aN
-and type(aO)=='string'then aO else aL.Name aI[aL]=aM end return aM end local aM=
-function()local aM=ah.Interface.Map local aN=aM.Gui:FindFirstChild'ClipBin'local
-aO=aN and aN:FindFirstChild'DragBin'if not aO then return end local aP=aM.
-getMapPos(Vector3.zero)aJ={Gui=aM.Gui,Clip=aN,Drag=aO,Origin=aP,East=(aM.
-getMapPos(Vector3.new(1000,0,0))-aP)/1000,South=(aM.getMapPos(Vector3.new(0,0,
-1000))-aP)/1000}end local aN=function(aN)local aO={}local aP=os.clock()if aN.
-Players then for aQ,aR in ab:GetPlayers()do local aT=aR~=ak and aR.Character
-local aV=aT and aT:FindFirstChild'HumanoidRootPart'if aV then table.insert(aO,{
-Kind='Players',Part=aV,Color=aK(aT,aP)and aq or nil})end end for aQ in aH do if
-not aQ.Parent then aH[aQ]=nil end end end if aN.Zombies then local aQ=workspace:
-FindFirstChild'Zombies'for aR,aT in if aQ then aQ:GetChildren()else{}do local aV
-=aT:IsA'Model'and(aT:FindFirstChild'HumanoidRootPart'or aT.PrimaryPart)if aV
-then local aX=ai.Of(aT.Name)if ai.Passes(aX)then table.insert(aO,{Kind='Zombies'
-,Part=aV,Name=aX.Label,Unusual=next(aX.Is)~=nil})end end end end if aN.Vehicles
-then local aQ=workspace:FindFirstChild'Vehicles'for aR,aT in if aQ then aQ:
-GetChildren()else{}do if aT:IsA'Model'and aT~=ag.Vehicle then local aV=aT.
-PrimaryPart table.insert(aO,{Kind='Vehicles',Part=aV,Model=aT,Position=if aV
-then nil else aT:GetPivot().Position,Name=aL(aT)})end end for aR in aI do if not
-aR.Parent then aI[aR]=nil end end end aG=aO end local aO=function(aO)local aP=aO
-.Part if aP then return if aP.Parent then aP.Position else nil end return if aO.
-Model.Parent then aO.Position else nil end local aP=function(aP)local aQ=aj[aP]
-return aQ.Color.Value,1-aQ.Color.Alpha end local aQ local aR=function()local aR=
-aj['Visuals/Radar/Size'].Value if aR~=aQ then aQ=aR at.Size=UDim2.fromOffset(aR,
-aR)end local aT=workspace.CurrentCamera if not aT then return end local aV=ak.
-Character and ak.Character:FindFirstChild'HumanoidRootPart'local aX=if aV then
-aV.Position else aT.CFrame.Position local aY=aT.CFrame.RightVector*Vector3.new(1
-,0,1)if aY.Magnitude<1e-3 then return end aY=aY.Unit local aZ=Vector3.new(aY.Z,0
-,-aY.X)local a_=aR/2 local a0=a_-5 local a1=a0/aj['Visuals/Radar/Range'].Value
-local a2={}for a3,a4 in{Players='Visuals/Radar/Players',Zombies=
-'Visuals/Radar/Zombies',Vehicles='Visuals/Radar/Vehicles'}do if aj[a4].Value
-then local a5,a6=aP(a4)a2[a3]={Color=a5,Transparency=a6}end end aC.Begin()for a3
-,a4 in aG do local a5=a2[a4.Kind]local a6=a5 and aO(a4)if a6 then local a7=a6-aX
-local a8,a9=a7:Dot(aY)*a1,-a7:Dot(aZ)*a1 if a8*a8+a9*a9<=a0*a0 then local b=if
-a4.Kind=='Zombies'then(if a4.Unusual then 7 else 4)else 6 aC.Put(a_+a8,a_+a9,b,
-a4.Color or a5.Color,a5.Transparency,a4.Kind~='Vehicles')end end end aC.End()end
-local aT=function(aT,aV)local aX,aY=aJ.Clip.AbsolutePosition,aJ.Clip.
-AbsoluteSize local aZ=aX-au.AbsolutePosition aD.Position=UDim2.fromOffset(aZ.X,
-aZ.Y)aD.Size=UDim2.fromOffset(aY.X,aY.Y)local a_,a0=aJ.Drag.AbsolutePosition-aX,
-aJ.Drag.AbsoluteSize local a1=ac:GetMouseLocation()-ad:GetGuiInset()-aX local a2
-={}if aT then local a3,a4=aP'Visuals/Zombies/Map'a2.Zombies={Color=a3,
-Transparency=a4}end if aV then local a3,a4=aP'Visuals/Vehicles/Map'a2.Vehicles={
-Color=a3,Transparency=a4}end local a3,a4,a5=an aE.Begin()for a6,a7 in aG do
-local a8=a2[a7.Kind]local a9=a8 and aO(a7)if a9 then local b=aJ.Origin+aJ.East*
-a9.X+aJ.South*a9.Z local ba,bb=a_.X+b.X*a0.X,a_.Y+b.Y*a0.Y if ba>=0 and bb>=0
-and ba<=aY.X and bb<=aY.Y then local bc=a7.Kind=='Vehicles'local bd=if bc then 8
-elseif a7.Unusual then 8 else 5 aE.Put(ba,bb,bd,a8.Color,a8.Transparency,not bc)
-local be=(Vector2.new(ba,bb)-a1).Magnitude if be<=a3 then a4,a5,a3=a7,Vector2.
-new(ba,bb),be end end end end aE.End()if a4 then aF.Text=a4.Name aF.Position=
-UDim2.fromOffset(math.round(a5.X),math.round(a5.Y)-6)end aF.Visible=a4~=nil end
-local aV=0 af.Connection(aa.RenderStepped:Connect(function()local aX=aj[
-'Visuals/Radar/Enabled'].Value local aY=aj['Visuals/Zombies/Map'].Value local aZ
-=aj['Visuals/Vehicles/Map'].Value local a_=aJ~=nil and(aY or aZ)and aJ.Gui.
-Enabled at.Visible=aX au.Visible=a_ if not aX and not aY and not aZ then return
-end local a0=os.clock()if a0>=aV then aV=a0+al if not aJ and(aY or aZ)then task.
-spawn(pcall,aM)end if aX or a_ then task.spawn(aN,{Players=aX and aj[
-'Visuals/Radar/Players'].Value,Zombies=(aX and aj['Visuals/Radar/Zombies'].Value
-)or(a_ and aY),Vehicles=(aX and aj['Visuals/Radar/Vehicles'].Value)or(a_ and aZ)
-})end end if aX then aR()end if a_ then aT(aY,aZ)end end))ae.OnCleanup(function(
-)at.Visible=false au.Visible=false end)end end function a.aU()local aa=game:
-GetService'RunService'local ab=game:GetService'Players'local ac=game:GetService
-'CoreGui'local ad=a.load'aa'local ae=a.load'av'local af=a.load'aJ'local ag=a.
-load'ab'local ah=a.load'ae'local ai=ad.Flags local aj=ab.LocalPlayer local ak=
-0.1 local al=25 local am=Color3.fromRGB(210,210,210)return function(an)local aq=
-ac if typeof(gethui)=='function'then pcall(function()aq=gethui()end)end local ar
-=af(ai,ad.OnCleanup,0)if not ar.Ready then warn
-[[[Onyx] vehicle ESP: this executor cannot draw, only the highlight will work]]
-end local as={}local at=function(at)local au=as[at]if not au then local av,aw=
-pcall(function()return ah.Interface.Vehicle:GetDisplayName(at)end)au=if av and
-type(aw)=='string'then aw else at.Name as[at]=au end return au end local au={}
-local av={}local aw=function(aw,ax,az)local aA=au[aw]if not aA or not aA.Parent
-then aA=Instance.new'Highlight'aA.Name='OnyxVehicle'aA.DepthMode=Enum.
-HighlightDepthMode.AlwaysOnTop aA.OutlineTransparency=0 aA.Parent=aq au[aw]=aA
-end local aC=av[aA]if not aC then aC={}av[aA]=aC aA.Adornee=aw end if aC.Color~=
-ax then aC.Color=ax aA.FillColor=ax aA.OutlineColor=ax end if aC.Opacity~=az
-then aC.Opacity=az aA.FillTransparency=1-az*0.35 end if not aC.Enabled then aC.
-Enabled=true aA.Enabled=true end end local ax=function(ax)local az=au[ax]local
-aA=az and av[az]if aA and aA.Enabled then aA.Enabled=false az.Enabled=false end
-end local az=CFrame.identity local aA,aC,aD=0,0,1 local aE=function(aE,aF)local
-aG=az*aE local aH=aF*0.5 local aI=aG.Position local aJ=aG.XVector*aH.X local aK=
-aG.YVector*aH.Y local aL=aG.ZVector*aH.Z local aM,aN,aO,aP=math.huge,math.huge,-
-math.huge,-math.huge for aQ=0,7 do local aR=aI+(if aQ%2==0 then aJ else-aJ)+(if
-aQ%4<2 then aK else-aK)+(if aQ<4 then aL else-aL)local aT=-aR.Z if aT<=ak then
-return nil end local aV=aA+aR.X/aT*aD local aX=aC-aR.Y/aT*aD if aV<aM then aM=aV
-end if aV>aO then aO=aV end if aX<aN then aN=aX end if aX>aP then aP=aX end end
-return aM,aN,aO,aP end local aF=function(aF)local aG=az*aF local aH=-aG.Z if aH
-<=ak then return nil end return Vector2.new(aA+aG.X/aH*aD,aC-aG.Y/aH*aD)end
-local aG=function(aG)local aH=ai[aG]return aH.Color.Value,1-aH.Color.Alpha end
-local aH=function(aH,aI,aJ,aK,aL)ar.Body(aH)local aM,aN,aO,aP=aE(aI,aJ)local aQ=
-ar.Fade(aK,aL.MaxDistance)if not aM then local aR=aF(aI.Position)if aR and aL.
-Names then ar.Text(at(aH),aR,aL.NameColor,aL.NameOpacity*aQ)end return end if aO
-<0 or aM>aA*2 or aP<0 or aN>aC*2 then return end aM,aN=math.floor(aM)-1,math.
-floor(aN)-1 aO,aP=math.ceil(aO)+1,math.ceil(aP)+1 local aR=(aM+aO)/2 if aL.Boxes
-then ar.Box(aM,aN,aO,aP,aL.BoxColor,aL.BoxOpacity*aQ,aL.BoxStyle,aL.BoxFill)end
-if aL.Tracers then ar.Snapline(Vector2.new(aA,aC*2),Vector2.new(aR,aP),aL.
-TracerColor,aL.TracerOpacity*aQ)end if aL.Names then ar.Text(at(aH),Vector2.new(
-aR,aN-ar.TextSize-2),aL.NameColor,aL.NameOpacity*aQ)end if aL.Distance then ar.
-Text(string.format('%d studs',math.round(aK)),Vector2.new(aR,aP+2),am,aQ)end end
-local aI={}local aJ=0 local aK=function(aK)if aK-aJ<1 then return end aJ=aK
-local aL=workspace:FindFirstChild'Vehicles'for aM,aN in{as,au,aI}do for aO,aP in
-aN do if aO.Parent~=aL then if aN==au then av[aP]=nil pcall(aP.Destroy,aP)end aN
-[aO]=nil end end end end local aL=function(aL,aM)local aN=aI[aL]local aO=aL.
-PrimaryPart if aN and aM<aN.Until then if aN.Offset and aO and aO.Parent then
-return aO.CFrame*aN.Offset,aN.Size elseif not aN.Offset then return aN.Frame,aN.
-Size end end local aP,aQ=aL:GetBoundingBox()if aN then table.clear(aN)else aN={}
-aI[aL]=aN end aN.Size=aQ if aO and aO.Parent then aN.Offset=aO.CFrame:
-ToObjectSpace(aP)aN.Until=aM+1+math.random()else aN.Frame=aP aN.Until=aM+0.2 end
-return aP,aQ end local aM={}local aN={}local aO=false local aP=function(aP,aQ)
-return aP.Distance<aQ.Distance end local aQ=function()for aQ in au do ax(aQ)end
-end ae.Connection(aa.RenderStepped:Connect(function()ar.Begin()aK(os.clock())if
-not ai['Visuals/Vehicles/Enabled'].Value then if not aO then aQ()aO=true end
-return end aO=false local aR=workspace.CurrentCamera local aT=workspace:
-FindFirstChild'Vehicles'if not aR or not aT then return end local aV=aR.
-ViewportSize az=aR.CFrame:Inverse()aA,aC=aV.X/2,aV.Y/2 aD=aC/math.tan(math.rad(
-aR.FieldOfView)/2)aM.Boxes=ai['Visuals/Vehicles/Boxes'].Value aM.BoxColor,aM.
-BoxOpacity=aG'Visuals/Vehicles/Boxes'aM.BoxStyle=ai['Visuals/Vehicles/BoxStyle']
-.Value aM.Names=ai['Visuals/Vehicles/Names'].Value aM.NameColor,aM.NameOpacity=
-aG'Visuals/Vehicles/Names'aM.Distance=ai['Visuals/Vehicles/Distance'].Value aM.
-Tracers=ai['Visuals/Vehicles/Tracers'].Value aM.TracerColor,aM.TracerOpacity=aG
-'Visuals/Vehicles/Tracers'local aX=ai['Visuals/Vehicles/Highlight'].Value local
-aY,aZ=aG'Visuals/Vehicles/Highlight'local a_=ai['Visuals/Vehicles/MaxDistance'].
-Value aM.MaxDistance=a_ aM.BoxFill=ai['Visuals/Vehicles/BoxFill'].Value local a0
-=aj.Character and aj.Character:FindFirstChild'HumanoidRootPart'local a1=if a0
-then a0.Position else aR.CFrame.Position local a2=os.clock()table.clear(aN)for
-a3,a4 in aT:GetChildren()do local a5=a4:IsA'Model'and a4.PrimaryPart local a6=a5
-and(a5.Position-a1).Magnitude>a_+100 if a4:IsA'Model'and a4~=ag.Vehicle and not
-a6 then local a7,a8=aL(a4,a2)local a9=(a7.Position-a1).Magnitude if a9<=a_ then
-table.insert(aN,{Model=a4,Frame=a7,Size=a8,Distance=a9})continue end end ax(a4)
-end table.sort(aN,aP)for a3,a4 in aN do if aX and a3<=al then aw(a4.Model,aY,aZ)
-else ax(a4.Model)end end for a3=#aN,1,-1 do local a4=aN[a3]aH(a4.Model,a4.Frame,
-a4.Size,a4.Distance,aM)end end))ad.OnCleanup(function()for aR,aT in au do pcall(
-aT.Destroy,aT)end table.clear(au)table.clear(av)end)end end function a.aV()local
-aa=game:GetService'Players'local ab=game:GetService'RunService'local ac=game:
-GetService'UserInputService'local ad=a.load'aa'local ae=a.load'b'local af=a.load
-'av'local ag=a.load'ae'local ah=ad.Flags local ai=4 local aj='Onyx Third Person'
-return function(ak)local al for am,an in ae.GetUpvalues(ag.Libraries.Network.Add
-)do if type(an)=='table'and rawget(an,'Teleport Sequence')then al=an break end
-end local am=al and al['Teleport Sequence']local an=0 local aq=function(...)an+=
-1 local aq=table.pack(pcall(am,...))an-=1 if not aq[1]then error(aq[2],0)end
-return table.unpack(aq,2,aq.n)end local ar,as,at,au=false,false local av=false
-local aw local ax,az=1.5,6 local aA,aC=false,0 local aD local aE=false if al
-then al['Teleport Sequence']=function(aF,...)if aD and typeof(aF)=='Vector3'then
-local aG=aD()aD=nil if aG then aF,aE=aG,true end end local aG=table.pack(aq(aF,
-...))if ag.FlyResync then ag.FlyResync()end if aA then aC=os.clock()+ax end
-return table.unpack(aG,1,aG.n)end ad.OnCleanup(function()al['Teleport Sequence']
-=am end)end local aF=0 local aG=al and al.Rubberbanding if aG then al.
-Rubberbanding=function(aH,...)if aH then aF=os.clock()if ag.Flying and ag.
-Flying()then return nil end end return aG(aH,...)end ad.OnCleanup(function()al.
-Rubberbanding=aG end)end local aH=function(aH)if as then return end local aI=ag.
-Classes.Players.get()local aJ=aI and aI.Character if not aJ or not aJ.RootPart
-then ad.Notify('Spawn in first.','info')return end if not am then ad.Notify(
-"The game's teleport was not found.",'info')return end as=true local aK,aL=
-pcall(aq,aH,true,true)as=false if ag.FlyResync then ag.FlyResync()end if not aK
-then warn('[Onyx] teleport:',aL)end end local aI=24 local aJ=3.2 local aK,aL=
-false,false local aM,aN local aO=false local aP=false local aQ=2 local aR=50
-local aT local aV=0 local aX=true local aY=false local aZ local a_=false local
-a0=function(a0)local a1=a0.Humanoid:GetState()return a1==Enum.HumanoidStateType.
-Freefall or a1==Enum.HumanoidStateType.Ragdoll or a1==Enum.HumanoidStateType.
-FallingDown end local a1=function(a1,a2)local a3=RaycastParams.new()a3.
-FilterType=Enum.RaycastFilterType.Exclude a3.FilterDescendantsInstances={a1.
-Instance,workspace:FindFirstChild'Effects',workspace:FindFirstChild'Characters',
-workspace:FindFirstChild'Zombies'}a3.RespectCanCollide=true local a4=a2 or a1.
-RootPart.Position local a5=workspace:Raycast(a4,Vector3.new(0,-1E3,0),a3)if not
-a5 then return math.huge,nil end return a4.Y-a5.Position.Y,a5.Position end local
-a2=RaycastParams.new()a2.FilterType=Enum.RaycastFilterType.Include a2.
-FilterDescendantsInstances={workspace.Terrain}local a3=function(a3)local a4=
-workspace:Raycast(a3+Vector3.new(0,40,0),Vector3.new(0,-40-aJ,0),a2)if a4 then
-return Vector3.new(a3.X,a4.Position.Y+aJ,a3.Z)end return a3 end local a4=
-function(a4)local a5=ag.Configs.Keybinds.Character[a4].Key if typeof(a5)~=
-'EnumItem'then return false end if a5.EnumType==Enum.UserInputType then return
-ac:IsMouseButtonPressed(a5)end return ac:IsKeyDown(a5)end local a5,a6,a7={}local
-a8=function()if not a6 then return end for a8,a9 in a5 do pcall(a6.
-SetStateEnabled,a6,a8,a9)end a6,a7,a5=nil,nil,{}end local a9=function(a9,b)if a6
-==a9 and a7==b then return end a8()a6,a7=a9,b local ba={[b]=true,[Enum.
-HumanoidStateType.Dead]=true,[Enum.HumanoidStateType.None]=true}if b==Enum.
-HumanoidStateType.Freefall or b==Enum.HumanoidStateType.Ragdoll then ba[Enum.
-HumanoidStateType.Freefall]=true ba[Enum.HumanoidStateType.Ragdoll]=true end for
-bb,bc in Enum.HumanoidStateType:GetEnumItems()do local bd=ba[bc]==true if not bd
-or bc==b then a5[bc]=a9:GetStateEnabled(bc)a9:SetStateEnabled(bc,bd)end end end
-local b=function(b,ba,bb,bc)local bd,be=b.Humanoid,b.RootPart a9(bd,bb)if bd:
-GetState()~=bb then bd:ChangeState(bb)end local bf=CFrame.new(ba)*be.CFrame.
-Rotation be.CFrame=bf b.RenderCFrame=bf be.AssemblyLinearVelocity=Vector3.new(0,
-workspace.Gravity*bc,0)b.FallingStarted=ba.Y end local ba=0.8 local bb=0 local
-bc=function(bc,bd,be)local bf,bg=pcall(function()local bf={Start=bd,HighGrab=be}
-ag.Libraries.Network:Send('Character Vault',ag.Libraries.Packets:Encode('Vault',
-bf,bc.PacketKey))end)if not bf then warn('[Onyx] fly:',bg)end end local bd=
-function(bd)if os.clock()-bb<ba then return end bb=os.clock()bc(bd,bd.RootPart.
-CFrame,0)end local be=function(be)local bf=be.RootPart local bg=bf.CFrame.
-LookVector*Vector3.new(1,0,1)local bh=if bg.Magnitude>0.01 then CFrame.lookAt(bf
-.Position,bf.Position+bg)else bf.CFrame pcall(function()be.Animator:RunAction(
-'Vault',false,1)end)bb=os.clock()bc(be,bh,0)end local bf=ag.Configs.Character
-local bg=bf and bf.moveStateSolve if bg then local bh=function(bh,bi,bj,bk,c,d)
-if aK or aL then d=nil end return bg(bh,bi,bj,bk,c,d)end if pcall(function()bf.
-moveStateSolve=bh end)then ad.OnCleanup(function()if bf.moveStateSolve==bh then
-bf.moveStateSolve=bg end end)else warn
-'[Onyx] fly: the move state rule could not be replaced'end end local bh=function
-(bh)local bi=ag.Classes.Players.get()local bj=bi and bi.Character local bk=bj
-and bj.RootPart local c=ah['Misc/Fly/Enabled'].Value if an>0 then aM,aT=nil,nil
-return end if aO or not bk or not bk.Parent or bj.Health:Get()<=0 or bj.Sitting
-or bj.Vehicle or bj.Climbing then aK,aL=false,false aM=nil aT,aZ,aV,aX,aY=nil,
-nil,0,true,false if aP then aP=false if bj then bj.RunningInput=false end end
-a8()return end local d=ah['Misc/Fly/SafeTakeoff'].Value if not a0(bj)then aT=nil
-if not aK and not aL then aX=true end elseif bj.Humanoid:GetState()==Enum.
-HumanoidStateType.Freefall and bk.AssemblyLinearVelocity.Y>1 then aT=nil else aT
-=aT or os.clock()end local e=aT~=nil and os.clock()-aT>=aQ if d and e and aX and
-not c and not aK and not aL then aV=math.min(bk.AssemblyLinearVelocity.Y,0)ah[
-'Misc/Fly/Enabled']:Set(true)c=true ad.Notify(
-'Safe takeoff: you were falling, so flight has started.','info')end if c then if
-not aK then aY,aZ,a_=false,nil,false end aK,aL=true,false elseif aK then aK,aL,
-aX=false,true,false aV=0 end if not aK and not aL then aM=nil a8()return end if
-not aM or aN~=bk then aM,aN=bk.Position,bk end local f=if aL or(d and not aY)or
-aV<0 then a1(bj,aM)else math.huge if aL and ag.WaterFloor then local g=ag.
-WaterFloor(aM)if g and aM.Y-g>2 then f=aM.Y-g end end if aL and f<=aJ+1 then aL=
-false if aP then aP,bj.RunningInput=false,false end bk.CFrame=CFrame.new(aM)*bk.
-CFrame.Rotation bk.AssemblyLinearVelocity=Vector3.zero aM=nil a8()bj.Humanoid:
-ChangeState(Enum.HumanoidStateType.Running)return end local g=ah[
-'Misc/Fly/Speed'].Value local h=Vector3.zero local i=ac:GetFocusedTextBox()~=nil
-if not i and not ag.FreeCamActive then local j=bj.MoveVector if j.Magnitude>0.01
-then h=workspace.CurrentCamera.CFrame:VectorToWorldSpace(j.Unit)end if aK then
-if a4'Jump'then h+=Vector3.yAxis end if ac:IsKeyDown(Enum.KeyCode.LeftControl)
-then h-=Vector3.yAxis end if ac:IsKeyDown(Enum.KeyCode.LeftShift)then g*=ah[
-'Misc/Fly/Boost'].Value end end end if h.Magnitude>0.01 then h=h.Unit*g end if
-aK and d and not aY and not a_ then a_=true local j=f<=aJ+3 or(ag.OnWater~=nil
-and ag.OnWater())if not j or a0(bj)then aY=true else ad.Notify(
-'Safe takeoff: speed is limited until you are up.','info')be(bj)end end if aK
-and d and not aY then local j=ah['Misc/Fly/TakeoffSpeed'].Value if h.Magnitude>j
-then h=h.Unit*j end if f<aR-0.5 or not a0(bj)then aZ=nil else aZ=aZ or os.clock(
-)if os.clock()-aZ>=ah['Misc/Fly/TakeoffWait'].Value then aY=true ad.Notify(
-'Safe takeoff done: full speed.','check')end end end if aK and aV<0 then aV=if f
-<=aJ+3 then 0 else math.min(aV*(1-math.min(bh*3,1)),0)aV=if aV>-1 then 0 else aV
-if bh>0 then aV=math.max(aV,-math.max(f-aJ,0)/bh)end h+=Vector3.yAxis*aV end if
-aL then h=Vector3.new(h.X,-aI,h.Z)end local j=Vector3.new(h.X,0,h.Z).Magnitude>
-16 if j then bj.RunningInput=true elseif aP then bj.RunningInput=false end aP=j
-local k=aM+h*bh if h.X~=0 or h.Z~=0 then k=a3(k)end aM=k bd(bj)b(bj,k,Enum.
-HumanoidStateType.Freefall,bh)end ab:BindToRenderStep('Onyx Fly Pin',1,function(
-)if aO or an>0 or not aM or not(aK or aL)then return end local bi=ag.Classes.
-Players.get()local bj=bi and bi.Character local bk=bj and bj.RootPart if bk and
-bk==aN and bk.Parent then local c=CFrame.new(aM)*bk.CFrame.Rotation bk.CFrame=c
-bj.RenderCFrame=c end end)ag.FlyResync=function()aM=nil end af.Connection(ab.
-Stepped:Connect(function(bi,bj)bh(bj)end))ag.Flying=function()return aK or aL
-end ad.OnCleanup(function()if aP then local bi=ag.Classes.Players.get()if bi and
-bi.Character then bi.Character.RunningInput=false end end aK,aL=false,false a8()
-pcall(ab.UnbindFromRenderStep,ab,'Onyx Fly Pin')ag.Flying,ag.FlyResync=nil,nil
-end)local bi=10 local bj local bk=function(bk)local c=ag.Classes.Players.get()
-return c.Character~=bk or bk.Health:Get()<=0 end local c=function(c,d)local e=d.
-Position local f=os.clock()local g=ah['Misc/Kill/Speed'].Value local h d.CFrame=
-d.CFrame+Vector3.new(0,ah['Misc/Kill/Height'].Value,0)d.AssemblyLinearVelocity=
-Vector3.new(0,-g,0)c.FallingStarted=d.Position.Y while os.clock()-f<9 do task.
-wait()if bk(c)then return true end if not d.Parent then local i=os.clock()while
-os.clock()-i<4 do if bk(c)then return true end task.wait(0.1)end return false
-end if aF>=f then return false end if d.Position.Y<e.Y+25 and os.clock()-f>0.2
-then h=h or os.clock()if os.clock()-h>0.9 then return false end else local i=d.
-AssemblyLinearVelocity if i.Y>-g then d.AssemblyLinearVelocity=Vector3.new(i.X,-
-g,i.Z)end end end return false end local d=function()if aO then return nil end
-local d=ag.Classes.Players.get()local e=d and d.Character local f=e and e.
-RootPart if not f then ad.Notify('Spawn in first.','info')return false elseif e.
-Sitting then ad.Notify('Get out of the vehicle first.','info')return false end
-aO=true at,av=f.Position,true task.delay(150,function()av=false end)local g=
-false for h=1,bi do f=e.RootPart if bk(e)then g=true break end if not f or not f
-.Parent then break end if h>1 then ad.Notify(`Force kill: try {h} of {bi}`,
-'info')end if c(e,f)then g=true break end local i=os.clock()while e.
-Rubberbanding and os.clock()-i<5 and not bk(e)do task.wait(0.1)end if bk(e)then
-g=true break end task.wait(0.15)end aO=false if not g then av=false ad.Notify(
-'Force kill did not work.','info')end return g end function aw(e)if typeof(e)~=
-'Instance'or not e.Parent then return nil end local f=e:FindFirstChild'Seats'
-local g=f and f:FindFirstChild'Driver'local h=if g and g:IsA'BasePart'then g
-else e.PrimaryPart if not h then return nil end local i,j=e:GetBoundingBox()
-local k=(math.abs(i.RightVector.Y)*j.X+math.abs(i.UpVector.Y)*j.Y+math.abs(i.
-LookVector.Y)*j.Z)/2 local l=h.Position return Vector3.new(l.X,math.clamp(i.
-Position.Y-k+9,l.Y+3,l.Y+8),l.Z)end local e={}local f=function()local f=
-workspace:FindFirstChild'Vehicles'local g,h,i={},{},{}if not f then return g end
-for j in e do if not j.Parent then e[j]=nil end end for j,k in f:GetChildren()do
-if k:IsA'Model'then table.insert(i,k)if e[k]then h[e[k] ]=true end end end for j
-,k in i do local l=e[k]if not l then local m=1 while h[`{k.Name} {m}`]do m+=1
-end l=`{k.Name} {m}`e[k],h[l]=l,true end table.insert(g,{Label=l,Model=k})end
-table.sort(g,function(j,k)return j.Label<k.Label end)return g end ag.Teleport={
-Vehicles=f,Kill=function()af.NewThread(d)end,Visit=function(g)if not g or g.
-Parent~=aa then ad.Notify('That player is not here anymore.','info')return end
-bj={Name=ag.ShownName(g,true),Gone='They are not in the server anymore.',Where=
-function()local h=g.Parent==aa and g.Character and g.Character:FindFirstChild
-'HumanoidRootPart'return h and h.Position+Vector3.new(0,3,0)end}af.NewThread(
-function()if d()==false then bj=nil end end)end,VisitVehicle=function(g)if not
-aw(g)then ad.Notify('That vehicle is gone.','info')return end bj={Name=`the {g.
-Name}`,Gone='That vehicle is gone.',Where=function()return aw(g)end}af.
-NewThread(function()if d()==false then bj=nil end end)end,VisitPoint=function(g,
-h)bj={Name=h,Where=function()return g end}af.NewThread(function()if d()==false
-then bj=nil end end)end,Hold=function(g)an+=if g then 1 else-1 if not g and ag.
-FlyResync then ag.FlyResync()end end}ad.OnCleanup(function()ag.Teleport=nil ag.
-SpawnDestination,ag.SpawnMoved=nil,nil end)af.NewThread(function()local g while
-true do task.wait(1)local h=ag.VehicleDropdown if h and ad.Window.Visible then
-local i={}for j,k in f()do table.insert(i,k.Label)end local j=table.concat(i,'|'
-)if j~=g then g=j h:SetOptions(i)end end end end)local g=ag.Classes.Players.get(
-)af.Connection(ab.Heartbeat:Connect(function()local h=g.Character local i=h and
-h.RootPart if not av and i and i.Parent and h.Health:Get()>0 then at=i.Position
-end end))local h=function(h)local i=workspace:FindFirstChild'Map'local j,k,l=
-pcall(function()local j=Ray.new(h,Vector3.new(0,-5E3,0))return ag.Libraries.
-Raycasting:CastWithWhiteList(j,{i.Elements,i.Terrain})end)if not j or not k then
-return nil end return if h.Y-l.Y<=8 then h else l+Vector3.new(0,3,0)end af.
-Connection(g.CharacterRemoving:Connect(function(i)if at and i.Health and i.
-Health:Get()<=0 then au=h(at)ar=au~=nil local j,k=bj,au ag.SpawnMoved=false if j
-then ag.SpawnDestination=j.Where elseif ah['Misc/Respawn/Enabled'].Value and k
-then ag.SpawnDestination=function()return k+Vector3.new(0,1,0)end end end end))
-af.Connection(g.CharacterAdded:Connect(function(i)av=false ag.SpawnDestination=
-nil if ag.SpawnMoved then ag.SpawnMoved=false local j=bj bj,ar=nil,false ad.
-Notify(if j then`Spawned next to {j.Name}.`else'Spawned where you died.','info')
-return end local j=bj bj=nil local k if j then k=j.Where elseif ar and ah[
-'Misc/Respawn/Enabled'].Value and au then k=function()return au+Vector3.new(0,1,
-0)end end ar=false if not k then return end local l=os.clock()aA,aC,aE,aD=true,l
-+ax,false,k af.NewThread(function()while not aE and(os.clock()-l<az or os.clock(
-)<aC)do task.wait(0.1)end aA,aD=false,nil local m=if j then j.Name else nil if
-aE then ad.Notify(if m then`Sent to {m}.`else'Sent back to where you died.',
-'info')return end if g.Character~=i or(not j and not ah['Misc/Respawn/Enabled'].
-Value)then return end local n=k()if not n then ad.Notify(if j then j.Gone else
-'They are not in the server anymore.','info')return end ad.Notify(if m then`Teleporting to {
-m}.`else'Teleporting back to where you died.','info')aH(n)end)end))local i,j,k=0
-,0 local l,m=0,os.clock()local n=function()if k then if k.Parent then k.CFrame=k
-.CFrame*CFrame.Angles(0,-i,0)end k,i=nil,0 end end ag.SpinReport=function()if
-not ah['Misc/Spin/Enabled'].Value then m=os.clock()return nil end local o=os.
-clock()local p=(math.rad(ah['Misc/Spin/Speed'].Value)*(o-m))%(math.pi*2)m=o if p
-<math.rad(30)or p>math.rad(330)then p+=math.pi*2/3 end l=(l+p)%(math.pi*2)return
-l end af.Connection(ab.PreAnimation:Connect(n))ab:BindToRenderStep('Onyx Spin',
-Enum.RenderPriority.Last.Value+1,function(o)n()if not ah['Misc/Spin/Enabled'].
-Value then return end local p=ag.Classes.Players.get()local q=p and p.Character
-local r=q and q.RootPart if not r or not r.Parent or q.Destroyed or q.Sitting or
-q.Climbing or q.Vehicle then return end j=(j+math.rad(ah['Misc/Spin/Speed'].
-Value)*o)%(math.pi*2)r.CFrame=r.CFrame*CFrame.Angles(0,j,0)k,i=r,j end)ad.
-OnCleanup(function()pcall(ab.UnbindFromRenderStep,ab,'Onyx Spin')n()ag.
-SpinReport=nil end)local o=ag.Libraries.Cameras local p repeat p=o:GetCamera
-'Character'if not p then task.wait(1)end until p local q local r=pcall(function(
-)q=debug.getupvalue(p.Step,1)assert(typeof(q)=='function'and typeof(debug.
-getupvalue(q,1))=='function'and rawequal(debug.getupvalue(q,11),q)and type(debug
-.getupvalue(q,2))=='boolean'and type(debug.getupvalue(q,3))=='number'and type(
-debug.getupvalue(q,8))=='number')end)if r then ab:BindToRenderStep(aj,9,function
-()if not ah['Misc/ThirdPerson'].Value or not p.Enabled or p.VehicleBase then
-return end local s=p.Character if not s or s.Destroyed then return end s.
-AimSnapRequested=false p.AimSnapped=false local t=debug.getupvalue(q,3)if p.
-FirstPerson or p.FirstPersonReturn or t<ai then local u=debug.getupvalue(q,8)p.
-FirstPerson=false p.FirstPersonReturn=nil debug.setupvalue(q,3,math.max(u,ai))
-end end)ad.OnCleanup(function()ab:UnbindFromRenderStep(aj)end)else warn
-[[[Onyx] third person lock: the camera's setCameraOffsets did not match]]end end
-end function a.aW()local aa=game:GetService'RunService'local ab=game:GetService
-'UserInputService'local ac=a.load'aa'local ad=a.load'aC'local ae=a.load'av'local
-af=a.load'ae'local ag=ac.Flags local ah=1.6666666666666665E-2 local ai=function(
-)local ai=af.Classes.Players.get()local aj=ai and ai.Character if not aj or not
-aj.Sitting or not aj.IsVehicleDriver or not aj.Vehicle then return nil end local
-ak=af.Classes.VehicleControler.get(aj.Vehicle)if ak and not ak.Destroyed and ak.
-DriverSeat and ak.Config then return ak end return nil end local aj=function(aj,
-ak,al)local am=Vector3.new(ak.X,0,ak.Z)if am.Magnitude<1e-3 then am=Vector3.new(
-aj.CFrame.LookVector.X,0,aj.CFrame.LookVector.Z)end if am.Magnitude<1e-3 then am
-=Vector3.new(0,0,-1)end return CFrame.lookAt(al or Vector3.zero,(al or Vector3.
-zero)+am.Unit)end local ak=function(ak,al,am)local an,aq=(al.Rotation*ak.CFrame.
-Rotation:Inverse()):ToAxisAngle()if aq~=aq or an.Magnitude<1e-3 then return
-Vector3.zero end return an.Unit*aq*am end local al=function(al,am,an,aq,ar)local
-as,at=(am.Rotation*al.CFrame.Rotation:Inverse()):ToAxisAngle()if at~=at or as.
-Magnitude<1e-3 then return CFrame.identity end local au=at*(1-math.exp(-an*aq))
-if ar then au=math.min(au,ar*aq)end local av=al.Position return CFrame.new(av)*
-CFrame.fromAxisAngle(as.Unit,au)*CFrame.new(-av)end return function(am)local an,
-aq,ar={},0 local as=function(as)if ar~=as.Instance or os.clock()-aq>1 then ar,aq
-=as.Instance,os.clock()table.clear(an)local at={}for au,av in as.Instance:
-GetDescendants()do if av:IsA'BasePart'and not av.Anchored then local aw=av.
-AssemblyRootPart if aw and not at[aw]then at[aw]=true table.insert(an,aw)end end
-end end return an end local at={}local au=function(au,av,aw)table.clear(at)local
-ax=CFrame.new(av)*aw for az,aA in as(au)do aA.AssemblyLinearVelocity=Vector3.
-zero aA.AssemblyAngularVelocity=Vector3.zero aA.CFrame=ax*aA.CFrame at[aA]=aA.
-CFrame end end ae.Connection(aa.PostSimulation:Connect(function()if next(at)==
-nil then return end for av,aw in at do if av.Parent then av.CFrame=aw av.
-AssemblyLinearVelocity=Vector3.zero av.AssemblyAngularVelocity=Vector3.zero end
-end table.clear(at)end))local av={}local aw=function(aw,ax,az)local aA=av[aw]if
-not aA then aA={}av[aw]=aA end if aA[ax]==nil then aA[ax]=aw[ax]end if aw[ax]~=
-az then aw[ax]=az end end local ax=function(ax,az)local aA=av[ax]if aA and aA[az
-]~=nil then return aA[az]end return ax[az]end local az=function()for az,aA in av
-do for aC,aD in aA do pcall(function()az[aC]=aD end)end end table.clear(av)end
-ac.OnCleanup(az)local aA=function(aA)local aC=aA.Config.Physics if type(aC)~=
-'table'then return end local aD=ag['Misc/Vehicle/Speed'].Value aw(aC,
-'DriveSpeed',ax(aC,'DriveSpeed')*aD)aw(aC,'ReverseSpeed',ax(aC,'ReverseSpeed')*
-aD)local aE=ag['Misc/Vehicle/FullSteering'].Value aw(aC,'FullSteeringUntil',if
-aE then 1e5 else ax(aC,'FullSteeringUntil'))aw(aC,'NoSteeringAfter',if aE then
-100001 else ax(aC,'NoSteeringAfter'))local aF=ag['Misc/Vehicle/Grip'].Value if
-type(aC.Wheels)=='table'then for aG,aH in aC.Wheels do if type(aH)=='table'and
-type(aH.Friction)=='number'then aw(aH,'Friction',ax(aH,'Friction')*aF)end end
-end local aG=ag['Misc/Vehicle/AllTerrain'].Value local aH=aC.MaterialGrip if
-type(aH)=='table'and type(aH.Default)=='table'then local aI=aH.Default for aJ,aK
-in aH do if aJ~='Default'and type(aK)=='table'then aw(aK,'Friction',if aG then
-ax(aI,'Friction')else ax(aK,'Friction'))aw(aK,'Speed',if aG then ax(aI,'Speed')
-else ax(aK,'Speed'))end end end if type(aC.Wheels)=='table'then local aI=1 if
-type(aH)=='table'then for aJ,aK in aH do if type(aK)=='table'and type(aK.
-Friction)=='number'then aI=math.max(aI,aK.Friction)end end end for aJ,aK in aC.
-Wheels do if type(aK)=='table'and type(aK.Friction)=='number'and aK.Friction*aI>
-2 then aw(aK,'Friction',2/aI)end end end local aI=ag['Misc/Vehicle/Torque'].
-Value for aJ,aK in aA.Wheels:GetChildren()do local aL=aK:FindFirstChild
-'Drive Motor'if aL and aL:IsA'HingeConstraint'then aw(aL,'MotorMaxTorque',ax(aL,
-'MotorMaxTorque')*aI)end end end local aC=function()local aC=ai()if not aC then
-ac.Notify("Get in the driver's seat first.",'info')return end local aD=aC.
-DriverSeat local aE=aj(aD,aD.CFrame.LookVector,aD.Position+Vector3.new(0,4,0))
-local aF=aC.Instance aF:PivotTo(aE*aD.CFrame:ToObjectSpace(aF:GetPivot()))for aG
-,aH in as(aC)do aH.AssemblyLinearVelocity=Vector3.zero aH.
-AssemblyAngularVelocity=Vector3.zero end end af.Vehicle={FlipUpright=aC}local aD
-=function(aD)return not af.FreeCamActive and ab:IsKeyDown(aD)and ab:
-GetFocusedTextBox()==nil end local aE,aF=0 ae.Connection(aa.RenderStepped:
-Connect(function()local aG=ai()if not aG then aF=nil return end if ag[
-'Misc/Vehicle/AlwaysDrivable'].Value then aG.Drivable=true end local aH=os.
-clock()if aF~=aG or aH-aE>=0.1 then aF,aE=aG,aH pcall(aA,aG)end end))local aG=60
-local aH=function(aH,aI,aJ)local aK=math.max(aG,ag['Misc/Vehicle/Fly/Speed'].
-Value/ag['Misc/Vehicle/Fly/Ramp'].Value)local aL=aI-aH local aM=aK*aJ return if
-aL.Magnitude<=aM then aI else aH+aL.Unit*aM end local aI,aJ=10,2.5 local aK,aL,
-aM,aN=Vector3.zero,false,false,0 local aO=RaycastParams.new()aO.FilterType=Enum.
-RaycastFilterType.Exclude local aP,aQ,aR,aT=0,Vector3.zero,(CFrame.identity)
-local aV=function(aV,aX)local aY=af.Classes.Players.get()local aZ=aY and aY.
-Character aO.FilterDescendantsInstances={aV.Instance,aZ and aZ.Instance or nil}
-aO.CollisionGroup=aV.DriverSeat.CollisionGroup local a_=aV.Instance local a0=a_:
-GetPivot()local a1=os.clock()if aT~=a_ or a1>aP then local a2,a3=a_:
-GetBoundingBox()aT,aP,aQ,aR=a_,a1+2,a3,a0:ToObjectSpace(a2)end local a2,a3=
-pcall(workspace.Blockcast,workspace,a0*aR,aQ,aX,aO)return if a2 then a3 else nil
-end local aX=function(aX)local aY=aX.Instance:GetPivot()local aZ=(aY*aR).
-Position return workspace:Raycast(aZ,Vector3.new(0,-(aQ.Y/2+3),0),aO)~=nil end
-local aY,aZ,a_=0 local a0=RaycastParams.new()a0.FilterType=Enum.
-RaycastFilterType.Exclude local a1=function(a1,a2)local a3=ag[
-'Misc/Vehicle/Fly/Limit']if not a3 or not a3.Value then return a2 end local a4=
-a1.DriverSeat local a5=os.clock()if a_~=a1.Instance or a5-aY>0.1 then local a6=
-af.Classes.Players.get()local a7=a6 and a6.Character a0.
-FilterDescendantsInstances={a1.Instance,a7 and a7.Instance or nil}local a8=
-workspace:Raycast(a4.Position,Vector3.new(0,-3E3,0),a0)aZ,aY,a_=if a8 then a8.
-Position.Y else nil,a5,a1.Instance end if not aZ then return a2 end local a6=ag[
-'Misc/Vehicle/Fly/Height'].Value local a7=a4.Position.Y-aZ local a8=a7-a6 if a8>
-2 then return Vector3.new(a2.X,math.min(a2.Y,-math.min(a8,aI)),a2.Z)elseif a2.Y>
-0 then return Vector3.new(a2.X,a2.Y*math.clamp(-a8/5,0,1),a2.Z)end return a2 end
-local a2=function(a2)local a3=(af.RealView or workspace.CurrentCamera).CFrame
-local a4,a5=a3.LookVector,a3.RightVector local a6=Vector3.zero if aD(Enum.
-KeyCode.W)then a6+=a4 end if aD(Enum.KeyCode.S)then a6-=a4 end if aD(Enum.
-KeyCode.D)then a6+=a5 end if aD(Enum.KeyCode.A)then a6-=a5 end if aD(Enum.
-KeyCode.Space)then a6+=Vector3.yAxis end if aD(Enum.KeyCode.LeftControl)then a6
--=Vector3.yAxis end if a6.Magnitude>0 then local a7=ag['Misc/Vehicle/Fly/Speed']
-.Value a6=a6.Unit*(if a2 then math.min(a7,a2)else a7)end return a6,a4 end local
-a3,a4,a5={},0 local a6={}local a7=0 local a8=function(a8)local a9=a8.Parent if
-a9 and a9~=a5 and a9:IsA'Model'then return`{a9.Name}/{a8.Name}`end return a8.
-Name end local a9=function()local a9,b=0,0 local ba=0 for bb=2,#a6 do local bc,
-bd=a6[bb-1],a6[bb]local be=bd[1]-bc[1]if be>1e-3 then local bf=(bd[2]-bc[2]).
-Magnitude/be a9=math.max(a9,bf)if bb>2 then b=math.max(b,math.abs(bf-ba)/be)end
-ba=bf end end return a9,b,ba end local b=function(b,ba,bb,bc)local bd=b.
-DriverSeat local be,bf,bg=a9()local bh=RaycastParams.new()bh.FilterType=Enum.
-RaycastFilterType.Exclude bh.FilterDescendantsInstances={b.Instance}local bi=
-workspace:Raycast(bd.Position,Vector3.new(0,-2E3,0),bh)local bj=if bi then math.
-round(bd.Position.Y-bi.Position.Y)else nil local bk={}if aT==b.Instance then
-local c=OverlapParams.new()c.FilterType=Enum.RaycastFilterType.Exclude c.
-FilterDescendantsInstances={b.Instance}local d=workspace:GetPartBoundsInBox(b.
-Instance:GetPivot()*aR,aQ*0.9,c)for e,f in d do if#bk<4 then table.insert(bk,f.
-Name)end end end local c=string.format(
-[[Vehicle %s lost %d (%d left)  |  %d st/s, %s up, %s, set %d st/s%s]],a8(ba),
-math.round(bb-bc),math.round(bc),math.round(bg),if bj then tostring(bj)else
-'no ground',if#bk>0 then'inside '..table.concat(bk,', ')else'clear',ag[
-'Misc/Vehicle/Fly/Speed'].Value,if ag['Misc/Vehicle/Fly/Safe'].Value then
-', safe'else', unsafe')warn(`[Onyx] {c}  |  peak {math.round(be)} st/s, fly {if
-aL then'on'else'off'}, landing {tostring(aM)}`)ac.Notify{Text=c,Icon='info'}end
-local ba=0 local bb=function()local bb,bc=ag['Misc/Vehicle/Fly/LowerOnHit'],ag[
-'Misc/Vehicle/Fly/Height']local bd=os.clock()if not bb or not bb.Value or not ag
-['Misc/Vehicle/Fly/Enabled'].Value or bd-ba<4 then return end local be=bc.Value
-local bf=math.max(5,math.floor(be*0.67))if bf<be then ba=bd ag[
-'Misc/Vehicle/Fly/Limit']:Set(true)bc:Set(bf)ac.Notify(`Hurt in the air: height limit lowered to {
-bf} st.`,'info')end end ae.Connection(aa.Heartbeat:Connect(function()local bc=
-ai()if not bc or not(aL or aM or ag['Misc/Vehicle/Fly/Enabled'].Value)then a5=
-nil table.clear(a3)table.clear(a6)return end local bd=os.clock()local be=bc.
-DriverSeat table.insert(a6,{bd,be.Position})while#a6>2 and bd-a6[1][1]>1 do
-table.remove(a6,1)end if a5~=bc.Instance or bd-a4>3 then if a5~=bc.Instance then
-table.clear(a3)end a5,a4=bc.Instance,bd for bf,bg in bc.Instance:GetDescendants(
-)do if bg:IsA'BasePart'and typeof(bg:GetAttribute'Health')=='Vector2'and not a3[
-bg]then a3[bg]=bg:GetAttribute'Health'.X end end end for bf,bg in a3 do local bh
-=bf.Parent and bf:GetAttribute'Health'if not bf.Parent then a3[bf]=nil elseif
-typeof(bh)=='Vector2'then if bh.X<bg-0.5 and(aL or aM)and bd-a7>0.5 then a7=bd
-b(bc,bf,bg,bh.X)bb()end a3[bf]=bh.X end end end))do local bc=af.Classes.
-VehicleControler.Step local bd=bc and ad.FetchUpvalue(bc,'setWheelSpeeds')if bd
-then local be be=ad.new(debug.getupvalue(bc,bd),function(bf,...)be(bf,...)if not
-ag['Misc/Vehicle/NoTireDamage'].Value then return end for bg,bh in bf.Wheels:
-GetChildren()do local bi=bh.PrimaryPart local bj=bh:FindFirstChild'Drive Motor'
-local bk=bf.Config.Physics.Wheels[bh.Name]local c=bi and bi:GetAttribute'Health'
-if bj and bk and bk.DoesDrive and typeof(c)=='Vector2'and c.Y<0.8 and bi:
-FindFirstChild'Attachment'then bj.AngularVelocity/=1-(1-c.Y/0.8)*0.7 end end end
-).Reference else warn
-[[[Onyx] ignore tire damage: could not find the wheel speed function]]end end
-local bc local bd=function()if bc then rawset(bc,'Step',nil)bc=nil end end local
-be=function(be)if bc==be then return end bd()pcall(function()for bf,bg in{be.
-ThrottleSolver,be.SteerSolver}do bg.Position,bg.Velocity,bg.Target=0,0,0 end be:
-Step(0,Vector3.zero)end)rawset(be,'Step',function()end)bc=be end ac.OnCleanup(bd
-)ae.Connection(aa.PreSimulation:Connect(function(bf)local bg=ai()if not bg then
-bd()aK,aL,aM=Vector3.zero,false,false return end if ag['Misc/Vehicle/Fly/NoStep'
-].Value and(ag['Misc/Vehicle/Fly/Enabled'].Value or aL or aM)then be(bg)else bd(
-)end if ag['Misc/Vehicle/AlwaysDrivable'].Value then bg.Drivable=true end local
-bh=bg.DriverSeat local bi=ag['Misc/Vehicle/Fly/Enabled'].Value local bj=ag[
-'Misc/Vehicle/Fly/Safe'].Value if bi and not bj then local bk,c=a2()bk=a1(bg,bk)
-bf=bf or ah if not aL then aK=bh.AssemblyLinearVelocity end aK=aH(aK,bk,bf)au(bg
-,aK*bf,al(bh,aj(bh,c),8,bf))aL,aM=true,false return end if aL and not bi then aM
-,aN=true,os.clock()end if bi and not aL then aK=bh.AssemblyLinearVelocity end if
-bi then aM=false end aL=bi if bi or aM then local bk,c=a2()if aM then bk=Vector3
-.new(0,-aI,0)c=bh.CFrame.LookVector else bk=a1(bg,bk)end aK=aH(aK,bk,bf)local d=
-aK.Magnitude if d>0.5 then local e=d*0.4+2 local f=aV(bg,aK.Unit*e)if f and f.
-Normal.Magnitude>0.5 then local g=1-math.clamp(f.Distance/e,0,1)local h=aK:Dot(f
-.Normal)if h<0 then aK-=f.Normal*h*g end end end au(bg,aK*bf,al(bh,aj(bh,c),8,bf
-,aJ))if aM and(aV(bg,Vector3.new(0,-3,0))or aX(bg)or os.clock()-aN>25)then aM=
-false end return end if ag['Misc/Vehicle/Upright'].Value then local bk=bh.CFrame
-.UpVector if bk.Y<0.5 then bh.AssemblyAngularVelocity=ak(bh,aj(bh,bh.CFrame.
-LookVector),4)end end end))end end function a.aX()local aa={}local ab=function(
-ab)local ac={}for ad,ae in ab do ac[ae.Id]={}end return ac end local ac=function
-(ac,ad,ae,af,ag,ah,ai)if ae<1 or af<1 or ae+ag-1>ad.Width or af+ah-1>ad.Height
-then return false end local aj=ac[ad.Id]for ak=af,af+ah-1 do for al=ae,ae+ag-1
-do local am=aj[(ak-1)*ad.Width+al]if am and am~=ai then return false end end end
-return true end local ad=function(ad,ae,af,ag)local ah=ad[ae.Id]for ai=af.Y,af.Y
-+af.Height-1 do for aj=af.X,af.X+af.Width-1 do ah[(ai-1)*ae.Width+aj]=ag end end
-end local ae=function(ae)local af={Width=ae.Width,Height=ae.Height,Rotated=ae.
-Rotated}if not ae.CanTurn or ae.Width==ae.Height then return{af}end local ag={
-Width=ae.Height,Height=ae.Width,Rotated=not ae.Rotated}return if af.Width>af.
-Height then{af,ag}else{ag,af}end local af=function(af,ag,ah,ai)local aj=ae(ah)
-for ak,al in ag do for am=1,al.Height do for an=1,al.Width do for aq,ar in aj do
-if ac(af,al,an,am,ar.Width,ar.Height,ah.Id)then local as={Container=al.Id,X=an,Y
-=am,Width=ar.Width,Height=ar.Height,Rotated=ar.Rotated}if not ai or ai(as)then
-return as,al end end end end end end return nil end local ag=function(ag,ah)
-local ai=0 for aj,ak in ah do local al=ag[ak.Id]local am={}for an=1,ak.Height do
-for aq=1,ak.Width do am[aq]=if al[(an-1)*ak.Width+aq]then 0 else(am[aq]or 0)+1
-end for aq=1,ak.Width do local ar=math.huge for as=aq,ak.Width do ar=math.min(ar
-,am[as])ai=math.max(ai,ar*(as-aq+1))end end end end return ai end local ah={
-function(ah)return ah.Width*ah.Height end,function(ah)return math.max(ah.Width,
-ah.Height)*100+math.min(ah.Width,ah.Height)end,function(ah)return math.min(ah.
-Width,ah.Height)*100+math.max(ah.Width,ah.Height)end}local ai=function(ai,aj,ak)
-local al=ab(ai)local am={}for an,aq in ai do am[aq.Id]=aq end local an={}for aq,
-ar in aj do if ar.Fixed then ad(al,am[ar.Container],ar,ar.Id)else table.insert(
-an,ar)end end table.sort(an,function(aq,ar)local as,at=ak(aq),ak(ar)if as~=at
-then return as>at end if aq.Group~=ar.Group then return aq.Group<ar.Group end if
-aq.Name~=ar.Name then return aq.Name<ar.Name end return aq.Id<ar.Id end)local aq
-={}for ar,as in an do local at,au=af(al,ai,as)if not at then return nil end ad(
-al,au,at,as.Id)aq[as.Id]=at end return aq,ag(al,ai)end local aj=function(aj,ak)
-return aj.Container==ak.Container and aj.X<ak.X+ak.Width and ak.X<aj.X+aj.Width
-and aj.Y<ak.Y+ak.Height and ak.Y<aj.Y+aj.Height end local ak=function(ak,al,am)
-local an=ab(ak)local aq={}for ar,as in ak do aq[as.Id]=as end local ar={}local
-as={}for at,au in al do local av={Container=au.Container,X=au.X,Y=au.Y,Width=au.
-Width,Height=au.Height,Rotated=au.Rotated}ar[au.Id]=av ad(an,aq[av.Container],av
-,au.Id)local aw=am[au.Id]if aw and not(aw.Container==av.Container and aw.X==av.X
-and aw.Y==av.Y and aw.Width==av.Width and aw.Height==av.Height)then table.
-insert(as,au)end end local at={}local au=function(au,av)ad(an,aq[ar[au.Id].
-Container],ar[au.Id],nil)ad(an,aq[av.Container],av,au.Id)ar[au.Id]=av table.
-insert(at,{Id=au.Id,Container=av.Container,X=av.X,Y=av.Y,Rotated=av.Rotated})end
-local av=0 while#as>0 do local aw=false for ax=#as,1,-1 do local az=as[ax]local
-aA=am[az.Id]if ac(an,aq[aA.Container],aA.X,aA.Y,aA.Width,aA.Height,az.Id)then
-au(az,aA)table.remove(as,ax)aw=true end end if aw then continue end av+=1 if av>
-#al then return nil end local ax=false for az,aA in{true,false}do for aC,aD in
-as do local aE=false for aF,aG in as do if aG~=aD and aj(ar[aD.Id],am[aG.Id])
-then aE=true break end end if not aE then continue end local aF=af(an,ak,aD,
-function(aF)if aj(aF,ar[aD.Id])then return false end if aA then for aG,aH in as
-do if aH~=aD and aj(aF,am[aH.Id])then return false end end end return true end)
-if aF then au(aD,aF)ax=true break end end if ax then break end end if not ax
-then return nil end end return at end local al=function(al,am)local an=ab(al)
-local aq,ar={},{}for as,at in al do aq[at.Id]=at ar[at.Id]=as end local as={}for
-at,au in am do local av=table.clone(au)ad(an,aq[av.Container],av,av.Id)table.
-insert(as,av)end table.sort(as,function(at,au)local av,aw=at.Width*at.Height,au.
-Width*au.Height return if av~=aw then av>aw else at.Id<au.Id end)local at={}for
-au=1,10 do local av=false for aw,ax in as do if ax.Fixed then continue end local
-az=af(an,al,ax)local aA=az and(ar[az.Container]<ar[ax.Container]or(az.Container
-==ax.Container and(az.Y<ax.Y or(az.Y==ax.Y and az.X<ax.X))))if aA then ad(an,aq[
-ax.Container],ax,nil)ax.Container,ax.X,ax.Y=az.Container,az.X,az.Y ax.Width,ax.
-Height,ax.Rotated=az.Width,az.Height,az.Rotated ad(an,aq[ax.Container],ax,ax.Id)
-table.insert(at,{Id=ax.Id,Container=ax.Container,X=ax.X,Y=ax.Y,Rotated=ax.
-Rotated})av=true end end if not av then break end end return at end function aa.
-Plan(am,an)local aq=table.clone(am)table.sort(aq,function(ar,as)local at,au=ar.
-Width*ar.Height,as.Width*as.Height return if at~=au then at>au else ar.Id<as.Id
-end)local ar={}for as=#aq,1,-1 do table.insert(ar,aq[as])end local as={}for at,
-au in{aq,ar}do for av,aw in ah do local ax,az=ai(au,an,aw)if ax then table.
-insert(as,{Layout=ax,Room=az,Rank=#as})end end end table.sort(as,function(at,au)
-return if at.Room~=au.Room then at.Room>au.Room else at.Rank<au.Rank end)for at,
-au in as do local av=ak(aq,an,au.Layout)if av then return av end end return al(
-aq,an),true end return aa end function a.aY()local aa=game:GetService'Lighting'
-local ab=game:GetService'RunService'local ac=game:GetService'CollectionService'
-local ad=a.load'aa'local ae=a.load'av'local af=a.load'aC'local ag=a.load'aX'
-local ah=a.load'ae'local ai=ad.Flags local aj=function()local aj=ah.Classes.
-Players.get()return aj and aj.Character end local ak=function()local ak=aj()
-return ak,ak and ak.Inventory end local al=ad.Notify return function(am)local an
-=ah.Classes.Interactables local aq={}ah.Inventory=aq local ar=setmetatable({},{
-__mode='k'})local as=30 local at=function(at)local au=ar[at]if not au then
-return end ar[at]=nil pcall(function()at.SightParts=au.Sight end)end local au=
-function(au,av)if not ar[au]then ar[au]={Sight=rawget(au,'SightParts')}end au.
-SightParts={av}end ae.NewThread(function()while true do task.wait(0.5)local av=
-ai['Misc/Interact/Walls'].Value local aw=aj()local ax=aw and aw.RootPart ax=ax
-or(aw and aw.Instance and aw.Instance:FindFirstChild'HumanoidRootPart')if av and
-ax then for az,aA in ac:GetTagged'__Interactable'do local aC=an.find(aA)if aC
-then local aD,aE=pcall(aC.GetPosition,aC)if aD and aE and(aE-ax.Position).
-Magnitude<=as then pcall(au,aC,ax)else at(aC)end end end elseif next(ar)then for
-az in ar do at(az)end end end end)local av=function()local av,aw=pcall(function(
-)return getloadedmodules()end)if av and type(aw)=='table'then for ax,az in aw do
-if az.Name=='Vicinity'then local aA,aC=pcall(require,az)if aA and type(aC)==
-'table'and type(rawget(aC,'Hold'))=='function'then return aC end end end end
-return nil end local aw=av()if aw and type(rawget(aw,'LetGo'))=='function'and
-type(rawget(aw,'Scan'))=='function'then local ax,az,aA ax=af.new(aw.Hold,
-function(aC,aD)if ai['Misc/InstantUse'].Value and type(aD)=='table'then aD.
-Seconds=0 end return ax(aC,aD)end).Reference az=af.new(aw.LetGo,function(aC,...)
-local aD=aC.Searching if ai['Misc/InstantUse'].Value and type(aD)=='table'and aC
-.Entries[aD.Id]==aD then return end return az(aC,...)end).Reference aA=af.new(aw
-.Scan,function(aC,...)local aD=table.pack(aA(aC,...))if ai['Misc/InstantUse'].
-Value and ai['Misc/Interact/AutoSearch'].Value and not aC.Searching then for aE,
-aF in aC.Entries do if aF.State=='Search'and not aF.Locked and aF.Card then
-pcall(aC.Hold,aC,aF)break end end end return table.unpack(aD,1,aD.n)end).
-Reference else warn
-[[[Onyx] instant interact: could not find the inventory's search list (getloadedmodules or the Vicinity module)]]
-end local ax local az=function()local az=aa:FindFirstChild'GameMenuBlur'if az
-and ax then az.Size=ax end ax=nil end ae.Connection(ab.RenderStepped:Connect(
-function()if ai['Misc/Interact/NoBlur'].Value then local aA=aa:FindFirstChild
-'GameMenuBlur'if aA and aA.Size~=0 then ax=aA.Size aA.Size=0 end elseif ax then
-az()end end))local aA=0 local aC=function(aC,aD,aE)local aF,aG for aH,aI in aC.
-Containers do if aI.IsCarried then for aJ,aK in aI.Occupants do local aL=aK.
-UseValue and aK.UseValue[aD]local aM=aK.UseRestore and aK.UseRestore[aD]if aK.
-ConsumeConfig and(aK.Type=='Consumable'or(aE and aK.Type=='Medical'))then local
-aN=(if type(aL)=='number'then aL else 0)+(if type(aM)=='table'and type(aM.Amount
-)=='number'then aM.Amount else 0)if aN>0 and(not aF or aN<aG)then aF,aG=aK,aN
-end end end end end return aF end local aD={}ae.NewThread(function()while true
-do task.wait(1)if not ai['Misc/Consume/Enabled'].Value or os.clock()-aA<4 then
-continue end local aE,aF=ak()if not aE or not aF or aE.UsingItem~=false or aE.
-Sitting then continue end if not aE.Health or aE.Health:Get()<=0 then continue
-end local aG=ai['Misc/Consume/Medical'].Value local aH={{Stat='Hydration',Below=
-ai['Misc/Consume/Drink'].Value,Medical=false},{Stat='Energy',Below=ai[
-'Misc/Consume/Eat'].Value,Medical=false},{Stat='Health',Below=ai[
-'Misc/Consume/Heal'].Value,Medical=aG}}for aI,aJ in aH do local aK=aE[aJ.Stat]if
-aK and os.clock()>=(aD[aJ.Stat]or 0)and aK:Get(true)*100<aJ.Below then local aL=
-aC(aF,aJ.Stat,aJ.Medical)if aL then aA=os.clock()local aM=aL.UseRestore and aL.
-UseRestore[aJ.Stat]if type(aM)=='table'and type(aM.Time)=='number'then aD[aJ.
-Stat]=os.clock()+aM.Time end task.spawn(function()local aN,aO=pcall(aE.
-EquipOverwriteUseSequence,aE,aL)if aN and aO and ai['Misc/Consume/Notify'].Value
-then al(string.format('Used %s (%s at %d%%)',aL.DisplayName or aL.Name,aJ.Stat,
-math.round(aK:Get(true)*100)),'check')end end)break end end end end end)local aE
-={}local aF=function(aF,aG)local aH=aF.FireConfig if not aH then return 0 end if
-aG=='Muzzle Velocity'then return tonumber(aH.MuzzleVelocity)or 0 end local aI=(
-tonumber(aH.Damage)or 0)*(tonumber(aH.PelletCount)or 1)if aG=='Damage Per Shot'
-then return aI end local aJ=aH.AutoFireRate or aH.SemiFireRate or aH.
-BurstFireRate or aH.FireRate return aI*(tonumber(aJ)or 0)/60 end local aG=
-function(aG,aH)if not aG.FireConfig or aH.Caliber~=aG.Caliber then return false
-end if aG.FireConfig.InternalMag then return aH.Type=='Ammo'and aH.SubType~=
-'Magazine'end return aH.SubType=='Magazine'and type(aG.MagazineTypes)=='table'
-and table.find(aG.MagazineTypes,aH.Name)~=nil end local aH=function(aH,aI)local
-aJ=aH.UseValue and aH.UseValue[aI]local aK=aH.UseRestore and aH.UseRestore[aI]
-return(type(aJ)=='number'and aJ or 0)+(type(aK)=='table'and tonumber(aK.Amount)
-or 0)>0 end local aI=function(aI)local aJ,aK={},{}local aL=function(aL)if type(
-aL)=='table'and aL.Type=='Firearm'then table.insert(aJ,aL)end end for aM,aN in
-aI.Equipment do if type(aN)~='table'then continue end local aO=rawget(aN,'Items'
-)if type(aO)=='table'then for aP,aQ in aO do aL(aQ)end else aL(aN)end end for aM
-,aN in aI.Utilities do table.insert(aK,aN)end for aM,aN in aI.Containers do if
-aN.IsCarried then for aO,aP in aN.Occupants do table.insert(aK,aP)end end end
-return aJ,aK end local aJ=function(aJ,aK)local aL=0 for aM,aN in aJ do if aK(aN)
-then aL+=1 end end return aL end local aK=function(aK,aL,aM,aN)if aL.Type==
-'Firearm'then local aO=aL.EquipSlot local aP=aO and aK.Equipment[aO]if aO and
-not aK:IsEquipped(aO)then return'Equip'end if ai['Misc/Loot/Upgrade'].Value and
-type(aP)=='table'and not rawget(aP,'Items')then local aQ=ai['Misc/Loot/RankBy'].
-Value if aF(aL,aQ)>aF(aP,aQ)*1.1 then return'Equip'end end if aJ(aN,function(aQ)
-return aQ.Type=='Firearm'end)<ai['Misc/Loot/SpareGuns'].Value then return
-'Pickup'end return nil end for aO,aP in aM do if aG(aP,aL)then if aP.FireConfig.
-InternalMag then local aQ=0 for aR,aT in aN do if aG(aP,aT)then aQ+=tonumber(aT.
-Amount)or 0 end end return if aQ<ai['Misc/Loot/Rounds'].Value then'Pickup'else
-nil end local aQ=aJ(aN,function(aQ)return aG(aP,aQ)and(tonumber(aQ.Amount)or 0)>
-0 end)return if aQ<ai['Misc/Loot/Mags'].Value and(tonumber(aL.Amount)or 0)>0
-then'Pickup'else nil end if aL.Type=='Ammo'and aL.SubType~='Magazine'and aL.
-Caliber==aP.Caliber then local aQ=0 for aR,aT in aN do if aT.Type=='Ammo'and aT.
-SubType~='Magazine'and aT.Caliber==aP.Caliber then aQ+=tonumber(aT.Amount)or 0
-end end return if aQ<ai['Misc/Loot/Rounds'].Value then'Pickup'else nil end end
-if aL.Type=='Ammo'then return nil end if aL.ConsumeConfig then local aO=function
-(aO,aP)return if aJ(aN,aP)<ai[aO].Value then'Pickup'else nil end if aL.Type==
-'Medical'then return aO('Misc/Loot/Meds',function(aP)return aP.Type=='Medical'
-end)end for aP,aQ in{['Misc/Loot/Food']='Energy',['Misc/Loot/Drinks']=
-'Hydration'}do if aH(aL,aQ)then return aO(aP,function(aR)return aR.ConsumeConfig
-~=nil and aH(aR,aQ)end)end end return nil end if not ai['Misc/Loot/Gear'].Value
-then return nil end if aL.EquipSlot and not aK:IsEquipped(aL.EquipSlot)then
-return'Equip'end if aL.CanSlotAsUtility and not aL.AutoSlottingBlocked and aJ(aN
-,function(aO)return aO.Name==aL.Name end)==0 and aK:ItemPickupCheck(aL)then
-return'Pickup'end return nil end local aL={}local aM=function(aM)for aN,aO in aM
-.Containers do if aO.IsCarried then for aP,aQ in aO.Occupants do aL[aQ.Id]=true
-end end end for aN,aO in aM.Equipment or{}do if type(aO)=='table'then local aP=
-rawget(aO,'Items')for aQ,aR in if type(aP)=='table'then aP else{aO}do if type(aR
-)=='table'and aR.Id then aL[aR.Id]=true end end end end end local aN=function()
-local aN,aO=ak()if aO then aM(aO)end if not aN or not aO or aN.UsingItem~=false
-or not aN.Health or aN.Health:Get()<=0 then return end local aP,aQ=aI(aO)local
-aR=os.clock()for aT,aV in aO.Containers do if aV.IsCarried or(aV==aO.
-GroundContainer and not ai['Misc/Loot/Ground'].Value)then continue end for aX,aY
-in aV.Occupants do if aY.Destroyed or aL[aY.Id]or aR<(aE[aY.Id]or 0)then
-continue end local aZ=aK(aO,aY,aP,aQ)if not aZ or(aZ=='Pickup'and not aO:
-ItemPickupCheck(aY))then continue end aE[aY.Id]=aR+15 if aZ=='Equip'then aO:
-RequestAndWait('Equip',aY.Id)else aO:RequestAndWait('Pickup',aY.Id,aV.Id)end
-return true end end end ae.NewThread(function()while true do task.wait(0.25)if
-not ai['Misc/Loot/Enabled'].Value then table.clear(aE)table.clear(aL)continue
-end local aO,aP=pcall(aN)if not aO then warn('[Onyx] auto loot: '..tostring(aP))
-task.wait(5)elseif aP then task.wait(ai['Misc/Loot/Delay'].Value)end end end)
-local aO=false local aP=function(aP,aQ)local aR,aT,aV,aX={},0,0,0 local aY=aP.
-RequestFinished:Connect(function(aY,aZ)if aR[aY]then aR[aY]=nil aV+=1 if aZ then
-aX+=1 end end end)for aZ,a_ in aQ do local a0,a1=pcall(aP.Request,aP,table.
-unpack(a_))if a0 and a1 then aR[a1]=true aT+=1 end end local aZ=os.clock()+5
-while aV<aT and os.clock()<aZ do task.wait(0.05)end pcall(aY.Disconnect,aY)
-return aX end local aQ=function(aQ)if aO then return end local aR,aT=ak()if not
-aT then return end aO=true task.spawn(function()local aV,aX=pcall(aQ,aT)aO=false
-if not aV then warn(`[Onyx] inventory: {aX}`)end end)end function aq.DumpAll()
-aQ(function(aR)local aT=0 for aV=1,3 do local aX={}for aY,aZ in aR.Containers do
-if aZ.IsCarried then for a_,a0 in aZ.Occupants do if not a0.Destroyed then table
-.insert(aX,{'Drop',a0.Id,a0.Rotated})end end end end if#aX==0 then break end
-local aY=aP(aR,aX)aT+=aY if aY==0 then break end task.wait(0.3)end al(aT..
-' items dropped','check')end)end local aR=function(aR)local aT=ah.Libraries.
-InventoryModel local aV,aX={},{}for aY,aZ in aR.Containers do if not aZ.
-IsCarried or aZ.IsGround or not aT.isOpen(aZ)then continue end table.insert(aV,{
-Id=aZ.Id,Width=aZ.Size[1],Height=aZ.Size[2]})for a_,a0 in aZ.Occupants do if not
-a0.Destroyed and a0.GridPosition and a0.GridSize then table.insert(aX,{Id=a0.Id,
-Name=tostring(a0.Name),Group=`{a0.Type}/{a0.SubType}`,Width=a0.GridSize[1],
-Height=a0.GridSize[2],Rotated=a0.Rotated==true,CanTurn=a0.IconRotationDirection
-~=0,Fixed=aT.hasContents(a0)==true or aT.isHandCarried(a0)==true,Container=aZ.Id
-,X=a0.GridPosition[1],Y=a0.GridPosition[2]})end end end return aV,aX end local
-aT=function(aT)local aV={}for aX,aY in aT.Containers do if aY.IsCarried and not
-aY.IsGround then for aZ,a_ in aY.Occupants do local a0,a1=tonumber(a_.Amount),
-tonumber(a_.Capacity)if not a_.Destroyed and a_.Type=='Ammo'and a_.SubType~=
-'Magazine'and a0 and a1 and a0>0 and a0<a1 then aV[a_.Name]=aV[a_.Name]or{}table
-.insert(aV[a_.Name],{Id=a_.Id,Amount=a0,Capacity=a1})end end end end local aX,aY
-={},0 for aZ,a_ in aV do table.sort(a_,function(a0,a1)return a0.Amount>a1.Amount
-end)local a0,a1=1,#a_ while a0<a1 do local a2,a3=a_[a0],a_[a1]local a4=math.min(
-a2.Capacity-a2.Amount,a3.Amount)table.insert(aX,{'Craft',a2.Id,a3.Id})a2.Amount
-+=a4 a3.Amount-=a4 if a3.Amount<=0 then a1-=1 aY+=1 end if a2.Amount>=a2.
-Capacity then a0+=1 end end end if#aX>0 then aP(aT,aX)task.wait(0.2)end return
-aY end function aq.Organize()aQ(function(aV)local aX=aj()if not aX or aX.
-UsingItem~=false then al('Finish using your item first.','info')return end local
-aY=aT(aV)local aZ=0 for a_=1,3 do local a0,a1=aR(aV)local a2,a3=ag.Plan(a0,a1)if
-#a2==0 then if a3 and aZ==0 then al(
-'Too full to rearrange. Drop something and try again.','info')return end break
-end local a4={}for a5,a6 in a2 do table.insert(a4,{'Move',a6.Id,a6.Container,{a6
-.X,a6.Y},a6.Rotated})end local a5=aP(aV,a4)aZ+=a5 if a5==#a4 then break end task
-.wait(0.3)end al(if aZ==0 and aY==0 then'Your inventory is already organized.'
-else'Inventory organized.','check')end)end ad.OnCleanup(function()for aV in ar
-do at(aV)end az()end)end end function a.aZ()local aa=game:GetService'Players'
-local ab=game:GetService'RunService'local ac=game:GetService'GuiService'local ad
-=a.load'aa'local ae=a.load'b'local af=a.load'av'local ag=a.load'ae'local ah=ad.
-Flags local ai=aa.LocalPlayer local aj=ad.Notify local ak=function(ak)return if
-ak.DisplayName~=ak.Name then`{ak.DisplayName} (@{ak.Name})`else ak.Name end
-return function(al)local am local an=false af.NewThread(function()while true do
-local aq,ar=pcall(function()local aq=ag.Interface.Hotbar local ar=aq:GetTop()if
-not ar then return nil end local as=aq.Gui:FindFirstAncestorWhichIsA'ScreenGui'
-return ar+(if as and not as.IgnoreGuiInset then ac:GetGuiInset().Y else 0)end)if
-aq then am=ar elseif not an then an=true warn(`[Onyx] notification position: {ar
-}`)end task.wait(0.2)end end)ad.Window.NotifyLimit=function()return am end ad.
-OnCleanup(function()ad.Window.NotifyLimit=nil end)af.NewThread(function()local
-aq=false while true do task.wait(0.25)local ar,as,at=pcall(function()local ar=ag
-.Classes.Players.get()local as=ar and ar.Character and ar.Character.Health local
-at=as and as:Get()return at and at/math.max(as.Max or 100,1),at end)if ar and as
-and as>0 then local au=ah['Misc/LowHealth/Threshold'].Value/100 if as>=au+0.1
-then aq=false elseif as<au and not aq and ah['Misc/LowHealth'].Value then aq=
-true aj{Text=`Low health: {math.round(at)} left`,Icon='info'}end else aq=false
-end end end)af.NewThread(function()local aq,ar={},{}while true do task.wait(0.5)
-local as=ai.Character and ai.Character:FindFirstChild'HumanoidRootPart'local at=
-ah['Misc/NearbyPlayer/Range'].Value local au=os.clock()for av,aw in aa:
-GetPlayers()do local ax=aw~=ai and as and aw.Character and aw.Character:
-FindFirstChild'HumanoidRootPart'local az=ax and(ax.Position-as.Position).
-Magnitude if az and az<=at then if not aq[aw]then aq[aw]=true local aA=false
-pcall(function()aA=ag.Interface.PlayerList:IsSquadCharacter(aw.Character)end)if
-ah['Misc/NearbyPlayer'].Value and not aA and au-(ar[aw]or-math.huge)>30 then ar[
-aw]=au aj{Text=`{ak(aw)} is nearby  |  {math.round(az)} studs`,Icon='user'}end
-end else aq[aw]=nil end end for av,aw in{aq,ar}do for ax in aw do if not ax.
-Parent then aw[ax]=nil end end end end end)af.Connection(aa.PlayerAdded:Connect(
-function(aq)if ah['Misc/JoinAlerts'].Value then aj(`{ak(aq)} joined`,'user')end
-end))af.Connection(aa.PlayerRemoving:Connect(function(aq)if ah['Misc/JoinAlerts'
-].Value and aq~=ai then aj(`{ak(aq)} left`,'user')end end))local aq,ar,as,at={},
-{},{},{}local au={}local av=4 ag.StaffRanks=aq local aw=function()if not ah[
-'Misc/Staff/Alert'].Value then return end for aw,ax in aq do if not at[aw]then
-at[aw]=true aj{Text=`Staff in the server: {ak(aw)}, {ax}`,Icon='user'}if ah[
-'Misc/Staff/Leave'].Value then ai:Kick(`Left because a staff member is here: {
-ak(aw)}, {ax}`)end end end if ah['Misc/Staff/Unload'].Value and next(aq)then ad.
-Unload()end end local ax=function(ax)local az,aA,aC=false,false task.spawn(
-function()aA,aC=pcall(ag.Configs.Staff,ax)az=true end)while not az do task.wait(
-)end return aA,aC end local az=function(az)if az==ai or ar[az]or as[az]or os.
-clock()-(au[az]or-math.huge)<av then return end as[az]=true local aA,aC=ax(az)as
-[az]=nil if not aA or not az.Parent then au[az]=os.clock()return end ar[az]=true
-if aC then aq[az]=aC local aD=ag.StaffList if aD then aD:SetTag(az,aC,true,true)
-aD:Refresh()end end aw()end ag.StaffCheck=function()table.clear(at)for aA,aC in
-aa:GetPlayers()do task.spawn(az,aC)end aw()end ad.OnCleanup(function()ag.
-StaffCheck=nil end)af.Connection(aa.PlayerAdded:Connect(function(aA)task.spawn(
-az,aA)end))af.Connection(aa.PlayerRemoving:Connect(function(aA)ar[aA],as[aA],aq[
-aA],at[aA],au[aA]=nil,nil,nil,nil,nil end))af.NewThread(function()while true do
-for aA,aC in aa:GetPlayers()do if not ar[aC]and aC~=ai then task.spawn(az,aC)end
-end aw()task.wait(1)end end)af.NewThread(function()while true do task.wait(0.25)
-local aA=ag.StaffList if aA then local aC=false for aD,aE in aq do if aD.Parent
-and aA:SetTag(aD,aE,true,true)then aC=true end end if aC then aA:Refresh()end
-end end end)local aA=ag.Interface.DeathScreen local aC=aA.Start local aD,aE=15,
-45 local aF local aG local aH,aI local aJ={}local aK=function(aK)if _P.cfg==
-'Debug'then table.insert(aJ,`{os.date'%X'}  {aK}`)while#aJ>60 do table.remove(aJ
-,1)end pcall(writefile,'Onyx/spawnlog.txt',table.concat(aJ,'\n'))end end local
-aL=0 local aM=function(aM,aN)local aO,aP=pcall(function()local aO=ag.Classes.
-Players.get()local aP=aO and aO.Character local aQ=aN:FindFirstChild
-'HumanoidRootPart'return`character {aM}: in the world {aN:IsDescendantOf(
-workspace)}, `..`anchored {aQ and aQ.Anchored}, the one you hold {aP~=nil and aP
-.Instance==aN}, `..`the one Roblox says is yours {ai.Character==aN}`end)aK(if aO
-then aP else`character {aM}: could not look: {aP}`)end local aN for aO,aP in ae.
-GetUpvalues(ag.Libraries.Network.Add)do if type(aP)=='table'and type(rawget(aP,
-'Load Character'))=='function'then aN=aP break end end if aN then local aO=aN[
-'Load Character']local function aP(aQ)aG=os.clock()if aH and os.clock()-aH<aE
-then aK[[another character arrived while one is being built: it waits its turn]]
-aI=aQ task.delay(aE,function()if aI==aQ then aI,aH=nil,nil aP(aQ)end end)return
-end while aQ do aH,aI=os.clock(),nil aL+=1 local aR,aT=aL,aQ.Instance aK(`character {
-aR} arrived`)local aV,aX=pcall(aO,aQ)if aV then pcall(function()local aY=ag.
-Libraries.Interface if aY:IsVisible'DeathScreen'then aY:Hide'DeathScreen'aK(`character {
-aR}: took the death screen away`)end end)end aK(if aV then`character {aR} built`
-else`character {aR} failed to build: {aX}`)task.delay(5,aM,aR,aT)task.delay(40,
-aM,aR,aT)aQ=aI if not aV then warn('[Onyx] loading your character:',aX)end end
-aH=nil end aN['Load Character']=aP ad.OnCleanup(function()if aN['Load Character'
-]==aP then aN['Load Character']=aO end end)else warn
-"[Onyx] respawn: the game's load message was not found"end local aO=function()
-local aO,aP=pcall(ag.Libraries.Cameras.GetCamera,ag.Libraries.Cameras,'Corpse')
-return if aO then aP else nil end local aP=function()local aP=ag.Classes.Players
-.get()return aP~=nil and aP.Character~=nil end local aQ=function(aQ)local aR=os.
-clock()task.spawn(function()pcall(function()ag.Interface.DamageCorners:Clear()
-end)pcall(function()ag.Libraries.Network:Fetch'Death Sequence Complete'end)if aF
-==aQ and not aP()then local aT,aV=pcall(ag.Classes.Players.playButtonPress)if
-not aT then warn('[Onyx] instant respawn:',aV)end end end)while aF==aQ and not
-aP()do if aG and aG>=aR then if os.clock()-aG>=aE then break end elseif os.
-clock()-aR>=aD then break end task.wait(0.1)end if aF==aQ and not aP()then aF=
-nil aK'no character in time: showing the death screen'aj(
-'The server did not respawn you, here is the death screen.','info')aC(aA)end end
-aA.Start=function(aR,...)local aT=aO()if ah['Misc/FastRespawn'].Value and aT and
-aF==aT.StartTime then return end return aC(aR,...)end af.Connection(ab.Heartbeat
-:Connect(function()if not ah['Misc/FastRespawn'].Value then return end local aR=
-aO()if aR and aR.Enabled and aR.StartTime and aF~=aR.StartTime and os.clock()-aR
-.StartTime>=ah['Misc/FastRespawn/Delay'].Value then aF=aR.StartTime task.spawn(
-aQ,aF)end end))ad.OnCleanup(function()aF=nil aA.Start=aC end)ag.FixRespawn=
-function()pcall(function()ag.Interface.Fade:SetText''end)pcall(function()ag.
-Interface.Fade:Fade(1,0.3)end)local aR=ag.Classes.Players.get()if aR and aR.
-Character then pcall(function()ag.Libraries.Cameras:SetCurrent'Character'end)aj(
-'You are in the world. The loading screen is cleared.','info')return end local
-aT,aV=pcall(function()ag.Interface.MainMenu:Start('Home',ag.Classes.Players.
-playButtonPress)end)if aT then aj('No character yet. Press Play to spawn again.'
-,'info')else warn('[Onyx] fix respawn screen:',aV)aj(
-'The loading screen is cleared, but the menu would not open.','info')end end ad.
-OnCleanup(function()ag.FixRespawn=nil end)local aR,aT=2.5,14 local aV,aX=false
-local aY=function()local aY,aZ=pcall(function()local aY=ag.Interface.Fade.Gui.
-Cover return if aY.Visible and aY.GroupTransparency<0.9 then aY.TextCanvas.Label
-.Text else''end)return if aY then aZ else''end af.NewThread(function()while true
-do task.wait(0.5)if not ah['Misc/AutoFixLoading'].Value or aY()~=
-'LOADING CHARACTER...'then aX,aV=nil,false continue end aX=aX or os.clock()local
-aZ=os.clock()-aX local a_=ag.Classes.Players.get()if a_ and a_.Character then if
-aZ>=aR then ag.FixRespawn()aX,aV=nil,false end elseif aZ>=aT and not aV and not
-aH then aV=true ag.FixRespawn()end end end)local aZ=aN and aN[
-'Prompt Invite To Squad']local a_,a0=pcall(function()local a_=debug.getupvalue(
-aZ,1)assert(type(debug.getupvalue(a_,1))=='table')assert(type(debug.getupvalue(
-a_,2))=='boolean')assert(type(debug.getupvalue(a_,3))=='table')return a_ end)if
-a_ then local a1=false local a2=function(a2)local a3,a4=debug.getupvalue(a0,1),
-debug.getupvalue(a0,2)local a5=debug.getupvalue(a0,3)if a4 or(a3[a2]and os.
-clock()-a3[a2]<30)then return false end for a6,a7 in a5 do if a7.Player==a2 then
-return false end end table.insert(a5,{Player=a2,ExpiresAt=0})return true end
-local a3=function(a3,...)if not a1 and a3 and ah['Misc/InviteBlocker'].Value
-then local a4,a5=pcall(a2,a3)if a4 and a5 then return elseif not a4 then warn(
-'[Onyx] invite blocker:',a5)end end return aZ(a3,...)end aN[
-'Prompt Invite To Squad']=a3 ad.OnCleanup(function()a1=true if aN[
-'Prompt Invite To Squad']==a3 then aN['Prompt Invite To Squad']=aZ end end)else
-warn[[[Onyx] invite blocker: the game's invite handling was not found]]end end
-end function a.a_()game:GetService'Players'local aa=game:GetService'RunService'
+aS()local aa=game:GetService'RunService'local ab=a.load'aa'local ac=a.load'ac'
+local ad=a.load'ai'local ae=ab.Flags local af=0.1 local ag=40 local ah=600 local
+ai,aj=3,2 local ak=80 local al=8 local am=45 local an=3 local aq=0.5 local ar=4
+local as=0.7 local at={{Style='Plasma',Icon='TracerPlasma',Scroll=1.5,Flicker=
+0.25},{Style='DNA',Icon='TracerDNA',Scroll=1},{Style='Chain',Icon='TracerChain',
+Scroll=0.6},{Style='Arrow Stream',Icon='TracerArrows',Scroll=1.5},{Style=
+'Hearts',Icon='TracerHearts',Scroll=0.8},{Style='Stars',Icon='TracerStars',
+Scroll=0.8,Flicker=0.15},{Style='Skulls',Icon='TracerSkulls',Scroll=0.8},{Style=
+'Frost',Icon='TracerFrost',Scroll=0.5},{Style='Matrix',Icon='TracerMatrix',
+Scroll=1.5},{Style='Equalizer',Icon='TracerEqualizer',Scroll=1,Flicker=0.45},{
+Style='Flame',Icon='TracerFlame',Scroll=2,Flicker=0.3,Colored=true},{Style=
+'Galaxy',Icon='TracerGalaxy',Scroll=0.4,Colored=true}}local au={Beam=true,
+Rainbow=true,Pulse=true}local av=Color3.new(1,1,1)local aw={Laser='Beam',Neon=
+'Beam',Glitch='Lightning',Zigzag='Lightning',Wave='Helix',['Double Helix']=
+'Helix',Dotted='Dashed',Chevrons='Arrow Stream',Ladder='DNA',Twin='Solid'}local
+ax=function(ax,az,aA,aC)local aD=az-ax local aE=aD.Magnitude if aE<2 then return
+{ax,az}end local aF=aD.Unit local aG=aF:Cross(Vector3.yAxis)if aG.Magnitude<0.01
+then aG=Vector3.xAxis end aG=aG.Unit local aH=aG:Cross(aF)aA=aA or 8 aC=aC or
+math.clamp(aE*0.02,0.2,2)local aI={ax}for aJ=1,aA-1 do local aK=aJ/aA local aL=
+math.sin(aK*math.pi)local aM=(aG*(math.random()*2-1)+aH*(math.random()*2-1))*aC*
+aL table.insert(aI,ax+aD*aK+aM)end table.insert(aI,az)return aI end local az=
+function(az,aA,aC,aD,aE)local aF=(aD-aA):Dot(aC)local aG=(aE-aA):Dot(aC)if aF<=
+af and aG<=af then return nil,nil end if aF<=af then aD=aD:Lerp(aE,(af-aF)/(aG-
+aF))elseif aG<=af then aE=aE:Lerp(aD,(af-aG)/(aF-aG))end local aH=az:
+WorldToViewportPoint(aD)local aI=az:WorldToViewportPoint(aE)return Vector2.new(
+aH.X,aH.Y),Vector2.new(aI.X,aI.Y)end return function(aA)local aC=ad.Libraries.
+Bullets local aD=ad.Libraries.Raycasting local aE={}local aF={}local aG=function
+(aG,aH,aI)local aJ=aF[aG]if not aJ then aJ={}aF[aG]=aJ end if aJ[aH]~=aI then aJ
+[aH]=aI aG[aH]=aI end end local aH,aI local aJ={}for aK=1,an do aJ[aK]=ab.Icons[
+'lightning_'..aK]end local aK=#aJ==an local aL=function(aL)local aM=Drawing.new
+'Line'aM.Visible=false aM.Thickness=aL return aM end local aM=function(aM,aN,aO)
+local aP=Instance.new'Beam'aP.Attachment0,aP.Attachment1=aM.Start,aM.End aP.
+Width0,aP.Width1=aN,aO aP.Segments=1 aP.FaceCamera=true aP.LightEmission=1 aP.
+LightInfluence=0 aP.Transparency=NumberSequence.new(1)aP.Parent=workspace.
+Terrain table.insert(aM.Instances,aP)return aP end local aN=function(aN)for aO,
+aP in aN.Objects do aF[aP]=nil pcall(function()aP:Remove()end)end for aO,aP in
+aN.Instances do pcall(function()aP:Destroy()end)end table.clear(aN.Objects)table
+.clear(aN.Instances)end local aO=function(aO,aP,aQ,aR,aT,aV)local aW,aX=az(aO,aH
+,aI,aQ,aR)if aW then aG(aP,'From',aW)aG(aP,'To',aX)aG(aP,'Color',aT)aG(aP,
+'Transparency',aV)aG(aP,'Visible',true)else aG(aP,'Visible',false)end end local
+aP=function(aP,aQ)local aR=aL(aQ)table.insert(aP.Objects,aR)table.insert(aP.
+Lines,aR)return aR end local aQ=function(aQ,aR,aT,aV,aW,aX)for aY=1,#aV-1 do
+local aZ=aR.Lines[aT+aY]if aZ then aO(aQ,aZ,aV[aY],aV[aY+1],aW,aX)end end end
+local aR=function(aR,aT,aV)for aW=aT,aV do if aR[aW]then aG(aR[aW],'Visible',
+false)end end end local aT={}aT.Rainbow={Build=function(aV,aW)aV.Glow=aM(aV,aW*
+0.3,aW*0.3)aV.Core=aM(aV,aW*0.1,aW*0.1)end,Update=function(aV,aW,aX,aY,aZ)local
+a_={}for a0=0,8 do local a1=a0/8 table.insert(a_,ColorSequenceKeypoint.new(a1,
+Color3.fromHSV((a1*0.7-aX*0.6)%1,0.85,1)))end aV.Glow.Color=ColorSequence.new(a_
+)aV.Glow.Transparency=NumberSequence.new(1-aZ*0.9)aV.Core.Color=ColorSequence.
+new(av)aV.Core.Transparency=NumberSequence.new(1-aZ*0.7)end}aT.Pulse={Build=
+function(aV,aX)aV.Glow=aM(aV,aX*0.3,aX*0.3)aV.Speed=ae[
+'Combat/Tracers/DashSpeed'].Value end,Update=function(aV,aX,aY,aZ,a_)local a0=
+0.06+((aY*aV.Speed/aV.Length)%1)*0.88 aV.Glow.Color=ColorSequence.new(aZ)aV.Glow
+.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,1-a_*0.2),
+NumberSequenceKeypoint.new(a0-0.05,1-a_*0.2),NumberSequenceKeypoint.new(a0,1-a_)
+,NumberSequenceKeypoint.new(a0+0.05,1-a_*0.2),NumberSequenceKeypoint.new(1,1-a_*
+0.2)}end}local aV=function(aV)return{Build=function(aX,aY,aZ)aX.Count=math.
+clamp(math.floor(aZ),12,if aV==1 then 60 else 36)aX.Pitch=math.max(8,aZ/(aX.
+Count/6))aX.Radius=0.35+aY*0.12 aX.Speed=ae['Combat/Tracers/DashSpeed'].Value
+for a_=1,aX.Count*aV do aP(aX,aY)end end,Update=function(aX,aY,aZ,a_,a0)local a1
+=aX.Count for a2=1,aV do local a3={}for a4=0,a1 do local a5=a4/a1 local a6=a5*aX
+.Length/aX.Pitch*math.pi*2+aZ*aX.Speed*0.02+(a2-1)*math.pi local a7=math.sqrt(
+math.sin(a5*math.pi))*aX.Radius a3[a4+1]=aX.From+aX.Direction*(aX.Length*a5)+(aX
+.Right*math.cos(a6)+aX.Up*math.sin(a6))*a7 end aQ(aY,aX,(a2-1)*a1,a3,a_,a0)end
+end}end aT.Helix=aV(1)aT.Arc={Build=function(aX,aY,aZ)local a_=math.clamp(math.
+floor(aZ/3),10,40)local a0=math.clamp(aZ*0.1,1.5,15)aX.Points={}for a1=0,a_ do
+local a2=a1/a_ aX.Points[a1+1]=aX.From+aX.Direction*(aZ*a2)+Vector3.yAxis*math.
+sin(a2*math.pi)*a0 end for a1=1,a_ do aP(aX,aY)end end,Update=function(aX,aY,aZ,
+a_,a0)aQ(aY,aX,0,aX.Points,a_,a0)end}aT.Rings={Build=function(aX,aY,aZ)aX.Sides=
+8 aX.Spacing=math.max(6,aZ/9)aX.Rings=math.min(math.ceil(aZ/aX.Spacing)+1,10)aX.
+Radius=0.9+aY*0.15 aX.Speed=ae['Combat/Tracers/DashSpeed'].Value for a_=1,aX.
+Rings*aX.Sides do aP(aX,math.max(aY*0.6,1))end end,Update=function(aX,aY,aZ,a_,
+a0)local a1=aX.Sides local a2=(aZ*aX.Speed)%aX.Spacing for a3=1,aX.Rings do
+local a4=(a3-2)*aX.Spacing+a2 local a5=(a3-1)*a1 if a4>=0 and a4<=aX.Length then
+local a6=aX.From+aX.Direction*a4 local a7={}for a8=0,a1 do local a9=a8/a1*math.
+pi*2 a7[a8+1]=a6+(aX.Right*math.cos(a9)+aX.Up*math.sin(a9))*aX.Radius end aQ(aY,
+aX,a5,a7,a_,a0)else aR(aX.Lines,a5+1,a5+a1)end end end}for aX,aY in at do au[aY.
+Style]=true aT[aY.Style]={Build=function(aZ,a_)local a0=a_*as local a1=aM(aZ,a0,
+a0)a1.Texture=ab.Icons[aY.Icon]or''a1.TextureMode=Enum.TextureMode.Wrap a1.
+TextureLength=a0*ar a1.TextureSpeed=ae['Combat/Tracers/DashSpeed'].Value/250*aY.
+Scroll aZ.Picture,aZ.Width=a1,a0 end,Update=function(aZ,a_,a0,a1,a2)if aY.
+Flicker then local a3=aZ.Width*(1+math.noise(a0*14,aZ.Born)*aY.Flicker)aZ.
+Picture.Width0,aZ.Picture.Width1=a3,a3 end local a3=if aY.Colored then aZ.Color
+or av else a1 if aZ.ShownColor~=a3 then aZ.ShownColor=a3 aZ.Picture.Color=
+ColorSequence.new(a3)end if aZ.ShownOpacity~=a2 then aZ.ShownOpacity=a2 aZ.
+Picture.Transparency=NumberSequence.new(1-a2)end end}end local aX=function(aX,aY
+,aZ)local a_=ae['Combat/Tracers/Style'].Value a_=aw[a_]or a_ local a0=ae[
+'Combat/Tracers/Thickness'].Value local a1=aY-aX local a2=a1.Magnitude if a2<0.5
+then return end local a3={Style=a_,Born=os.clock(),Lifetime=ae[
+'Combat/Tracers/Lifetime'].Value,Fade=ae['Combat/Tracers/Fade'].Value,Thickness=
+a0,From=aX,To=aY,Direction=a1.Unit,Length=a2,Objects={},Lines={},Instances={},
+Segments={}}local a4=a3.Direction:Cross(Vector3.yAxis)if a4.Magnitude<0.01 then
+a4=Vector3.xAxis end a3.Right=a4.Unit a3.Up=a3.Right:Cross(a3.Direction)local a5
+=ae['Combat/Tracers/HitColor']if aZ and a5.Value then a3.Color,a3.Alpha=a5.Color
+.Value,a5.Color.Alpha end local a6=aT[a_]if au[a_]or(a_=='Lightning'and aK)then
+a3.Start,a3.End=Instance.new'Attachment',Instance.new'Attachment'a3.Start.Parent
+,a3.End.Parent=workspace.Terrain,workspace.Terrain a3.Start.WorldPosition,a3.End
+.WorldPosition=aX,aY table.insert(a3.Instances,a3.Start)table.insert(a3.
+Instances,a3.End)end if a6 then a6.Build(a3,a0,a2)elseif a_=='Beam'then local a7
+=a0*0.3 local a8=ae['Combat/Tracers/Taper'].Value a3.Glow=aM(a3,if a8 then a7*
+0.2 else a7*2.4,a7*2.4)a3.Core=aM(a3,if a8 then a7*0.08 else a7*0.8,a7*0.8)
+elseif a_=='Lightning'and aK then local a7=a0*aq local a8=aM(a3,a7,a7)a8.Texture
+=aJ[1]a8.TextureMode=Enum.TextureMode.Wrap a8.TextureLength=a7*ar a3.Lightning,
+a3.Width=a8,a7 elseif a_=='Lightning'then a3.Points=ax(aX,aY)for a7=1,#a3.Points
+-1 do table.insert(a3.Objects,aL(a0))end elseif a_=='Dashed'then for a7=1,math.
+min(math.ceil(a2/(ai+aj))+1,ak)do table.insert(a3.Objects,aL(a0))end a3.Speed=ae
+['Combat/Tracers/DashSpeed'].Value elseif a_=='Comet'then a3.Speed=ae[
+'Combat/Tracers/Speed'].Value a3.Fade=0.3 a3.Lifetime=a2/a3.Speed+0.3 for a7=1,
+al do table.insert(a3.Objects,aL(a0*(1.6-a7/al)))end else table.insert(a3.
+Objects,aL(a0))end if ae['Combat/Tracers/Impact'].Value then a3.Marker=Drawing.
+new'Circle'a3.Marker.Visible=false a3.Marker.NumSides=20 a3.Marker.Thickness=1.5
+a3.Marker.Filled=false a3.Marker.Radius=ae['Combat/Tracers/ImpactSize'].Value
+table.insert(a3.Objects,a3.Marker)end table.insert(aE,a3)local a7=0 for a8,a9 in
+aE do a7+=#a9.Objects end while#aE>ag or(#aE>1 and a7>ah)do local a8=table.
+remove(aE,1)a7-=#a8.Objects aN(a8)end end ac.Connection(aC.LocalHit:Connect(
+function(aY,aZ,a_,a0)if not ae['Combat/Tracers/Enabled'].Value then return end
+local a1=(aD:IsHitCharacter(aY)or aD:IsHitZombie(aY))and true or false if ae[
+'Combat/Tracers/HitOnly'].Value and not a1 then return end local a2=a_ if ae[
+'Combat/Tracers/Origin'].Value=='Camera'then a2=workspace.CurrentCamera.CFrame:
+PointToWorldSpace(Vector3.new(0,-1,0))end aX(a2,a0,a1)end))ac.Connection(aa.
+RenderStepped:Connect(function()local aY=workspace.CurrentCamera local aZ=ae[
+'Combat/Tracers/Enabled']local a_=os.clock()if aE[1]then aH,aI=aY.CFrame.
+Position,aY.CFrame.LookVector end for a0=#aE,1,-1 do local a1=aE[a0]local a2=a_-
+a1.Born if a2>=a1.Lifetime then aN(a1)table.remove(aE,a0)continue end local a3=
+if a1.Fade>0 then math.clamp((a1.Lifetime-a2)/a1.Fade,0,1)else 1 local a4=a1.
+Color or aZ.Color.Value local a5=(1-(a1.Alpha or aZ.Color.Alpha))*a3 local a6=a1
+.Style local a7=aT[a6]if a7 then a7.Update(a1,aY,a2,a4,a5)elseif a6=='Beam'then
+if a1.ShownColor~=a4 then a1.ShownColor=a4 a1.Glow.Color=ColorSequence.new(a4)a1
+.Core.Color=ColorSequence.new(a4:Lerp(av,0.75))end if a1.ShownOpacity~=a5 then
+a1.ShownOpacity=a5 a1.Glow.Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.3,1-a5*0.55),
+NumberSequenceKeypoint.new(1,1-a5*0.8)}a1.Core.Transparency=NumberSequence.new{
+NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.3,1-a5*0.8),
+NumberSequenceKeypoint.new(1,1-a5)}end elseif a6=='Lightning'and a1.Lightning
+then local a8=math.floor(a2*18)local a9=a1.Width*(1+math.noise(a8*1.7,a1.Born)*
+0.35)a1.Lightning.Texture=aJ[a8%an+1]a1.Lightning.Width0,a1.Lightning.Width1=a9,
+a9 a1.Lightning.TextureLength=a9*ar a1.Lightning.Color=ColorSequence.new(a4)a1.
+Lightning.Transparency=NumberSequence.new(1-a5)elseif a6=='Lightning'then for a8
+,a9 in a1.Objects do if a1.Points[a8+1]then aO(aY,a9,a1.Points[a8],a1.Points[a8+
+1],a4,a5)end end elseif a6=='Dashed'then local a8=ai+aj local a9=(a2*a1.Speed)%
+a8 for b,ba in a1.Objects do if ba~=a1.Marker then local bb=(b-2)*a8+a9 local bc
+=bb+ai if bc>0 and bb<a1.Length then aO(aY,ba,a1.From+a1.Direction*math.max(bb,0
+),a1.From+a1.Direction*math.min(bc,a1.Length),a4,a5)else aG(ba,'Visible',false)
+end end end elseif a6=='Comet'then local a8=math.min(a2*a1.Speed,a1.Length)local
+a9=math.min(a8,am)/al for b=1,al do local ba=a1.Objects[b]local bb,bc=a8-b*a9,a8
+-(b-1)*a9 if a9>0 then aO(aY,ba,a1.From+a1.Direction*bb,a1.From+a1.Direction*bc,
+if b==1 then a4:Lerp(av,0.6)else a4,a5*(1-(b-1)/al))else aG(ba,'Visible',false)
+end end else aO(aY,a1.Objects[1],a1.From,a1.To,a4,a5)end if a1.Marker then local
+a8=aY:WorldToViewportPoint(a1.To)aG(a1.Marker,'Visible',a8.Z>0)aG(a1.Marker,
+'Position',Vector2.new(a8.X,a8.Y))aG(a1.Marker,'Color',a4)aG(a1.Marker,
+'Transparency',a5)end end end))ab.OnCleanup(function()for aY,aZ in aE do aN(aZ)
+end table.clear(aE)end)end end function a.aT()local aa=a.load'aa'local ab=a.load
+'aL'local ac=aa.Flags local ad={['Very Rare']=Color3.fromRGB(235,75,75),Rare=
+Color3.fromRGB(170,85,240),Uncommon=Color3.fromRGB(75,140,255),Common=Color3.
+fromRGB(150,165,185),['No Drop Chance']=Color3.fromRGB(230,185,60)}local ae=
+function(ae)local af=ae*100 return if af>=10 then`{math.round(af)}%`else`{math.
+round(af*10)/10}%`end local af=function(af,ag)return af.Name<ag.Name end local
+ag=function(ag,ah,ai)if(ag.Chance==nil)~=(ah.Chance==nil)then return ag.Chance~=
+nil end if ag.Chance~=ah.Chance then if ai then return ag.Chance<ah.Chance end
+return ag.Chance>ah.Chance end return af(ag,ah)end local ah={['Rarest First']=
+function(ah,ai)return ag(ah,ai,true)end,['Most Common First']=function(ah,ai)
+return ag(ah,ai,false)end,['Name A to Z']=af,['Name Z to A']=function(ah,ai)
+return af(ai,ah)end,Color=function(ah,ai)local aj,ak=ah.Color:ToHSV()local al,am
+=ai.Color:ToHSV()local an,aq=ak<0.15,am<0.15 if an~=aq then return aq end if not
+an and aj~=al then return aj<al end return af(ah,ai)end,['Owned First']=function
+(ah,ai)if ah.Owned~=ai.Owned then return ah.Owned end return af(ah,ai)end}return
+function(ai)local aj=aa.Window:Tab{Name='Skins',Icon='brush',Wide=true}local ak=
+aj:Section{Name='Weapon Skins',Icon='cube'}local al=ak:Row()local am=al:Dropdown
+{Name='Weapon',Options={},Multi=false,MaxRows=8,Tooltip=
+'The gun the cards below are for.',Flag='Skins/Weapon'}local an=al:Dropdown{Name
+='Sort By',Options={'Rarest First','Most Common First','Name A to Z',
+'Name Z to A','Color','Owned First'},Default='Rarest First',Multi=false,Flag=
+'Skins/Sort'}local aq=ak:Row()local ar=aq:Dropdown{Name='Rarity',Options={'All',
+'Very Rare','Rare','Uncommon','Common','No Drop Chance'},Default='All',Multi=
+false,Tooltip=
+[[By the skin's chance in its shop pack. No Drop Chance: not rolled by any pack.]]
+,Flag='Skins/Rarity'}local as=aq:Dropdown{Name='Pack',Options={'All Packs'},
+Default='All Packs',Multi=false,MaxRows=8,Flag='Skins/Pack'}local at=ak:Row()
+local au=at:Dropdown{Name='Show',Options={'Everything','Owned','Not Owned',
+'Favorites'},Default='Everything',Multi=false,Flag='Skins/Show'}local av=at:
+Textbox{Name='Search',Placeholder='Search skins',NoSave=true}local aw local ax
+local az={}local aA=function(aA)local aC=az[aA.Name]if aC then return aC end aC=
+aA.Template:Clone()local aD=aC:FindFirstChild'AmmoAnimation'for aE,aF in if aD
+then aD:GetDescendants()else{}do if aF:IsA'BasePart'then aF.Transparency=1 end
+end if aC.PrimaryPart then aC.PrimaryPart.Transparency=1 end az[aA.Name]=aC
+return aC end local aC=function(aC,aD)local aE,aF=aD:GetBoundingBox()local aG=if
+aF.X<=aF.Z then aE.RightVector else aE.LookVector local aH,aI=math.max(aF.X,aF.Z
+),math.min(aF.X,aF.Z)local aJ=Instance.new'Camera'aJ.FieldOfView=30 local aK=
+math.tan(math.rad(aJ.FieldOfView/2))local aL=1.6 local aM=math.max(aH/2/(aK*aL),
+aF.Y/2/aK)*1.08+aI/2 aJ.CFrame=CFrame.lookAt(aE.Position+aG*aM,aE.Position)aJ.
+Parent=aC aC.CurrentCamera=aJ end local aD=function(aD,aE)return function(aF)
+local aG=aA(aD):Clone()if aE then ab.Paint(aG,aE.Data)end aF.Ambient=Color3.
+fromRGB(200,200,200)aF.LightColor=Color3.fromRGB(255,255,255)aF.LightDirection=
+Vector3.new(-1,-2,-1)aG.Parent=aF aC(aF,aG)end end local aE,aF=false,false local
+aG=function()return aa.Window.Visible and aa.Window.CurrentTab==aj end local aH=
+function()aE=not aG()if aE then return end local aH=ax and ab.ByName[ax]if not
+aH then aw:SetItems{}return end local aI=string.lower(av.Value or'')local aJ,aK,
+aL=au.Value,ar.Value,as.Value local aM={}for aN,aO in ab.List do local aP=ab.
+Owned(aO.Id)if aI~=''and not string.find(string.lower(aO.Name),aI,1,true)then
+continue end if aK~='All'and ab.Rarity(aO.Chance)~=aK then continue end if aL~=
+'All Packs'and not aO.Packs[aL]then continue end if(aJ=='Owned'and not aP)or(aJ
+=='Not Owned'and aP)then continue end if aJ=='Favorites'and not ab.Favorite(aO.
+Id)then continue end table.insert(aM,{Skin=aO,Name=aO.Name,Chance=aO.Chance,
+Color=aO.Color,Owned=aP})end table.sort(aM,ah[an.Value]or ah['Rarest First'])
+local aN={}if aI==''then table.insert(aN,{Key=false,Name='Default',Draw=aD(aH,
+nil)})end for aO,aP in aM do local aQ=aP.Skin table.insert(aN,{Key=aQ.Id,Name=aQ
+.Name,Color=ad[ab.Rarity(aQ.Chance)],Tag=if aP.Owned then'OWNED'else nil,Note=aQ
+.Chance and ae(aQ.Chance),Draw=aD(aH,aQ)})end aw:SetItems(aN)aw:SetSelected(ab.
+Get(ax)or false)end aw=ak:Gallery{Name='Skin Cards',Columns=4,CellHeight=78,
+Height=246,Empty='Waiting for the game to load its skins',Callback=function(aI)
+if not ax then return end ab.Set(ax,aI or nil)if aI and ac['Skins/Real'].Value
+then ab.PaintReal(ax,aI)end end}local aI=aj:Section{Name='Character Skins',Icon=
+'smile'}local aJ=aI:Row()local aK=aJ:Dropdown{Name='Slot',Options=table.clone(ab
+.Slots),Default='Hat',Multi=false,MaxRows=8,Tooltip=
+[[Where it is worn. Top and Bottom list the 3D pieces: plain shirts and trousers cannot be shown.]]
+,Flag='Skins/Slot'}local aL=aJ:Textbox{Name='Search',Placeholder='Search items',
+NoSave=true}local aM local aN local aO=function(aO)return function(aP)local aQ=
+aO:Clone()aP.Ambient=Color3.fromRGB(200,200,200)aP.LightColor=Color3.fromRGB(255
+,255,255)aP.LightDirection=Vector3.new(-1,-2,1)aQ.Parent=aP for aR,aT in aQ:
+GetDescendants()do if aT:IsA'BasePart'and aT.Parent:IsA'Model'and aT.Parent.
+PrimaryPart==aT then aT.Transparency=1 end end local aR,aT=aQ:GetBoundingBox()
+local aV=Instance.new'Camera'aV.FieldOfView=30 local aX=math.tan(math.rad(aV.
+FieldOfView/2))local aY=math.max(aT.X/2/(aX*1.6),aT.Y/2/aX)*1.15+aT.Z/2 aV.
+CFrame=CFrame.lookAt(aR.Position+Vector3.new(0.35,0.15,-1).Unit*aY,aR.Position)
+aV.Parent=aP aP.CurrentCamera=aV end end local aP=function()aF=aN~=nil and not
+aG()if not aN or aF then return end local aP=string.lower(aL.Value or'')local aQ
+={}if aP==''then table.insert(aQ,{Key=false,Name='Your Own'})end for aR,aT in aN
+[aK.Value]or{}do if aP==''or string.find(string.lower(aT.Label),aP,1,true)then
+table.insert(aQ,{Key=aT.Name,Name=aT.Label,Draw=aO(aT.Template)})end end aM:
+SetItems(aQ)aM:SetSelected(ab.Outfit()[aK.Value]or false)end aM=aI:Gallery{Name=
+'Outfit Cards',Columns=4,CellHeight=78,Height=246,Empty=
+'Waiting for the game to load its items',Callback=function(aQ)ab.Wear(aK.Value,
+aQ or nil)end}aI:Button{Name='Take Everything Off',Tooltip=
+[[Back to what you really wear. Character skins only change what you see.]],
+Callback=function()ab.Undress()end}aK:OnChanged(aP)aL:OnChanged(aP)ab.OnOutfit(
+function()aM:SetSelected(ab.Outfit()[aK.Value]or false)end)local aQ=task.spawn(
+function()repeat aN=ab.Wearables()if not aN then task.wait(1)end until aN aP()
+end)local aR=aj:Section{Name='Options',Icon='gear'}aR:Toggle{Name=
+'Follow Held Weapon',Default=true,Tooltip=
+'Picks the gun you are holding in the list above.',Flag='Skins/Follow'}aR:Toggle
+{Name='Real Skin When Owned',Default=true,Tooltip=
+[[For skins marked OWNED the game is asked to paint your gun, so everyone sees it. Any other skin shows on your screen only.]]
+,Flag='Skins/Real'}aR:Button{Name='Use This Skin On Every Gun',Callback=function
+()local aT=ax and ab.Get(ax)if not aT then aa.Notify{Text='Pick a skin first.',
+Icon='cube'}return end ab.SetAll(aT)end}aR:Button{Name='Clear All Skins',Confirm
+=true,Callback=function()ab.SetAll(nil)end}local aT={}local aV=function(aV)if aV
+==ax or not ab.ByName[aV]then return end ax=aV aH()end am:OnChanged(function(aX)
+if aT[aX]then aV(aT[aX])end end)for aX,aY in{av,an,ar,as,au}do aY:OnChanged(aH)
+end ab.OnChanged(function()if ax then aw:SetSelected(ab.Get(ax)or false)end end)
+local aX=task.spawn(function()while not ab.Load()do task.wait(1)end local aX={}
+for aY,aZ in ab.Weapons do table.insert(aX,aZ.Label)aT[aZ.Label]=aZ.Name end am:
+SetOptions(aX)local aY=table.clone(ab.Packs)table.insert(aY,1,'All Packs')as:
+SetOptions(aY)local aZ local a_=aT[am.Value]or(ab.Weapons[1]and ab.Weapons[1].
+Name)if a_ then aV(a_)am:Set(ab.ByName[a_].Label)end while true do local a0=ab.
+Held()if ac['Skins/Follow'].Value and a0~=aZ and ab.ByName[a0]then am:Set(ab.
+ByName[a0].Label)aV(a0)end aZ=a0 task.wait(0.25)end end)local aY=task.spawn(
+function()while true do task.wait(0.1)if(aE or aF)and aG()then if aE then aH()
+end if aF then aP()end end end end)aa.OnCleanup(function()task.cancel(aX)task.
+cancel(aQ)task.cancel(aY)end)end end function a.aU()local aa=a.load'aa'return
+function()local ab=aa.Window:Tab{Name='Extras',Icon='plus'}do local ac=ab:
+Section{Name='Aspect Ratio',Icon='layout',Side=1}ac:Toggle{Name='Enabled',
+Default=false,KeybindName='Aspect Ratio',Tooltip='Stretches the picture.',Flag=
+'Extras/Aspect/Enabled'}ac:Slider{Name='Width',Min=50,Max=150,Default=100,Suffix
+='%',Flag='Extras/Aspect/Width'}ac:Slider{Name='Height',Min=50,Max=150,Default=
+75,Suffix='%',Flag='Extras/Aspect/Height'}end do local ac=ab:Section{Name=
+'Server',Icon='user',Side=2}ac:Toggle{Name='Join/Leave Logs',Default=false,
+Tooltip='Says when a player joins or leaves.',Flag='Extras/JoinLeave'}end end
+end function a.aV()local aa=game:GetService'Players'local ab=game:GetService
+'RunService'local ac=a.load'aa'local ad=ac.Flags return function()local ae=
+'Onyx Aspect Ratio'ab:BindToRenderStep(ae,Enum.RenderPriority.Last.Value+1,
+function()local af=workspace.CurrentCamera if not af or not ad[
+'Extras/Aspect/Enabled'].Value then return end local ag=ad['Extras/Aspect/Width'
+].Value/100 local ah=ad['Extras/Aspect/Height'].Value/100 af.CFrame*=CFrame.new(
+0,0,0,ag,0,0,0,ah,0,0,0,1)end)local af=function(af,ag)if ad['Extras/JoinLeave'].
+Value then ac.Notify(`{af.Name} {ag}`,'info')end end local ag=aa.PlayerAdded:
+Connect(function(ag)af(ag,'joined')end)local ah=aa.PlayerRemoving:Connect(
+function(ah)af(ah,'left')end)ac.OnCleanup(function()ab:UnbindFromRenderStep(ae)
+ag:Disconnect()ah:Disconnect()end)end end function a.aW()local aa=a.load'aa'
+return function(ab)local ac=aa.Window:Tab{Name='Movement',Icon='forward'}do
+local ad=ac:Section{Name='Sprint and Aim',Icon='target',Side=1}ad:Toggle{Name=
+'Always Sprint',Default=false,KeybindName='Always Sprint',Tooltip=
+[[Sprints whenever you move, unless you are crouching or aiming.]],Warning=true,
+Flag='Misc/Actions/AlwaysSprint'}ad:Toggle{Name='Shoot While Sprinting',Default=
+false,Tooltip='Using a weapon no longer stops your sprint.',Warning=true,Flag=
+'Misc/Actions/ShootSprint'}ad:Toggle{Name='Aim While Sprinting',Default=false,
+Tooltip=
+[[Aiming keeps sprint speed, if you were sprinting or hold the sprint key. The server may check the speed.]]
+,Warning=true,Needs='Hooks',Flag='Misc/Actions/AimSprint'}ad:Toggle{Name=
+'Aim While Jumping',Default=false,Tooltip=
+[[Jumping and falling no longer take you out of aim. The server may notice aiming in the air.]]
+,Warning=true,Flag='Misc/Actions/JumpAim'}ad:Toggle{Name='Instant Aim',Default=
+false,Tooltip=
+[[The gun and the view snap into aim. Applies to a weapon from the moment you hold it with this on.]]
+,Needs='Readonly',Flag='Misc/Actions/InstantAim'}end do local ad=ac:Section{Name
+='No Limits',Icon='gear',Side=1}ad:Toggle{Name='No Stagger',Default=false,
+Tooltip='Being staggered no longer stops you.',Warning=true,Needs='Hooks',Flag=
+'Misc/Actions/NoStagger'}ad:Toggle{Name='No Fall Stun',Default=false,Tooltip=
+[[No landing animation, so no stop after a long drop. Fall damage is unchanged.]]
+,Warning=true,Needs='Hooks',Flag='Misc/Actions/NoFallStun'}ad:Toggle{Name=
+'Bunny Hop',Default=false,KeybindName='Bunny Hop',Tooltip=
+[[Hold jump to keep jumping, with no pause between jumps. The server may count them.]]
+,Warning=true,Flag='Misc/Actions/BunnyHop'}ad:Toggle{Name='Air Jump',Default=
+false,KeybindName='Air Jump',Tooltip=
+[[Press jump again while you are in the air for a second jump. Once until you land. The server may put you back, and counts a fall as it always does.]]
+,Warning=true,Flag='Misc/Actions/AirJump'}ad:Toggle{Name='No Jump Cooldown',
+Default=false,Tooltip=
+[[No pause between jumps, also not the longer one in a fight. The server may count them.]]
+,Warning=true,Flag='Misc/Actions/NoJumpCooldown'}ad:Toggle{Name='Inventory Move'
+,Default=false,Tooltip=
+[[Walk, sprint and jump with the inventory open. The server may notice movement while a menu is up.]]
+,Warning=true,Flag='Misc/Actions/InventoryMove'}ad:Toggle{Name='Instant Vault',
+Default=false,Tooltip='Vaults and ledge climbs finish much faster.',Warning=true
+,Flag='Misc/Actions/InstantVault'}ad:Toggle{Name='Ladder And Seat Equip',Default
+=false,Tooltip=
+[[Keeps what you hold when you get on a ladder or into a vehicle, and lets you take out, use, aim and reload there. The server may refuse what you take out or reload there; a gun already in your hands is the safest.]]
+,Warning=true,Flag='Misc/Actions/LadderEquip'}ad:Toggle{Name='Use While Falling'
+,Default=false,Tooltip='Falling no longer cancels reloads and consumables.',Flag
+='Misc/Actions/UseFalling'}ad:Toggle{Name='No Swim Limits',Default=false,Tooltip
+=
+[[Water is treated as ground: shoot, aim and use items in it. Others see you walk, and the server may refuse.]]
+,Warning=true,Flag='Misc/Actions/NoSwim'}local ae=ad:Toggle{Name='Walk On Water'
+,Default=false,KeybindName='Walk On Water',Tooltip=
+[[Puts a floor only you have on the water, so you walk, shoot and use items on it. The server has no floor there and may put you back: it then stops until you have been on land.]]
+,Warning=true,Flag='Misc/WaterWalk/Enabled'}ae:Settings():Slider{Name='Sink',Min
+=0,Max=5,Default=0,Decimals=1,Suffix=' st',Tooltip=
+[[How far under the surface you walk. 0 is on top. The server judges your height over the floor under the water, so sink more if it puts you back.]]
+,Flag='Misc/WaterWalk/Sink'}end do local ad=ac:Section{Name='Fly',Icon='globe',
+Side=2}ad:Toggle{Name='Fly',Default=false,KeybindName='Fly',Tooltip=
+[[Move where you look. Jump goes up, Left Ctrl goes down, Shift is faster. Turning it off in the air sets you down slowly.]]
+,Warning=true,Flag='Misc/Fly/Enabled'}ad:Toggle{Name='Safe Takeoff',Default=true
+,Tooltip=
+[[Taking off from the ground, vaults and holds your flight to Takeoff Speed until you have been 50 studs up, falling, for Takeoff Wait. Switched on in the air it is full speed at once. A fall of 2 seconds starts fly by itself. Off: no takeoff, which can get you put back, and that fall kills.]]
+,Flag='Misc/Fly/SafeTakeoff'}ad:Slider{Name='Takeoff Speed',Min=16,Max=24,
+Default=24,Suffix=' st/s',Tooltip='The fastest you can fly while taking off.',
+Flag='Misc/Fly/TakeoffSpeed'}ad:Slider{Name='Takeoff Wait',Min=1,Max=20,Default=
+3,Suffix=' s',Tooltip=
+'How long you have to be up before the takeoff limit ends.',Flag=
+'Misc/Fly/TakeoffWait'}ad:Slider{Name='Speed',Min=10,Max=2000,Default=16,Suffix=
+' st/s',Flag='Misc/Fly/Speed'}ad:Slider{Name='Shift Multiplier',Min=1.5,Max=20,
+Default=3,Decimals=1,Suffix='x',Flag='Misc/Fly/Boost'}ad:Toggle{Name='Spider',
+Default=false,KeybindName='Spider',Tooltip=
+'Hold forwards against a wall to climb it.',Warning=true,Flag=
+'Misc/Spider/Enabled'}ad:Slider{Name='Climb Speed',Min=6,Max=30,Default=14,
+Suffix='st/s',Flag='Misc/Spider/Speed'}end do local ad=ac:Section{Name=
+'Spin Bot',Icon='reset',Side=2,Needs='Hooks'}ad:Toggle{Name='Spin Bot',Default=
+false,KeybindName='Spin Bot',Tooltip=
+[[Spins your character on the spot, and turns the look direction your client reports. Whether the server shows it to others is its call, and it may notice.]]
+,Warning=true,Flag='Misc/Spin/Enabled'}ad:Slider{Name='Spin Speed',Min=60,Max=
+3600,Default=720,Suffix=' deg/s',Tooltip=
+'How fast it turns. 360 is one turn a second.',Flag='Misc/Spin/Speed'}end end
+end function a.aX()game:GetService'Players'local aa=game:GetService'RunService'
 local ab=game:GetService'UserInputService'local ac=game:GetService
-'CollectionService'local ad=a.load'aa'local ae=a.load'b'local af=a.load'av'local
-ag=a.load'ae'local ah=ad.Flags return function(ai)local aj=function()local aj=ag
+'CollectionService'local ad=a.load'aa'local ae=a.load'b'local af=a.load'ac'local
+ag=a.load'ai'local ah=ad.Flags return function(ai)local aj=function()local aj=ag
 .Classes.Players.get()local ak=aj and aj.Character if ak and not ak.Destroyed
 then return ak end return nil end local ak=function(ak)if typeof(ak)~='EnumItem'
 then return false end if ak.EnumType==Enum.KeyCode then return ab:IsKeyDown(ak)
@@ -7963,68 +7105,396 @@ Libraries.Interface local a2=a1.IsVisible a1.IsVisible=function(a3,a4,...)if a4
 function()a0.Actions.Jump(a0,'Begin')a0.Actions.Jump(a0,'End')end)a1.IsVisible=
 a2 if not a3 then warn('[Onyx] inventory jump: '..tostring(a4))end end))ad.
 OnCleanup(function()ag.SprintReport=nil aA()aD.GetVaultSequence=aE aH()aM()end)
-end end function a.a0()local aa=game:GetService'GuiService'local ab=game:
-GetService'UserInputService'local ac=a.load'aa'local ad=a.load'av'local ae=a.
-load'ae'local af=ac.Flags local ag=Enum.UserInputType.MouseButton2 local ah,ai=6
-,0.5 local aj=3 local ak=5000 local al,am='Onyx Map Teleport',100 local an=15
-return function()local aq,ar=false,false local as,at,au local av=function(av,...
-)local ax task.spawn(function(...)ax=table.pack(pcall(av,...))end,...)if not ax
-then return nil end if not ax[1]then warn(`[Onyx] map teleport: {ax[2]}`)return
-nil end return table.unpack(ax,2,ax.n)end local ax=function()local ax=ae.Classes
-.Players.get()return ax and ax.Character end local az=function(az)return ax()==
-az and az.Health:Get()>0 end local aA=function(aA,aC)local aD,aE=aA.
-AbsolutePosition,aA.AbsoluteSize return aC.X>=aD.X and aC.Y>=aD.Y and aC.X<=aD.X
-+aE.X and aC.Y<=aD.Y+aE.Y end local aC=function(aC)return av(function()local aD=
-ae.Interface.Map local aE=aD:GetWorldPointAt(aC)if not aE then return nil end
-local aF=aC-aa:GetGuiInset()local aG=aD.Gui:FindFirstChild('DragBin',true)local
-aH,aI,aJ=(math.huge)for aK,aL in(if aG then aG:GetChildren()else{})do local aM=
-aL:FindFirstChild'TextLabel'if aM and aM:FindFirstChild'Bright'and aL.Visible
-and(aA(aL,aF)or aA(aM,aF))then local aN=(aL.AbsolutePosition+aL.AbsoluteSize*aL.
-AnchorPoint-aF).Magnitude if aN<aH then aI,aJ,aH=aL,aM.Text,aN end end end if
-not aI then return aE,nil end local aK,aL=aD.getMapPos(Vector3.zero),aD.
-getMapPos(Vector3.new(10000,0,10000))local aM=aI.Position local aN=Vector3.new((
-aM.X.Scale-aK.X)/(aL.X-aK.X)*10000,0,(aM.Y.Scale-aK.Y)/(aL.Y-aK.Y)*10000)aJ=
-string.gsub(string.gsub(aJ,'<[^>]->',''),'%s+',' ')return aN,string.match(aJ,
-'^%s*(.-)%s*$')end)end local aD=function(aD)local aE=workspace.Map local aF=
-RaycastParams.new()aF.FilterType=Enum.RaycastFilterType.Include aF.
-FilterDescendantsInstances={aE.Elements,aE.Terrain}aF.RespectCanCollide=true
-local aG,aH=Vector3.new(aD.X,ak,aD.Z),Vector3.new(0,-2*ak,0)local aI=workspace:
-Raycast(aG,aH,aF)if not aI then return nil,'There is no ground there.'end local
-aJ=aE:FindFirstChild'Water'if aJ then local aK=RaycastParams.new()aK.FilterType=
-Enum.RaycastFilterType.Include aK.FilterDescendantsInstances={aJ}local aL=
-workspace:Raycast(aG,aH,aK)if aL and aL.Position.Y>aI.Position.Y+aj then return
-nil,'That spot is water.'end end if aI.Normal.Y<0.6 then return nil,
-'That spot is too steep to stand on.'end return aI.Position+Vector3.new(0,aj,0)
-end local aE=function(aE,aF)local aG=false local aH=function(aH)if aG then
-return end aG=true local aI,aJ=pcall(aF,aH)if not aI then warn(`[Onyx] map teleport: {
-aJ}`)end end local aI=av(function()ae.Libraries.World:Set(aE,al,am,true):
-Connect(function()aH(true)end)return true end)if aI then task.delay(an,aH,false)
-else aH(false)end return function()while not aG do task.wait()end end end local
-aF=function()local aF=au if not aF then return nil end au=nil local aG=function(
-)if aF.Root.Parent then aF.Root.Anchored=aF.Anchored end aF.Teleport.Hold(false)
-end if not az(aF.Character)then aG()return nil end return aE(aF.Root.Position,aG
-)end local aG=function(aG,aH,aI)local aJ,aK=ax(),ae.Teleport if ar or aq or not
-af['Misc/MapTeleport'].Value then return end if not aK then ac.Notify(
-'The teleport is not ready yet.','info')return elseif not aJ or not aJ.RootPart
-or aJ.Health:Get()<=0 then ac.Notify('Spawn in first.','info')return elseif aJ~=
-aI then ac.Notify('You died since you asked, pick the spot again.','info')return
-elseif aJ.Sitting or aJ.Vehicle then ac.Notify('Get out of the vehicle first.',
-'info')return end ar=true ac.Notify('Looking at that spot. Nothing is lost yet.'
-,'info')local aL=aJ.RootPart au={Character=aJ,Teleport=aK,Root=aL,Anchored=aL.
-Anchored}aK.Hold(true)aL.Anchored=true aL.AssemblyLinearVelocity=Vector3.zero
-local aM,aN,aO=false aE(aG,function(aP)aM=aP if aP then aN,aO=aD(aG)end end)()
-local aP=aF()if aP then aP()end ar=false if aq or not af['Misc/MapTeleport'].
-Value then return end if not az(aJ)then ac.Notify(
-'You died first, the teleport is off.','info')elseif not aM then ac.Notify(
-'The map there did not load, nothing was done.','info')elseif not aN then ac.
-Notify(`{aO or'That spot could not be read.'} Nothing was done.`,'info')else aK.
-VisitPoint(aN,if aH then`the {aH}`else'that spot')end end local aH=function(aH,
-aI)av(function()if aI and(ae.Libraries.Interface:IsVisible'MainMenu'or(aH.
-BinocularsEnabled or'')~='')then return end aH:RunInputActionIf('MapToggle',true
-,aI)end)end local aI=function(aI,aJ)local aK=ax()if aq or not aK or not aK.
-RootPart then return end if at then at.Close()at=nil end local aL=(aI-aK.
-RootPart.Position)*Vector3.new(1,0,1)aH(aK,false)ac.Window:SetVisible(true)at=ac
-.Window:Dialog{Title=if aJ then'Teleport To Event'else'Teleport To Map Spot',
+end end function a.aY()local aa=game:GetService'Players'local ab=game:GetService
+'RunService'local ac=game:GetService'UserInputService'local ad=a.load'aa'local
+ae=a.load'b'local af=a.load'ac'local ag=a.load'ai'local ah=ad.Flags local ai=4
+local aj='Onyx Third Person'return function(ak)local al for am,an in ae.
+GetUpvalues(ag.Libraries.Network.Add)do if type(an)=='table'and rawget(an,
+'Teleport Sequence')then al=an break end end local am=al and al[
+'Teleport Sequence']local an=0 local aq=function(...)an+=1 local aq=table.pack(
+pcall(am,...))an-=1 if not aq[1]then error(aq[2],0)end return table.unpack(aq,2,
+aq.n)end local ar,as,at,au=false,false local av=false local ax local az,aA=1.5,6
+local aC,aD=false,0 local aE local aF=false if al then al['Teleport Sequence']=
+function(aG,...)if aE and typeof(aG)=='Vector3'then local aH=aE()aE=nil if aH
+then aG,aF=aH,true end end local aH=table.pack(aq(aG,...))if ag.FlyResync then
+ag.FlyResync()end if aC then aD=os.clock()+az end return table.unpack(aH,1,aH.n)
+end ad.OnCleanup(function()al['Teleport Sequence']=am end)end local aG=0 local
+aH=al and al.Rubberbanding if aH then al.Rubberbanding=function(aI,...)if aI
+then aG=os.clock()if ag.Flying and ag.Flying()then return nil end end return aH(
+aI,...)end ad.OnCleanup(function()al.Rubberbanding=aH end)end local aI=function(
+aI)if as then return end local aJ=ag.Classes.Players.get()local aK=aJ and aJ.
+Character if not aK or not aK.RootPart then ad.Notify('Spawn in first.','info')
+return end if not am then ad.Notify("The game's teleport was not found.",'info')
+return end as=true local aL,aM=pcall(aq,aI,true,true)as=false if ag.FlyResync
+then ag.FlyResync()end if not aL then warn('[Onyx] teleport:',aM)end end local
+aJ=24 local aK=3.2 local aL,aM=false,false local aN,aO local aP=false local aQ=
+false local aR=2 local aT=50 local aV local aX=0 local aY=true local aZ=false
+local a_ local a0=false local a1=function(a1)local a2=a1.Humanoid:GetState()
+return a2==Enum.HumanoidStateType.Freefall or a2==Enum.HumanoidStateType.Ragdoll
+or a2==Enum.HumanoidStateType.FallingDown end local a2=function(a2,a3)local a4=
+RaycastParams.new()a4.FilterType=Enum.RaycastFilterType.Exclude a4.
+FilterDescendantsInstances={a2.Instance,workspace:FindFirstChild'Effects',
+workspace:FindFirstChild'Characters',workspace:FindFirstChild'Zombies'}a4.
+RespectCanCollide=true local a5=a3 or a2.RootPart.Position local a6=workspace:
+Raycast(a5,Vector3.new(0,-1E3,0),a4)if not a6 then return math.huge,nil end
+return a5.Y-a6.Position.Y,a6.Position end local a3=RaycastParams.new()a3.
+FilterType=Enum.RaycastFilterType.Include a3.FilterDescendantsInstances={
+workspace.Terrain}local a4=function(a4)local a5=workspace:Raycast(a4+Vector3.
+new(0,40,0),Vector3.new(0,-40-aK,0),a3)if a5 then return Vector3.new(a4.X,a5.
+Position.Y+aK,a4.Z)end return a4 end local a5=function(a5)local a6=ag.Configs.
+Keybinds.Character[a5].Key if typeof(a6)~='EnumItem'then return false end if a6.
+EnumType==Enum.UserInputType then return ac:IsMouseButtonPressed(a6)end return
+ac:IsKeyDown(a6)end local a6,a7,a8={}local a9=function()if not a7 then return
+end for a9,b in a6 do pcall(a7.SetStateEnabled,a7,a9,b)end a7,a8,a6=nil,nil,{}
+end local b=function(b,ba)if a7==b and a8==ba then return end a9()a7,a8=b,ba
+local bb={[ba]=true,[Enum.HumanoidStateType.Dead]=true,[Enum.HumanoidStateType.
+None]=true}if ba==Enum.HumanoidStateType.Freefall or ba==Enum.HumanoidStateType.
+Ragdoll then bb[Enum.HumanoidStateType.Freefall]=true bb[Enum.HumanoidStateType.
+Ragdoll]=true end for bc,bd in Enum.HumanoidStateType:GetEnumItems()do local be=
+bb[bd]==true if not be or bd==ba then a6[bd]=b:GetStateEnabled(bd)b:
+SetStateEnabled(bd,be)end end end local ba=function(ba,bb,bc,bd)local be,bf=ba.
+Humanoid,ba.RootPart b(be,bc)if be:GetState()~=bc then be:ChangeState(bc)end
+local bg=CFrame.new(bb)*bf.CFrame.Rotation bf.CFrame=bg ba.RenderCFrame=bg bf.
+AssemblyLinearVelocity=Vector3.new(0,workspace.Gravity*bd,0)ba.FallingStarted=bb
+.Y end local bb=0.8 local bc=0 local bd=function(bd,be,bf)local bg,bh=pcall(
+function()local bg={Start=be,HighGrab=bf}ag.Libraries.Network:Send(
+'Character Vault',ag.Libraries.Packets:Encode('Vault',bg,bd.PacketKey))end)if
+not bg then warn('[Onyx] fly:',bh)end end local be=function(be)if os.clock()-bc<
+bb then return end bc=os.clock()bd(be,be.RootPart.CFrame,0)end local bf=function
+(bf)local bg=bf.RootPart local bh=bg.CFrame.LookVector*Vector3.new(1,0,1)local
+bi=if bh.Magnitude>0.01 then CFrame.lookAt(bg.Position,bg.Position+bh)else bg.
+CFrame pcall(function()bf.Animator:RunAction('Vault',false,1)end)bc=os.clock()
+bd(bf,bi,0)end local bg=ag.Configs.Character local bh=bg and bg.moveStateSolve
+if bh then local bi=function(bi,c,d,e,f,g)if aL or aM then g=nil end return bh(
+bi,c,d,e,f,g)end if pcall(function()bg.moveStateSolve=bi end)then ad.OnCleanup(
+function()if bg.moveStateSolve==bi then bg.moveStateSolve=bh end end)else warn
+'[Onyx] fly: the move state rule could not be replaced'end end local bi=function
+(bi)local c=ag.Classes.Players.get()local d=c and c.Character local e=d and d.
+RootPart local f=ah['Misc/Fly/Enabled'].Value if an>0 then aN,aV=nil,nil return
+end if aP or not e or not e.Parent or d.Health:Get()<=0 or d.Sitting or d.
+Vehicle or d.Climbing then aL,aM=false,false aN=nil aV,a_,aX,aY,aZ=nil,nil,0,
+true,false if aQ then aQ=false if d then d.RunningInput=false end end a9()return
+end local g=ah['Misc/Fly/SafeTakeoff'].Value if not a1(d)then aV=nil if not aL
+and not aM then aY=true end elseif d.Humanoid:GetState()==Enum.HumanoidStateType
+.Freefall and e.AssemblyLinearVelocity.Y>1 then aV=nil else aV=aV or os.clock()
+end local h=aV~=nil and os.clock()-aV>=aR if g and h and aY and not f and not aL
+and not aM then aX=math.min(e.AssemblyLinearVelocity.Y,0)ah['Misc/Fly/Enabled']:
+Set(true)f=true ad.Notify(
+'Safe takeoff: you were falling, so flight has started.','info')end if f then if
+not aL then aZ,a_,a0=false,nil,false end aL,aM=true,false elseif aL then aL,aM,
+aY=false,true,false aX=0 end if not aL and not aM then aN=nil a9()return end if
+not aN or aO~=e then aN,aO=e.Position,e end local i=if aM or(g and not aZ)or aX<
+0 then a2(d,aN)else math.huge if aM and ag.WaterFloor then local j=ag.
+WaterFloor(aN)if j and aN.Y-j>2 then i=aN.Y-j end end if aM and i<=aK+1 then aM=
+false if aQ then aQ,d.RunningInput=false,false end e.CFrame=CFrame.new(aN)*e.
+CFrame.Rotation e.AssemblyLinearVelocity=Vector3.zero aN=nil a9()d.Humanoid:
+ChangeState(Enum.HumanoidStateType.Running)return end local j=ah[
+'Misc/Fly/Speed'].Value local k=Vector3.zero local l=ac:GetFocusedTextBox()~=nil
+if not l and not ag.FreeCamActive then local m=d.MoveVector if m.Magnitude>0.01
+then k=workspace.CurrentCamera.CFrame:VectorToWorldSpace(m.Unit)end if aL then
+if a5'Jump'then k+=Vector3.yAxis end if ac:IsKeyDown(Enum.KeyCode.LeftControl)
+then k-=Vector3.yAxis end if ac:IsKeyDown(Enum.KeyCode.LeftShift)then j*=ah[
+'Misc/Fly/Boost'].Value end end end if k.Magnitude>0.01 then k=k.Unit*j end if
+aL and g and not aZ and not a0 then a0=true local m=i<=aK+3 or(ag.OnWater~=nil
+and ag.OnWater())if not m or a1(d)then aZ=true else ad.Notify(
+'Safe takeoff: speed is limited until you are up.','info')bf(d)end end if aL and
+g and not aZ then local m=ah['Misc/Fly/TakeoffSpeed'].Value if k.Magnitude>m
+then k=k.Unit*m end if i<aT-0.5 or not a1(d)then a_=nil else a_=a_ or os.clock()
+if os.clock()-a_>=ah['Misc/Fly/TakeoffWait'].Value then aZ=true ad.Notify(
+'Safe takeoff done: full speed.','check')end end end if aL and aX<0 then aX=if i
+<=aK+3 then 0 else math.min(aX*(1-math.min(bi*3,1)),0)aX=if aX>-1 then 0 else aX
+if bi>0 then aX=math.max(aX,-math.max(i-aK,0)/bi)end k+=Vector3.yAxis*aX end if
+aM then k=Vector3.new(k.X,-aJ,k.Z)end local m=Vector3.new(k.X,0,k.Z).Magnitude>
+16 if m then d.RunningInput=true elseif aQ then d.RunningInput=false end aQ=m
+local n=aN+k*bi if k.X~=0 or k.Z~=0 then n=a4(n)end aN=n be(d)ba(d,n,Enum.
+HumanoidStateType.Freefall,bi)end ab:BindToRenderStep('Onyx Fly Pin',1,function(
+)if aP or an>0 or not aN or not(aL or aM)then return end local c=ag.Classes.
+Players.get()local d=c and c.Character local e=d and d.RootPart if e and e==aO
+and e.Parent then local f=CFrame.new(aN)*e.CFrame.Rotation e.CFrame=f d.
+RenderCFrame=f end end)ag.FlyResync=function()aN=nil end af.Connection(ab.
+Stepped:Connect(function(c,d)bi(d)end))ag.Flying=function()return aL or aM end
+ad.OnCleanup(function()if aQ then local c=ag.Classes.Players.get()if c and c.
+Character then c.Character.RunningInput=false end end aL,aM=false,false a9()
+pcall(ab.UnbindFromRenderStep,ab,'Onyx Fly Pin')ag.Flying,ag.FlyResync=nil,nil
+end)local c=10 local d local e=function(e)local f=ag.Classes.Players.get()return
+f.Character~=e or e.Health:Get()<=0 end local f=function(f,g)local h=g.Position
+local i=os.clock()local j=ah['Misc/Kill/Speed'].Value local k g.CFrame=g.CFrame+
+Vector3.new(0,ah['Misc/Kill/Height'].Value,0)g.AssemblyLinearVelocity=Vector3.
+new(0,-j,0)f.FallingStarted=g.Position.Y while os.clock()-i<9 do task.wait()if
+e(f)then return true end if not g.Parent then local l=os.clock()while os.clock()
+-l<4 do if e(f)then return true end task.wait(0.1)end return false end if aG>=i
+then return false end if g.Position.Y<h.Y+25 and os.clock()-i>0.2 then k=k or os
+.clock()if os.clock()-k>0.9 then return false end else local l=g.
+AssemblyLinearVelocity if l.Y>-j then g.AssemblyLinearVelocity=Vector3.new(l.X,-
+j,l.Z)end end end return false end local g=function()if aP then return nil end
+local g=ag.Classes.Players.get()local h=g and g.Character local i=h and h.
+RootPart if not i then ad.Notify('Spawn in first.','info')return false elseif h.
+Sitting then ad.Notify('Get out of the vehicle first.','info')return false end
+aP=true at,av=i.Position,true task.delay(150,function()av=false end)local j=
+false for k=1,c do i=h.RootPart if e(h)then j=true break end if not i or not i.
+Parent then break end if k>1 then ad.Notify(`Force kill: try {k} of {c}`,'info')
+end if f(h,i)then j=true break end local l=os.clock()while h.Rubberbanding and
+os.clock()-l<5 and not e(h)do task.wait(0.1)end if e(h)then j=true break end
+task.wait(0.15)end aP=false if not j then av=false ad.Notify(
+'Force kill did not work.','info')end return j end function ax(h)if typeof(h)~=
+'Instance'or not h.Parent then return nil end local i=h:FindFirstChild'Seats'
+local j=i and i:FindFirstChild'Driver'local k=if j and j:IsA'BasePart'then j
+else h.PrimaryPart if not k then return nil end local l,m=h:GetBoundingBox()
+local n=(math.abs(l.RightVector.Y)*m.X+math.abs(l.UpVector.Y)*m.Y+math.abs(l.
+LookVector.Y)*m.Z)/2 local o=k.Position return Vector3.new(o.X,math.clamp(l.
+Position.Y-n+9,o.Y+3,o.Y+8),o.Z)end local h={}local i=function()local i=
+workspace:FindFirstChild'Vehicles'local j,k,l={},{},{}if not i then return j end
+for m in h do if not m.Parent then h[m]=nil end end for m,n in i:GetChildren()do
+if n:IsA'Model'then table.insert(l,n)if h[n]then k[h[n] ]=true end end end for m
+,n in l do local o=h[n]if not o then local p=1 while k[`{n.Name} {p}`]do p+=1
+end o=`{n.Name} {p}`h[n],k[o]=o,true end table.insert(j,{Label=o,Model=n})end
+table.sort(j,function(m,n)return m.Label<n.Label end)return j end ag.Teleport={
+Vehicles=i,Kill=function()af.NewThread(g)end,Visit=function(j)if not j or j.
+Parent~=aa then ad.Notify('That player is not here anymore.','info')return end d
+={Name=ag.ShownName(j,true),Gone='They are not in the server anymore.',Where=
+function()local k=j.Parent==aa and j.Character and j.Character:FindFirstChild
+'HumanoidRootPart'return k and k.Position+Vector3.new(0,3,0)end}af.NewThread(
+function()if g()==false then d=nil end end)end,VisitVehicle=function(j)if not
+ax(j)then ad.Notify('That vehicle is gone.','info')return end d={Name=`the {j.
+Name}`,Gone='That vehicle is gone.',Where=function()return ax(j)end}af.
+NewThread(function()if g()==false then d=nil end end)end,VisitPoint=function(j,k
+)d={Name=k,Where=function()return j end}af.NewThread(function()if g()==false
+then d=nil end end)end,Hold=function(j)an+=if j then 1 else-1 if not j and ag.
+FlyResync then ag.FlyResync()end end}ad.OnCleanup(function()ag.Teleport=nil ag.
+SpawnDestination,ag.SpawnMoved=nil,nil end)af.NewThread(function()local j while
+true do task.wait(1)local k=ag.VehicleDropdown if k and ad.Window.Visible then
+local l={}for m,n in i()do table.insert(l,n.Label)end local m=table.concat(l,'|'
+)if m~=j then j=m k:SetOptions(l)end end end end)local j=ag.Classes.Players.get(
+)af.Connection(ab.Heartbeat:Connect(function()local k=j.Character local l=k and
+k.RootPart if not av and l and l.Parent and k.Health:Get()>0 then at=l.Position
+end end))local k=function(k)local l=workspace:FindFirstChild'Map'local m,n,o=
+pcall(function()local m=Ray.new(k,Vector3.new(0,-5E3,0))return ag.Libraries.
+Raycasting:CastWithWhiteList(m,{l.Elements,l.Terrain})end)if not m or not n then
+return nil end return if k.Y-o.Y<=8 then k else o+Vector3.new(0,3,0)end af.
+Connection(j.CharacterRemoving:Connect(function(l)if at and l.Health and l.
+Health:Get()<=0 then au=k(at)ar=au~=nil local m,n=d,au ag.SpawnMoved=false if m
+then ag.SpawnDestination=m.Where elseif ah['Misc/Respawn/Enabled'].Value and n
+then ag.SpawnDestination=function()return n+Vector3.new(0,1,0)end end end end))
+af.Connection(j.CharacterAdded:Connect(function(l)av=false ag.SpawnDestination=
+nil if ag.SpawnMoved then ag.SpawnMoved=false local m=d d,ar=nil,false ad.
+Notify(if m then`Spawned next to {m.Name}.`else'Spawned where you died.','info')
+return end local m=d d=nil local n if m then n=m.Where elseif ar and ah[
+'Misc/Respawn/Enabled'].Value and au then n=function()return au+Vector3.new(0,1,
+0)end end ar=false if not n then return end local o=os.clock()aC,aD,aF,aE=true,o
++az,false,n af.NewThread(function()while not aF and(os.clock()-o<aA or os.clock(
+)<aD)do task.wait(0.1)end aC,aE=false,nil local p=if m then m.Name else nil if
+aF then ad.Notify(if p then`Sent to {p}.`else'Sent back to where you died.',
+'info')return end if j.Character~=l or(not m and not ah['Misc/Respawn/Enabled'].
+Value)then return end local q=n()if not q then ad.Notify(if m then m.Gone else
+'They are not in the server anymore.','info')return end ad.Notify(if p then`Teleporting to {
+p}.`else'Teleporting back to where you died.','info')aI(q)end)end))local l,m,n=0
+,0 local o,p=0,os.clock()local q=function()if n then if n.Parent then n.CFrame=n
+.CFrame*CFrame.Angles(0,-l,0)end n,l=nil,0 end end ag.SpinReport=function()if
+not ah['Misc/Spin/Enabled'].Value then p=os.clock()return nil end local r=os.
+clock()local s=(math.rad(ah['Misc/Spin/Speed'].Value)*(r-p))%(math.pi*2)p=r if s
+<math.rad(30)or s>math.rad(330)then s+=math.pi*2/3 end o=(o+s)%(math.pi*2)return
+o end af.Connection(ab.PreAnimation:Connect(q))ab:BindToRenderStep('Onyx Spin',
+Enum.RenderPriority.Last.Value+1,function(r)q()if not ah['Misc/Spin/Enabled'].
+Value then return end local s=ag.Classes.Players.get()local t=s and s.Character
+local u=t and t.RootPart if not u or not u.Parent or t.Destroyed or t.Sitting or
+t.Climbing or t.Vehicle then return end m=(m+math.rad(ah['Misc/Spin/Speed'].
+Value)*r)%(math.pi*2)u.CFrame=u.CFrame*CFrame.Angles(0,m,0)n,l=u,m end)ad.
+OnCleanup(function()pcall(ab.UnbindFromRenderStep,ab,'Onyx Spin')q()ag.
+SpinReport=nil end)local r=ag.Libraries.Cameras local s repeat s=r:GetCamera
+'Character'if not s then task.wait(1)end until s local t local u=pcall(function(
+)t=debug.getupvalue(s.Step,1)assert(typeof(t)=='function'and typeof(debug.
+getupvalue(t,1))=='function'and rawequal(debug.getupvalue(t,11),t)and type(debug
+.getupvalue(t,2))=='boolean'and type(debug.getupvalue(t,3))=='number'and type(
+debug.getupvalue(t,8))=='number')end)if u then ab:BindToRenderStep(aj,9,function
+()if not ah['Misc/ThirdPerson'].Value or not s.Enabled or s.VehicleBase then
+return end local v=s.Character if not v or v.Destroyed then return end v.
+AimSnapRequested=false s.AimSnapped=false local w=debug.getupvalue(t,3)if s.
+FirstPerson or s.FirstPersonReturn or w<ai then local x=debug.getupvalue(t,8)s.
+FirstPerson=false s.FirstPersonReturn=nil debug.setupvalue(t,3,math.max(x,ai))
+end end)ad.OnCleanup(function()ab:UnbindFromRenderStep(aj)end)else warn
+[[[Onyx] third person lock: the camera's setCameraOffsets did not match]]end end
+end function a.aZ()local aa=game:GetService'RunService'local ab=game:GetService
+'CollectionService'local ac=a.load'aa'local ad=a.load'ac'local ae=a.load'ai'
+local af=ac.Flags local ag=8 local ah=0.6 local ai=5 local aj=0.6 local ak=4
+local al=0.25 return function(am)local an local aq={}local ar local as local at=
+-math.huge local au local av=false local ax=function()if not an or not an.Parent
+then return end an.Parent=nil for ax,az in aq do az:Destroy()end table.clear(aq)
+end local az=RaycastParams.new()az.FilterType=Enum.RaycastFilterType.Include
+local aA=RaycastParams.new()aA.FilterType=Enum.RaycastFilterType.Exclude aA.
+RespectCanCollide=true aA.IgnoreWater=true local aC=OverlapParams.new()aC.
+FilterType=Enum.RaycastFilterType.Include local aD,aE=0 local aF=function(aF)if
+aE==aF and os.clock()-aD<al then return end aE,aD=aF,os.clock()local aG=ab:
+GetTagged'Water Part'local aH=table.clone(aG)table.insert(aG,workspace.Terrain)
+local aI=workspace:FindFirstChild'Map'local aJ=aI and aI:FindFirstChild'Water'if
+aJ then table.insert(aG,aJ)end az.FilterDescendantsInstances=aG table.insert(aH,
+aF.Instance)for aK,aL in{'Effects','Characters','Zombies','Corpses'}do local aM=
+workspace:FindFirstChild(aL)if aM then table.insert(aH,aM)end end aA.
+FilterDescendantsInstances=aH end local aG=function(aG)local aH=aG+Vector3.new(0
+,8,0)for aI=1,4 do local aJ=workspace:Raycast(aH,Vector3.new(0,-500,0),az)if not
+aJ then return nil end if aJ.Material==Enum.Material.Water or aJ.Instance:HasTag
+'Water Part'or aJ.Instance.Name=='Water'then return aJ.Position.Y end if aJ.
+Instance==workspace.Terrain then return nil end aH=Vector3.new(aH.X,aJ.Position.
+Y-0.05,aH.Z)end return nil end local aH=function(aH,aI)return workspace:Raycast(
+aH,aI,aA)end local aI=function(aI,aJ)local aK=aI-af['Misc/WaterWalk/Sink'].Value
+return if aJ then math.max(aK,aJ+0.1)else aK end local aJ=function()local aJ=
+workspace:FindFirstChild'Vehicles'if not aJ then return end aC.
+FilterDescendantsInstances={aJ}for aK,aL in workspace:GetPartBoundsInBox(an.
+CFrame,an.Size+Vector3.new(4,4,4),aC)do if not aq[aL]then local aM=Instance.new
+'NoCollisionConstraint'aM.Part0=an aM.Part1=aL aM.Parent=an aq[aL]=aM end end
+end local aK=function(aK,aL,aM)local aN=if ae.Missing then workspace else
+workspace:FindFirstChild'Effects'if not aN then return ax()end if not an then an
+=Instance.new'Part'an.Name='Water'an.Size=Vector3.new(ag,1,ag)an.Anchored=true
+an.CanCollide=true an.CanTouch=false an.CastShadow=false an.Transparency=1 end
+local aO=if aM then aM.CollisionGroup else'Default'if an.CollisionGroup~=aO then
+an.CollisionGroup=aO end an.CFrame=CFrame.new(aK.X,aL-0.5,aK.Z)an.Parent=aN aJ()
+end local aL=function()if not af['Misc/WaterWalk/Enabled'].Value then as,av=nil,
+false return ax()end local aL=ae.Classes.Players.get()local aM=aL and aL.
+Character local aN=aM and aM.RootPart if aM~=ar then ar,as,at,av=aM,nil,-math.
+huge,false end if not aN or not aN.Parent or aM.Health:Get()<=0 then as=nil
+return ax()end if aM.Rubberbanding then if not av and os.clock()-at<ak then av=
+true local aO=if au then string.format(
+' You were %.1f studs above the floor under the water.',au)else''ac.Notify(`Walk On Water: the server put you back.{
+aO} A higher Sink may pass. It starts again once you have stood on land.`,'info'
+)end as=nil return ax()end if aN.Anchored or aM.Sitting or aM.Vehicle or aM.
+Climbing or aM.Mounting or aM.Dismounting or aM.Vaulting or(ae.Flying and ae.
+Flying())then as,at=nil,-math.huge return ax()end local aO=aM.Humanoid.HipHeight
++aN.Size.Y/2 local aP=aN.Position local aQ=aP.Y-aO aF(aM)local aR=aH(aP,Vector3.
+new(0,-500,0))local aT=aR and aR.Instance local aV=aR and aR.Position.Y local aX
+=aV~=nil and aQ-aV<0.5 local aY=workspace:FindFirstChild'Vehicles'if aT and aY
+and aT:IsDescendantOf(aY)then if aX then as=nil return ax()end aT,aV=nil,nil end
+local aZ=aG(aP)if not aZ or(aV and aV>=aZ-0.1)then if aX then av=false end as=
+nil return ax()end if av then return ax()end local a_=aI(aZ,aV)local a0=ae.
+Configs.Globals.FallDamageStart if a0 and aM.MoveState=='Falling'and aM.
+FallingStarted-(a_+aO)>a0 then as=nil return ax()end local a1=an~=nil and an.
+Parent~=nil if aQ<a_-0.05 and not(a1 and aQ>=a_-ah)then local a2=a_+ai-aP.Y if
+a2>0 and aH(aP,Vector3.new(0,a2,0))then as=nil return ax()end if aQ<a_-ah then
+if not aX then as=nil return ax()end as=as or os.clock()if os.clock()-as<aj then
+return ax()end local a3=aN.CFrame+Vector3.new(0,a_+aO+0.05-aP.Y,0)aN.CFrame=a3
+aM.RenderCFrame=a3 aN.AssemblyLinearVelocity*=Vector3.new(1,0,1)aM.
+FallingStarted=a3.Position.Y aP,aQ=a3.Position,a_+0.05 end end as=nil if math.
+abs(aQ-a_)<ah then at,au=os.clock(),aV and a_-aV end aK(aP,a_,aT)end ad.
+Connection(aa.Heartbeat:Connect(aL))ae.OnWater=function()return os.clock()-at<
+0.25 end ae.WaterFloor=function(aM)if not af['Misc/WaterWalk/Enabled'].Value or
+av or not ar then return nil end aF(ar)local aN=aG(aM)local aO=aN and aH(aM,
+Vector3.new(0,-500,0))local aP=aO and aO.Position.Y if not aN or(aP and aP>=aN-
+0.1)then return nil end return aI(aN,aP)end ac.OnCleanup(function()ae.OnWater,ae
+.WaterFloor=nil,nil ax()if an then an:Destroy()an=nil end end)end end function a
+.a_()local aa=a.load'aa'local ab=a.load'ai'return function()local ac=aa.Window:
+Tab{Name='Teleport',Icon='pin'}do local ad=ac:Section{Name='To Player',Icon=
+'globe',Side=1,Needs='Upvalues'}ad:PlayerList{Name='Teleport Players',NoSave=
+true,Actions={'Teleport'},Momentary={'Teleport'},Callback=function(ae)if ab.
+Missing then ab.Teleport.Visit(ae)return end aa.Window:Dialog{Title='Teleport',
+Text=
+[[To get you there, this kills you first (it keeps trying until the fall counts), and you lose what you carry. Once you have respawned you are taken to where the player is. Respawn yourself if you are not on Instant Respawn.]]
+,Confirm='Kill And Teleport',Cancel='Cancel',Callback=function(af)if af and ab.
+Teleport then ab.Teleport.Visit(ae)end end}end}end do local ad=ac:Section{Name=
+'To Map Spot',Icon='globe',Side=1,Needs='Upvalues'}ad:Toggle{Name=
+'Click Map Teleport',Default=false,Tooltip=
+[[Right click a spot or an event on the game's map (with this menu closed) to go there. It asks first, then kills you, and you lose what you carry. If your ping key is the right mouse button, hold Left Ctrl too.]]
+,Warning=true,Flag='Misc/MapTeleport'}end do local ad=ac:Section{Name=
+'To Vehicle',Icon='globe',Side=2,Needs='Upvalues'}local ae={}for af,ag in(if ab.
+Teleport then ab.Teleport.Vehicles()else{})do table.insert(ae,ag.Label)end local
+af=ad:Dropdown{Name='Vehicle',Options=ae,Default=ae[1],Empty='No vehicles found'
+,Multi=false,NoSave=true,MaxRows=8,Tooltip=
+[[Every vehicle in the world. The list refreshes while the menu is open.]]}ab.
+VehicleDropdown=af local ag=function()if not ab.Teleport then return nil end for
+ag,ah in ab.Teleport.Vehicles()do if ah.Label==af.Value then return ah.Model end
+end aa.Notify('Pick a vehicle first.','info')return nil end ad:Button{Name=
+'Kill And Teleport To Vehicle',Tooltip=
+[[Kills you first, then you spawn at the vehicle. A jump right after a spawn is the one the server does not fight. You lose what you carry.]]
+,Callback=function()local ah=ag()if not ah then return end if ab.Missing then ab
+.Teleport.VisitVehicle(ah)return end aa.Window:Dialog{Title=
+'Teleport To Vehicle',Text=
+[[This kills you first (it keeps trying until the fall counts), and you lose what you carry. Once you have respawned you are taken to the vehicle.]]
+,Confirm='Kill And Teleport',Cancel='Cancel',Callback=function(ai)if ai and ab.
+Teleport then ab.Teleport.VisitVehicle(ah)end end}end}aa.OnCleanup(function()ab.
+VehicleDropdown=nil end)end do local ad=ac:Section{Name='Respawn',Icon='reset',
+Side=2}local ae=ad:Toggle{Name='Instant Respawn',Default=false,Description=
+[[Replaces the death screen: you respawn as soon as you die, looking at your body until you are back. You do not see who killed you, and how soon you return is up to the server.]]
+,Flag='Misc/FastRespawn'}ae:Settings():Slider{Name='Death Camera',Min=0.5,Max=5,
+Default=0.5,Decimals=1,Suffix=' s',Tooltip=
+[[How long you stay on your body before the respawn is asked for.]],Flag=
+'Misc/FastRespawn/Delay'}ad:Toggle{Name='Auto Fix Loading Screen',Default=true,
+Description=
+[[If the loading screen stays up after you spawn, clears it. With no character for a while it opens the Play menu.]]
+,Flag='Misc/AutoFixLoading'}ad:Button{Name='Fix Respawn Screen',Tooltip=
+[[For when you are stuck on the loading screen after dying. Clears it, and if you have no character, opens the Play menu so you can spawn again.]]
+,Callback=function()if ab.FixRespawn then ab.FixRespawn()end end}ad:Toggle{Name=
+'Respawn Teleport',Default=false,Tooltip=
+[[After you die and respawn, moves you back to where you died. The server may refuse a jump that far.]]
+,Warning=true,Needs='Upvalues',Flag='Misc/Respawn/Enabled'}ad:Slider{Name=
+'Fall Height',Min=100,Max=1500,Default=300,Suffix=' st',Tooltip=
+[[How high you are thrown. A smaller jump is less likely to be rubberbanded, a bigger fall hurts more.]]
+,Flag='Misc/Kill/Height'}ad:Slider{Name='Fall Speed',Min=100,Max=800,Default=400
+,Suffix=' st/s',Tooltip=
+[[How fast you are thrown down, and the least speed you keep until you land. Faster kills sooner and in fewer tries, a speed the server will not accept is rubberbanded.]]
+,Flag='Misc/Kill/Speed'}ad:Button{Name='Force Kill',Tooltip=
+[[Throws you far up and lets you fall, trying again when the server puts you back. The game has no way to die on request.]]
+,Callback=function()aa.Window:Dialog{Title='Force Kill',Text=
+[[You will be thrown into the air and fall, again and again (up to 10 times) until it counts and you die. You lose what you carry. Get out of any vehicle first.]]
+,Confirm='Kill Me',Cancel='Cancel',Callback=function(af)if af and ab.Teleport
+then ab.Teleport.Kill()end end}end}end end end function a.a0()local aa=game:
+GetService'GuiService'local ab=game:GetService'UserInputService'local ac=a.load
+'aa'local ad=a.load'ac'local ae=a.load'ai'local af=ac.Flags local ag=Enum.
+UserInputType.MouseButton2 local ah,ai=6,0.5 local aj=3 local ak=5000 local al,
+am='Onyx Map Teleport',100 local an=15 return function()local aq,ar=false,false
+local as,at,au local av=function(av,...)local ax task.spawn(function(...)ax=
+table.pack(pcall(av,...))end,...)if not ax then return nil end if not ax[1]then
+warn(`[Onyx] map teleport: {ax[2]}`)return nil end return table.unpack(ax,2,ax.n
+)end local ax=function()local ax=ae.Classes.Players.get()return ax and ax.
+Character end local az=function(az)return ax()==az and az.Health:Get()>0 end
+local aA=function(aA,aC)local aD,aE=aA.AbsolutePosition,aA.AbsoluteSize return
+aC.X>=aD.X and aC.Y>=aD.Y and aC.X<=aD.X+aE.X and aC.Y<=aD.Y+aE.Y end local aC=
+function(aC)return av(function()local aD=ae.Interface.Map local aE=aD:
+GetWorldPointAt(aC)if not aE then return nil end local aF=aC-aa:GetGuiInset()
+local aG=aD.Gui:FindFirstChild('DragBin',true)local aH,aI,aJ=(math.huge)for aK,
+aL in(if aG then aG:GetChildren()else{})do local aM=aL:FindFirstChild'TextLabel'
+if aM and aM:FindFirstChild'Bright'and aL.Visible and(aA(aL,aF)or aA(aM,aF))then
+local aN=(aL.AbsolutePosition+aL.AbsoluteSize*aL.AnchorPoint-aF).Magnitude if aN
+<aH then aI,aJ,aH=aL,aM.Text,aN end end end if not aI then return aE,nil end
+local aK,aL=aD.getMapPos(Vector3.zero),aD.getMapPos(Vector3.new(10000,0,10000))
+local aM=aI.Position local aN=Vector3.new((aM.X.Scale-aK.X)/(aL.X-aK.X)*10000,0,
+(aM.Y.Scale-aK.Y)/(aL.Y-aK.Y)*10000)aJ=string.gsub(string.gsub(aJ,'<[^>]->',''),
+'%s+',' ')return aN,string.match(aJ,'^%s*(.-)%s*$')end)end local aD=function(aD)
+local aE=workspace.Map local aF=RaycastParams.new()aF.FilterType=Enum.
+RaycastFilterType.Include aF.FilterDescendantsInstances={aE.Elements,aE.Terrain}
+aF.RespectCanCollide=true local aG,aH=Vector3.new(aD.X,ak,aD.Z),Vector3.new(0,-2
+*ak,0)local aI=workspace:Raycast(aG,aH,aF)if not aI then return nil,
+'There is no ground there.'end local aJ=aE:FindFirstChild'Water'if aJ then local
+aK=RaycastParams.new()aK.FilterType=Enum.RaycastFilterType.Include aK.
+FilterDescendantsInstances={aJ}local aL=workspace:Raycast(aG,aH,aK)if aL and aL.
+Position.Y>aI.Position.Y+aj then return nil,'That spot is water.'end end if aI.
+Normal.Y<0.6 then return nil,'That spot is too steep to stand on.'end return aI.
+Position+Vector3.new(0,aj,0)end local aE=function(aE,aF)local aG=false local aH=
+function(aH)if aG then return end aG=true local aI,aJ=pcall(aF,aH)if not aI then
+warn(`[Onyx] map teleport: {aJ}`)end end local aI=av(function()ae.Libraries.
+World:Set(aE,al,am,true):Connect(function()aH(true)end)return true end)if aI
+then task.delay(an,aH,false)else aH(false)end return function()while not aG do
+task.wait()end end end local aF=function()local aF=au if not aF then return nil
+end au=nil local aG=function()if aF.Root.Parent then aF.Root.Anchored=aF.
+Anchored end aF.Teleport.Hold(false)end if not az(aF.Character)then aG()return
+nil end return aE(aF.Root.Position,aG)end local aG=function(aG,aH,aI)local aJ,aK
+=ax(),ae.Teleport if ar or aq or not af['Misc/MapTeleport'].Value then return
+end if not aK then ac.Notify('The teleport is not ready yet.','info')return
+elseif not aJ or not aJ.RootPart or aJ.Health:Get()<=0 then ac.Notify(
+'Spawn in first.','info')return elseif aJ~=aI then ac.Notify(
+'You died since you asked, pick the spot again.','info')return elseif aJ.Sitting
+or aJ.Vehicle then ac.Notify('Get out of the vehicle first.','info')return end
+ar=true ac.Notify('Looking at that spot. Nothing is lost yet.','info')local aL=
+aJ.RootPart au={Character=aJ,Teleport=aK,Root=aL,Anchored=aL.Anchored}aK.Hold(
+true)aL.Anchored=true aL.AssemblyLinearVelocity=Vector3.zero local aM,aN,aO=
+false aE(aG,function(aP)aM=aP if aP then aN,aO=aD(aG)end end)()local aP=aF()if
+aP then aP()end ar=false if aq or not af['Misc/MapTeleport'].Value then return
+end if not az(aJ)then ac.Notify('You died first, the teleport is off.','info')
+elseif not aM then ac.Notify('The map there did not load, nothing was done.',
+'info')elseif not aN then ac.Notify(`{aO or'That spot could not be read.'} Nothing was done.`
+,'info')else aK.VisitPoint(aN,if aH then`the {aH}`else'that spot')end end local
+aH=function(aH,aI)av(function()if aI and(ae.Libraries.Interface:IsVisible
+'MainMenu'or(aH.BinocularsEnabled or'')~='')then return end aH:RunInputActionIf(
+'MapToggle',true,aI)end)end local aI=function(aI,aJ)local aK=ax()if aq or not aK
+or not aK.RootPart then return end if at then at.Close()at=nil end local aL=(aI-
+aK.RootPart.Position)*Vector3.new(1,0,1)aH(aK,false)ac.Window:SetVisible(true)at
+=ac.Window:Dialog{Title=if aJ then'Teleport To Event'else'Teleport To Map Spot',
 Text=(if aJ then`{aJ}, `else'The spot you clicked, ')..`{math.floor(aL.Magnitude
 +0.5)} studs away.\n\n`..
 [[This kills you first (it keeps trying until the fall counts), and you lose what you carry. Once you have respawned you are taken there, on top of whatever is there, a roof included. Respawn yourself if you are not on Instant Respawn.]]
@@ -8043,68 +7513,742 @@ Connection(ab.InputEnded:Connect(function(aK)local aL=as if aK.UserInputType~=ag
 or not aL then return end as=nil local aM=ab:GetMouseLocation()if(aM-aL.At).
 Magnitude>ah or os.clock()-aL.Time>ai or not aJ()then return end local aN,aO=aC(
 aM)if aN then task.defer(aI,aN,aO)end end))ac.OnCleanup(function()aq,as=true,nil
-aF()if at then at.Close()at=nil end end)end end function a.a1()local aa=game:
-GetService'Players'local ab=game:GetService'CoreGui'local ac=game:GetService
-'RunService'local ad=game:GetService'ReplicatedStorage'local ae=a.load'aa'local
-af=a.load'av'local ag=a.load'ae'local ah=ae.Flags local ai=aa.LocalPlayer local
-aj='Player'local ak='Hidden'return function()local al=ai.Name local am=ai.
-DisplayName local an=ai.UserId local aq={}local ar={}local as={}local at={}local
-au={}local av=0 local ax={Name=false,Avatar=false,Others=false,Faces=false,
-Server=false}local az=aj local aA={}local aC={}local aD={}local aE={}local aF={}
-local aG=0 local aH={}local aI=false local aJ=function(aJ,aK,aL)if not string.
-find(aJ,aK,1,true)then return aJ end local aM={}local aN=1 local aO=1 while true
-do local aP,aQ=string.find(aJ,aK,aO,true)if not aP then break end if not string.
-find(string.sub(aJ,aP-1,aP-1),'[%w_]')and not string.find(string.sub(aJ,aQ+1,aQ+
-1),'[%w_]')then table.insert(aM,string.sub(aJ,aN,aP-1))table.insert(aM,aL)aN=aQ+
-1 end aO=aQ+1 end table.insert(aM,string.sub(aJ,aN))return table.concat(aM)end
-local aK=function(aK,aL)local aM=string.match((string.gsub(aK,'<[^<>]*>','')),
-'^%s*(.-)%s*$')return aM==aL or aM=='@'..aL end local aL=function(aL,aM)for aN,
-aO in aD do aL=aJ(aL,aO[1],aO[2])end if aM~='Game'then for aN,aO in if aM==
-'Menu'then aF else aC do local aP=aO[1]if string.find(aL,aP,1,true)and(aM==
-'Roblox'or aK(aL,aP)or string.find(aL,aP..' (@',1,true))then aL=aJ(aL,aP,aO[2])
-end end end return(string.gsub(aL,'[%w_]+',if aM=='Menu'then aE else aA))end
-local aM=function()table.clear(aA)table.clear(aC)local aM=function(aM,aN,aO)aA[
-aM]=aO if aN~=aM and aN~=''then table.insert(aC,{aN,aO})end end if ax.Others
-then for aN,aO in au do aM(aO.Name,aO.DisplayName,aO.Alias)end end if ax.Name
-then aM(al,am,az)end table.sort(aC,function(aN,aO)return#aN[1]>#aO[1]end)table.
-clear(aE)table.clear(aF)for aN,aO in{string.upper,string.lower}do for aP,aQ in
-aA do aE[aO(aP)]=aO(aQ)end end for aN,aO in aA do aE[aN]=aO end for aN,aO in aC
-do table.insert(aF,aO)for aP,aQ in{string.upper,string.lower}do if aQ(aO[1])~=aO
-[1]then table.insert(aF,{aQ(aO[1]),aQ(aO[2])})end end end end local aN=function(
-aN)local aO=tonumber(string.match(aN,'[Ii]d=(%d+)'))return aO~=nil and((ax.
-Avatar and aO==an)or(ax.Faces and au[aO]~=nil))end local aO=function(aO,aP,aQ,aR
-)if aO[aP]then return end local aT={}aO[aP]=aT function aT.Look(aV)local aX=aP[
-aQ]if aX~=aT.Shown then aT.Real=aX elseif not aV then return end aT.Shown=aR(aT.
-Real)at[aT]=if aT.Shown~=aT.Real then true else nil if aX~=aT.Shown then aP[aQ]=
-aT.Shown end end aT.Changed=aP:GetPropertyChangedSignal(aQ):Connect(aT.Look)aT.
-Destroying=aP.Destroying:Connect(function()aT.Changed:Disconnect()aT.Destroying:
-Disconnect()aO[aP]=nil at[aT]=nil end)aT.Look()end local aP=function()aM()for aP
-,aQ in{aq,ar}do for aR,aT in aQ do pcall(aT.Look,true)end end end local aQ=
-function(aQ,aR)for aT,aV in aQ do aV.Changed:Disconnect()aV.Destroying:
-Disconnect()at[aV]=nil pcall(function()if aT[aR]==aV.Shown and aV.Shown~=aV.Real
-then aT[aR]=aV.Real end end)end table.clear(aQ)end local aR={}for aT,aV in{
-'Menu','Roblox','Game'}do aR[aV]=function(aX)return aL(aX,aV)end end local aT=
-function(aT)return if aN(aT)then''else aT end local aV=function(aV,aX)local aY=
-aV.ClassName if aY=='TextLabel'or aY=='TextButton'or(aY=='TextBox'and not aV.
-TextEditable)then local aZ=ae.Window.Screen local a_=if aZ and aV:
-IsDescendantOf(aZ)then'Menu'elseif aX==ab then'Roblox'else'Game'aO(aq,aV,'Text',
-aR[a_])elseif(ax.Avatar or ax.Faces)and(aY=='ImageLabel'or aY=='ImageButton')
-then aO(ar,aV,'Image',aT)end end local aX=function(aX,aY)pcall(aV,aX,aY)end
-local aY=function(aY,aZ)for a_,a0 in aY:GetDescendants()do if a_%1500==0 then
-task.wait()end if aG~=aZ then return end aX(a0,aY)end end local aZ=function()aG
-+=1 for aZ,a_ in as do a_:Disconnect()end table.clear(as)table.clear(aH)aQ(aq,
-'Text')aQ(ar,'Image')end local a_=function()local a_=aG local a0={ab,ai:
-FindFirstChildOfClass'PlayerGui'}local a1=ae.Window.Screen if a1 and not a1:
-IsDescendantOf(ab)then table.insert(a0,a1)end aM()for a2,a3 in a0 do table.
-insert(aH,a3)table.insert(as,a3.DescendantAdded:Connect(function(a4)aX(a4,a3)end
-))aY(a3,a_)if aG~=a_ then return end end end local a0=function()task.spawn(
-function()local a0,a1=pcall(function()local a0=ag.Libraries.ServerNames local a1
-=game.JobId local a2={}if a1~=''then local a3=a0:ForJob(a1)table.insert(a2,{a1,
-ak})table.insert(a2,{a3,ak})table.insert(a2,{string.upper(a3),string.upper(ak)})
-table.insert(a2,{a0:ShortId(a1),ak})end local a3=ad:FindFirstChild
-'Server Location'if a3 then local a4=a3:GetAttribute'Area'local a5=if a4 then`{
-a4} | {a3:GetAttribute'City'or'?'}, {a3:GetAttribute'State'or'?'}, {a3:
-GetAttribute'CountryCode'or'?'}`else a3.Value if type(a5)=='string'and a5~=''
+aF()if at then at.Close()at=nil end end)end end function a.a1()local aa=a.load
+'aa'local ab=a.load'ai'return function(ac)local ad=aa.Window:Tab{Name='Vehicle',
+Icon='car'}do local ae=ad:Section{Name='Vehicle Fly',Icon='globe',Side=1}ae:
+Toggle{Name='Vehicle Fly',Default=false,KeybindName='Vehicle Fly',Tooltip=
+[[W and S fly where you look, A and D sideways, Space up, Left Control down. The server may notice a flying vehicle.]]
+,Warning=true,Flag='Misc/Vehicle/Fly/Enabled'}ae:Slider{Name='Fly Speed',Min=10,
+Max=1000,Default=80,Suffix=' st/s',Tooltip='How fast the vehicle flies.',Flag=
+'Misc/Vehicle/Fly/Speed'}ae:Slider{Name='Ramp Time',Min=0.1,Max=5,Default=1.5,
+Decimals=1,Suffix=' s',Tooltip=
+[[How long going from standing still to full speed takes, and the same to stop. Applies with Safe Flight off too. The server hurt the engine when the vehicle stopped dead from a very high speed, so a longer time is gentler.]]
+,Flag='Misc/Vehicle/Fly/Ramp'}ae:Toggle{Name='Height Limit',Default=true,Tooltip
+=
+[[Keeps the vehicle from rising more than this far above the ground, and brings it back down if it is higher. In case the server cannot take a vehicle that high.]]
+,Flag='Misc/Vehicle/Fly/Limit'}ae:Slider{Name='Max Height',Min=5,Max=300,Default
+=20,Suffix=' st',Tooltip='How far above the ground the vehicle may go.',Flag=
+'Misc/Vehicle/Fly/Height'}ae:Toggle{Name='Lower On Damage',Default=true,Tooltip=
+[[When the vehicle is hurt while flying, lowers Max Height by a third (down to 5), at most every few seconds, and brings it down to that height. Keeps lowering until the hits stop.]]
+,Flag='Misc/Vehicle/Fly/LowerOnHit'}ae:Toggle{Name='Safe Flight',Default=false,
+Tooltip=
+[[Stops in front of walls and the ground instead of hitting them, turns gently and lands softly when you turn fly off. Hard impacts and sudden stops are what wreck a vehicle.]]
+,Flag='Misc/Vehicle/Fly/Safe'}ae:Toggle{Name='Suppress Vehicle Step',Default=
+false,Tooltip=
+[[Stops the game's own driving step while you fly. The game moves the wheels, steers and adds drag to your vehicle every frame. Off for the length of the flight, the wheels stand still and nothing drags on it. It is switched back on when you land or leave the seat.]]
+,Flag='Misc/Vehicle/Fly/NoStep'}end do local ae=ad:Section{Name='Handling',Icon=
+'gear',Side=2}ae:Slider{Name='Top Speed',Min=0.5,Max=5,Default=1,Decimals=1,
+Suffix='x',Tooltip=
+[[Multiplies the top speed, forwards and in reverse. The server may notice speeds the vehicle cannot reach.]]
+,Warning=true,Flag='Misc/Vehicle/Speed'}ae:Slider{Name='Acceleration',Min=0.5,
+Max=5,Default=1,Decimals=1,Suffix='x',Tooltip=
+[[Motor strength: how fast it gets up to speed and climbs hills.]],Warning=true,
+Flag='Misc/Vehicle/Torque'}ae:Slider{Name='Grip',Min=0.5,Max=3,Default=1,
+Decimals=1,Suffix='x',Tooltip='Tyre friction. Higher slides less in turns.',
+Warning=true,Flag='Misc/Vehicle/Grip'}ae:Toggle{Name='All Terrain',Default=false
+,Tooltip='Sand, mud and grass drive like a road.',Warning=true,Flag=
+'Misc/Vehicle/AllTerrain'}ae:Toggle{Name='Full Steering',Default=false,Tooltip=
+'Keeps the full turning angle at high speed.',Warning=true,Flag=
+'Misc/Vehicle/FullSteering'}end do local ae=ad:Section{Name='Driving Aids',Icon=
+'reset',Side=2}ae:Toggle{Name='Keep Upright',Default=false,Tooltip=
+'Turns the vehicle back onto its wheels when it tips over.',Warning=true,Flag=
+'Misc/Vehicle/Upright'}ae:Toggle{Name='Always Drivable',Default=false,Tooltip=
+[[Keeps the throttle working when the server says the vehicle can't drive, most likely no fuel or a broken engine. The server may notice.]]
+,Warning=true,Flag='Misc/Vehicle/AlwaysDrivable'}ae:Toggle{Name=
+'Ignore Tire Damage',Default=false,Tooltip=
+[[Damaged wheels drive at full speed. Only the slowdown your own game applies is removed.]]
+,Warning=true,Needs={'Hooks','Upvalues'},Flag='Misc/Vehicle/NoTireDamage'}ae:
+Button{Name='Flip Upright',Callback=function()if ab.Vehicle then ab.Vehicle.
+FlipUpright()end end}end end end function a.a2()local aa=game:GetService
+'RunService'local ab=game:GetService'UserInputService'local ac=a.load'aa'local
+ad=a.load'aP'local ae=a.load'ac'local af=a.load'ai'local ag=ac.Flags local ah=
+1.6666666666666665E-2 local ai=function()local ai=af.Classes.Players.get()local
+aj=ai and ai.Character if not aj or not aj.Sitting or not aj.IsVehicleDriver or
+not aj.Vehicle then return nil end local ak=af.Classes.VehicleControler.get(aj.
+Vehicle)if ak and not ak.Destroyed and ak.DriverSeat and ak.Config then return
+ak end return nil end local aj=function(aj,ak,al)local am=Vector3.new(ak.X,0,ak.
+Z)if am.Magnitude<1e-3 then am=Vector3.new(aj.CFrame.LookVector.X,0,aj.CFrame.
+LookVector.Z)end if am.Magnitude<1e-3 then am=Vector3.new(0,0,-1)end return
+CFrame.lookAt(al or Vector3.zero,(al or Vector3.zero)+am.Unit)end local ak=
+function(ak,al,am)local an,aq=(al.Rotation*ak.CFrame.Rotation:Inverse()):
+ToAxisAngle()if aq~=aq or an.Magnitude<1e-3 then return Vector3.zero end return
+an.Unit*aq*am end local al=function(al,am,an,aq,ar)local as,at=(am.Rotation*al.
+CFrame.Rotation:Inverse()):ToAxisAngle()if at~=at or as.Magnitude<1e-3 then
+return CFrame.identity end local au=at*(1-math.exp(-an*aq))if ar then au=math.
+min(au,ar*aq)end local av=al.Position return CFrame.new(av)*CFrame.
+fromAxisAngle(as.Unit,au)*CFrame.new(-av)end return function(am)local an,aq,ar={
+},0 local as=function(as)if ar~=as.Instance or os.clock()-aq>1 then ar,aq=as.
+Instance,os.clock()table.clear(an)local at={}for au,av in as.Instance:
+GetDescendants()do if av:IsA'BasePart'and not av.Anchored then local ax=av.
+AssemblyRootPart if ax and not at[ax]then at[ax]=true table.insert(an,ax)end end
+end end return an end local at={}local au=function(au,av,ax)table.clear(at)local
+az=CFrame.new(av)*ax for aA,aC in as(au)do aC.AssemblyLinearVelocity=Vector3.
+zero aC.AssemblyAngularVelocity=Vector3.zero aC.CFrame=az*aC.CFrame at[aC]=aC.
+CFrame end end ae.Connection(aa.PostSimulation:Connect(function()if next(at)==
+nil then return end for av,ax in at do if av.Parent then av.CFrame=ax av.
+AssemblyLinearVelocity=Vector3.zero av.AssemblyAngularVelocity=Vector3.zero end
+end table.clear(at)end))local av={}local ax=function(ax,az,aA)local aC=av[ax]if
+not aC then aC={}av[ax]=aC end if aC[az]==nil then aC[az]=ax[az]end if ax[az]~=
+aA then ax[az]=aA end end local az=function(az,aA)local aC=av[az]if aC and aC[aA
+]~=nil then return aC[aA]end return az[aA]end local aA=function()for aA,aC in av
+do for aD,aE in aC do pcall(function()aA[aD]=aE end)end end table.clear(av)end
+ac.OnCleanup(aA)local aC=function(aC)local aD=aC.Config.Physics if type(aD)~=
+'table'then return end local aE=ag['Misc/Vehicle/Speed'].Value ax(aD,
+'DriveSpeed',az(aD,'DriveSpeed')*aE)ax(aD,'ReverseSpeed',az(aD,'ReverseSpeed')*
+aE)local aF=ag['Misc/Vehicle/FullSteering'].Value ax(aD,'FullSteeringUntil',if
+aF then 1e5 else az(aD,'FullSteeringUntil'))ax(aD,'NoSteeringAfter',if aF then
+100001 else az(aD,'NoSteeringAfter'))local aG=ag['Misc/Vehicle/Grip'].Value if
+type(aD.Wheels)=='table'then for aH,aI in aD.Wheels do if type(aI)=='table'and
+type(aI.Friction)=='number'then ax(aI,'Friction',az(aI,'Friction')*aG)end end
+end local aH=ag['Misc/Vehicle/AllTerrain'].Value local aI=aD.MaterialGrip if
+type(aI)=='table'and type(aI.Default)=='table'then local aJ=aI.Default for aK,aL
+in aI do if aK~='Default'and type(aL)=='table'then ax(aL,'Friction',if aH then
+az(aJ,'Friction')else az(aL,'Friction'))ax(aL,'Speed',if aH then az(aJ,'Speed')
+else az(aL,'Speed'))end end end if type(aD.Wheels)=='table'then local aJ=1 if
+type(aI)=='table'then for aK,aL in aI do if type(aL)=='table'and type(aL.
+Friction)=='number'then aJ=math.max(aJ,aL.Friction)end end end for aK,aL in aD.
+Wheels do if type(aL)=='table'and type(aL.Friction)=='number'and aL.Friction*aJ>
+2 then ax(aL,'Friction',2/aJ)end end end local aJ=ag['Misc/Vehicle/Torque'].
+Value for aK,aL in aC.Wheels:GetChildren()do local aM=aL:FindFirstChild
+'Drive Motor'if aM and aM:IsA'HingeConstraint'then ax(aM,'MotorMaxTorque',az(aM,
+'MotorMaxTorque')*aJ)end end end local aD=function()local aD=ai()if not aD then
+ac.Notify("Get in the driver's seat first.",'info')return end local aE=aD.
+DriverSeat local aF=aj(aE,aE.CFrame.LookVector,aE.Position+Vector3.new(0,4,0))
+local aG=aD.Instance aG:PivotTo(aF*aE.CFrame:ToObjectSpace(aG:GetPivot()))for aH
+,aI in as(aD)do aI.AssemblyLinearVelocity=Vector3.zero aI.
+AssemblyAngularVelocity=Vector3.zero end end af.Vehicle={FlipUpright=aD}local aE
+=function(aE)return not af.FreeCamActive and ab:IsKeyDown(aE)and ab:
+GetFocusedTextBox()==nil end local aF,aG=0 ae.Connection(aa.RenderStepped:
+Connect(function()local aH=ai()if not aH then aG=nil return end if ag[
+'Misc/Vehicle/AlwaysDrivable'].Value then aH.Drivable=true end local aI=os.
+clock()if aG~=aH or aI-aF>=0.1 then aG,aF=aH,aI pcall(aC,aH)end end))local aH=60
+local aI=function(aI,aJ,aK)local aL=math.max(aH,ag['Misc/Vehicle/Fly/Speed'].
+Value/ag['Misc/Vehicle/Fly/Ramp'].Value)local aM=aJ-aI local aN=aL*aK return if
+aM.Magnitude<=aN then aJ else aI+aM.Unit*aN end local aJ,aK=10,2.5 local aL,aM,
+aN,aO=Vector3.zero,false,false,0 local aP=RaycastParams.new()aP.FilterType=Enum.
+RaycastFilterType.Exclude local aQ,aR,aT,aV=0,Vector3.zero,(CFrame.identity)
+local aX=function(aX,aY)local aZ=af.Classes.Players.get()local a_=aZ and aZ.
+Character aP.FilterDescendantsInstances={aX.Instance,a_ and a_.Instance or nil}
+aP.CollisionGroup=aX.DriverSeat.CollisionGroup local a0=aX.Instance local a1=a0:
+GetPivot()local a2=os.clock()if aV~=a0 or a2>aQ then local a3,a4=a0:
+GetBoundingBox()aV,aQ,aR,aT=a0,a2+2,a4,a1:ToObjectSpace(a3)end local a3,a4=
+pcall(workspace.Blockcast,workspace,a1*aT,aR,aY,aP)return if a3 then a4 else nil
+end local aY=function(aY)local aZ=aY.Instance:GetPivot()local a_=(aZ*aT).
+Position return workspace:Raycast(a_,Vector3.new(0,-(aR.Y/2+3),0),aP)~=nil end
+local aZ,a_,a0=0 local a1=RaycastParams.new()a1.FilterType=Enum.
+RaycastFilterType.Exclude local a2=function(a2,a3)local a4=ag[
+'Misc/Vehicle/Fly/Limit']if not a4 or not a4.Value then return a3 end local a5=
+a2.DriverSeat local a6=os.clock()if a0~=a2.Instance or a6-aZ>0.1 then local a7=
+af.Classes.Players.get()local a8=a7 and a7.Character a1.
+FilterDescendantsInstances={a2.Instance,a8 and a8.Instance or nil}local a9=
+workspace:Raycast(a5.Position,Vector3.new(0,-3E3,0),a1)a_,aZ,a0=if a9 then a9.
+Position.Y else nil,a6,a2.Instance end if not a_ then return a3 end local a7=ag[
+'Misc/Vehicle/Fly/Height'].Value local a8=a5.Position.Y-a_ local a9=a8-a7 if a9>
+2 then return Vector3.new(a3.X,math.min(a3.Y,-math.min(a9,aJ)),a3.Z)elseif a3.Y>
+0 then return Vector3.new(a3.X,a3.Y*math.clamp(-a9/5,0,1),a3.Z)end return a3 end
+local a3=function(a3)local a4=(af.RealView or workspace.CurrentCamera).CFrame
+local a5,a6=a4.LookVector,a4.RightVector local a7=Vector3.zero if aE(Enum.
+KeyCode.W)then a7+=a5 end if aE(Enum.KeyCode.S)then a7-=a5 end if aE(Enum.
+KeyCode.D)then a7+=a6 end if aE(Enum.KeyCode.A)then a7-=a6 end if aE(Enum.
+KeyCode.Space)then a7+=Vector3.yAxis end if aE(Enum.KeyCode.LeftControl)then a7
+-=Vector3.yAxis end if a7.Magnitude>0 then local a8=ag['Misc/Vehicle/Fly/Speed']
+.Value a7=a7.Unit*(if a3 then math.min(a8,a3)else a8)end return a7,a5 end local
+a4,a5,a6={},0 local a7={}local a8=0 local a9=function(a9)local b=a9.Parent if b
+and b~=a6 and b:IsA'Model'then return`{b.Name}/{a9.Name}`end return a9.Name end
+local b=function()local b,ba=0,0 local bb=0 for bc=2,#a7 do local bd,be=a7[bc-1]
+,a7[bc]local bf=be[1]-bd[1]if bf>1e-3 then local bg=(be[2]-bd[2]).Magnitude/bf b
+=math.max(b,bg)if bc>2 then ba=math.max(ba,math.abs(bg-bb)/bf)end bb=bg end end
+return b,ba,bb end local ba=function(ba,bb,bc,bd)local be=ba.DriverSeat local bf
+,bg,bh=b()local bi=RaycastParams.new()bi.FilterType=Enum.RaycastFilterType.
+Exclude bi.FilterDescendantsInstances={ba.Instance}local c=workspace:Raycast(be.
+Position,Vector3.new(0,-2E3,0),bi)local d=if c then math.round(be.Position.Y-c.
+Position.Y)else nil local e={}if aV==ba.Instance then local f=OverlapParams.new(
+)f.FilterType=Enum.RaycastFilterType.Exclude f.FilterDescendantsInstances={ba.
+Instance}local g=workspace:GetPartBoundsInBox(ba.Instance:GetPivot()*aT,aR*0.9,f
+)for h,i in g do if#e<4 then table.insert(e,i.Name)end end end local f=string.
+format([[Vehicle %s lost %d (%d left)  |  %d st/s, %s up, %s, set %d st/s%s]],
+a9(bb),math.round(bc-bd),math.round(bd),math.round(bh),if d then tostring(d)else
+'no ground',if#e>0 then'inside '..table.concat(e,', ')else'clear',ag[
+'Misc/Vehicle/Fly/Speed'].Value,if ag['Misc/Vehicle/Fly/Safe'].Value then
+', safe'else', unsafe')warn(`[Onyx] {f}  |  peak {math.round(bf)} st/s, fly {if
+aM then'on'else'off'}, landing {tostring(aN)}`)ac.Notify{Text=f,Icon='info'}end
+local bb=0 local bc=function()local bc,bd=ag['Misc/Vehicle/Fly/LowerOnHit'],ag[
+'Misc/Vehicle/Fly/Height']local be=os.clock()if not bc or not bc.Value or not ag
+['Misc/Vehicle/Fly/Enabled'].Value or be-bb<4 then return end local bf=bd.Value
+local bg=math.max(5,math.floor(bf*0.67))if bg<bf then bb=be ag[
+'Misc/Vehicle/Fly/Limit']:Set(true)bd:Set(bg)ac.Notify(`Hurt in the air: height limit lowered to {
+bg} st.`,'info')end end ae.Connection(aa.Heartbeat:Connect(function()local bd=
+ai()if not bd or not(aM or aN or ag['Misc/Vehicle/Fly/Enabled'].Value)then a6=
+nil table.clear(a4)table.clear(a7)return end local be=os.clock()local bf=bd.
+DriverSeat table.insert(a7,{be,bf.Position})while#a7>2 and be-a7[1][1]>1 do
+table.remove(a7,1)end if a6~=bd.Instance or be-a5>3 then if a6~=bd.Instance then
+table.clear(a4)end a6,a5=bd.Instance,be for bg,bh in bd.Instance:GetDescendants(
+)do if bh:IsA'BasePart'and typeof(bh:GetAttribute'Health')=='Vector2'and not a4[
+bh]then a4[bh]=bh:GetAttribute'Health'.X end end end for bg,bh in a4 do local bi
+=bg.Parent and bg:GetAttribute'Health'if not bg.Parent then a4[bg]=nil elseif
+typeof(bi)=='Vector2'then if bi.X<bh-0.5 and(aM or aN)and be-a8>0.5 then a8=be
+ba(bd,bg,bh,bi.X)bc()end a4[bg]=bi.X end end end))do local bd=af.Classes.
+VehicleControler.Step local be=bd and ad.FetchUpvalue(bd,'setWheelSpeeds')if be
+then local bf bf=ad.new(debug.getupvalue(bd,be),function(bg,...)bf(bg,...)if not
+ag['Misc/Vehicle/NoTireDamage'].Value then return end for bh,bi in bg.Wheels:
+GetChildren()do local c=bi.PrimaryPart local d=bi:FindFirstChild'Drive Motor'
+local e=bg.Config.Physics.Wheels[bi.Name]local f=c and c:GetAttribute'Health'if
+d and e and e.DoesDrive and typeof(f)=='Vector2'and f.Y<0.8 and c:FindFirstChild
+'Attachment'then d.AngularVelocity/=1-(1-f.Y/0.8)*0.7 end end end).Reference
+else warn[[[Onyx] ignore tire damage: could not find the wheel speed function]]
+end end local bd local be=function()if bd then rawset(bd,'Step',nil)bd=nil end
+end local bf=function(bf)if bd==bf then return end be()pcall(function()for bg,bh
+in{bf.ThrottleSolver,bf.SteerSolver}do bh.Position,bh.Velocity,bh.Target=0,0,0
+end bf:Step(0,Vector3.zero)end)rawset(bf,'Step',function()end)bd=bf end ac.
+OnCleanup(be)ae.Connection(aa.PreSimulation:Connect(function(bg)local bh=ai()if
+not bh then be()aL,aM,aN=Vector3.zero,false,false return end if ag[
+'Misc/Vehicle/Fly/NoStep'].Value and(ag['Misc/Vehicle/Fly/Enabled'].Value or aM
+or aN)then bf(bh)else be()end if ag['Misc/Vehicle/AlwaysDrivable'].Value then bh
+.Drivable=true end local bi=bh.DriverSeat local c=ag['Misc/Vehicle/Fly/Enabled']
+.Value local d=ag['Misc/Vehicle/Fly/Safe'].Value if c and not d then local e,f=
+a3()e=a2(bh,e)bg=bg or ah if not aM then aL=bi.AssemblyLinearVelocity end aL=aI(
+aL,e,bg)au(bh,aL*bg,al(bi,aj(bi,f),8,bg))aM,aN=true,false return end if aM and
+not c then aN,aO=true,os.clock()end if c and not aM then aL=bi.
+AssemblyLinearVelocity end if c then aN=false end aM=c if c or aN then local e,f
+=a3()if aN then e=Vector3.new(0,-aJ,0)f=bi.CFrame.LookVector else e=a2(bh,e)end
+aL=aI(aL,e,bg)local g=aL.Magnitude if g>0.5 then local h=g*0.4+2 local i=aX(bh,
+aL.Unit*h)if i and i.Normal.Magnitude>0.5 then local j=1-math.clamp(i.Distance/h
+,0,1)local k=aL:Dot(i.Normal)if k<0 then aL-=i.Normal*k*j end end end au(bh,aL*
+bg,al(bi,aj(bi,f),8,bg,aK))if aN and(aX(bh,Vector3.new(0,-3,0))or aY(bh)or os.
+clock()-aO>25)then aN=false end return end if ag['Misc/Vehicle/Upright'].Value
+then local e=bi.CFrame.UpVector if e.Y<0.5 then bi.AssemblyAngularVelocity=ak(bi
+,aj(bi,bi.CFrame.LookVector),4)end end end))end end function a.a3()local aa=a.
+load'aa'local ab=a.load'ai'return function(ac)local ad=aa.Window:Tab{Name=
+'Inventory',Icon='bag'}do local ae=ad:Section{Name='Auto Loot',Icon='cube',Side=
+1}ae:Toggle{Name='Enabled',Default=false,KeybindName='Auto Loot',Tooltip=
+[[Takes what you are short of from the ground and from searched containers in the inventory's list. Turn on Auto Search and Instant Interact to have them searched for you. The server decides what you get.]]
+,Flag='Misc/Loot/Enabled'}ae:Toggle{Name='Floor Loot',Default=true,Tooltip=
+'Also takes what lies on the ground nearby.',Flag='Misc/Loot/Ground'}ae:Toggle{
+Name='Upgrade Weapons',Default=true,Tooltip=
+'Swaps a held gun for one that scores at least 10% higher.',Flag=
+'Misc/Loot/Upgrade'}ae:Dropdown{Name='Rank By',Options={'Damage Per Second',
+'Damage Per Shot','Muzzle Velocity'},Default='Damage Per Second',Flag=
+'Misc/Loot/RankBy'}ae:Toggle{Name='Gear And Clothing',Default=true,Tooltip=
+[[Fills empty clothing and bag slots, and takes perk gear you don't have.]],Flag
+='Misc/Loot/Gear'}ae:Slider{Name='Magazines Per Gun',Min=0,Max=10,Default=3,Flag
+='Misc/Loot/Mags'}ae:Slider{Name='Loose Rounds',Min=0,Max=500,Default=90,Flag=
+'Misc/Loot/Rounds'}ae:Slider{Name='Medical Items',Min=0,Max=20,Default=3,Flag=
+'Misc/Loot/Meds'}ae:Slider{Name='Food',Min=0,Max=10,Default=2,Flag=
+'Misc/Loot/Food'}ae:Slider{Name='Drinks',Min=0,Max=10,Default=2,Flag=
+'Misc/Loot/Drinks'}ae:Slider{Name='Spare Guns',Min=0,Max=5,Default=0,Tooltip=
+'Extra guns to carry in your bags, to sell or hand out.',Flag=
+'Misc/Loot/SpareGuns'}ae:Slider{Name='Grab Delay',Min=0.2,Max=3,Default=0.6,
+Decimals=1,Suffix='s',Flag='Misc/Loot/Delay'}end do local ae=ad:Section{Name=
+'Interact',Icon='key',Side=1}ae:Toggle{Name='Instant Interact',Default=false,
+Tooltip=
+[[No hold time on interaction prompts. Containers in the inventory's list start searching with a click, with no need to hold, and keep searching if you let go. The server times the search itself, so it can still take a moment.]]
+,Needs='Hooks',Flag='Misc/InstantUse'}ae:Toggle{Name='Auto Search',Default=false
+,Tooltip=
+[[Starts searching each container in the inventory's list by itself while the inventory is open, one after another. Needs Instant Interact on.]]
+,Needs={'Hooks','Modules'},Flag='Misc/Interact/AutoSearch'}ae:Toggle{Name=
+'Interact Through Walls',Default=false,Tooltip=
+'Prompts stay available behind walls.',Flag='Misc/Interact/Walls'}ae:Toggle{Name
+='No Inventory Blur',Default=false,Tooltip=
+'Keeps the world sharp behind the inventory.',Flag='Misc/Interact/NoBlur'}ae:
+Button{Name='Organize Inventory',Callback=function()ab.Inventory.Organize()end}
+ae:Button{Name='Drop Everything',Confirm='Drop all items?',Callback=function()ab
+.Inventory.DumpAll()end}end do local ae=ad:Section{Name='Auto Consume',Icon=
+'check',Side=2}local af=ae:Toggle{Name='Enabled',Default=false,KeybindName=
+'Auto Consume',Tooltip=
+'Eats, drinks and heals for you when a bar drops low enough.',Flag=
+'Misc/Consume/Enabled'}af:Settings():Toggle{Name='Notify On Use',Default=true,
+Tooltip='A notification each time something is used.',Flag='Misc/Consume/Notify'
+}ae:Slider{Name='Drink Below',Min=5,Max=95,Default=40,Suffix='%',Tooltip=
+'Drinks when hydration drops under this.',Flag='Misc/Consume/Drink'}ae:Slider{
+Name='Eat Below',Min=5,Max=95,Default=40,Suffix='%',Tooltip=
+'Eats when energy drops under this.',Flag='Misc/Consume/Eat'}ae:Slider{Name=
+'Heal Below',Min=5,Max=95,Default=50,Suffix='%',Tooltip=
+'Heals when health drops under this.',Flag='Misc/Consume/Heal'}ae:Toggle{Name=
+'Use Medical Too',Default=false,Tooltip=
+[[Heals with bandages and medical items, not only food and drink.]],Flag=
+'Misc/Consume/Medical'}end end end function a.a4()local aa={}local ab=function(
+ab)local ac={}for ad,ae in ab do ac[ae.Id]={}end return ac end local ac=function
+(ac,ad,ae,af,ag,ah,ai)if ae<1 or af<1 or ae+ag-1>ad.Width or af+ah-1>ad.Height
+then return false end local aj=ac[ad.Id]for ak=af,af+ah-1 do for al=ae,ae+ag-1
+do local am=aj[(ak-1)*ad.Width+al]if am and am~=ai then return false end end end
+return true end local ad=function(ad,ae,af,ag)local ah=ad[ae.Id]for ai=af.Y,af.Y
++af.Height-1 do for aj=af.X,af.X+af.Width-1 do ah[(ai-1)*ae.Width+aj]=ag end end
+end local ae=function(ae)local af={Width=ae.Width,Height=ae.Height,Rotated=ae.
+Rotated}if not ae.CanTurn or ae.Width==ae.Height then return{af}end local ag={
+Width=ae.Height,Height=ae.Width,Rotated=not ae.Rotated}return if af.Width>af.
+Height then{af,ag}else{ag,af}end local af=function(af,ag,ah,ai)local aj=ae(ah)
+for ak,al in ag do for am=1,al.Height do for an=1,al.Width do for aq,ar in aj do
+if ac(af,al,an,am,ar.Width,ar.Height,ah.Id)then local as={Container=al.Id,X=an,Y
+=am,Width=ar.Width,Height=ar.Height,Rotated=ar.Rotated}if not ai or ai(as)then
+return as,al end end end end end end return nil end local ag=function(ag,ah)
+local ai=0 for aj,ak in ah do local al=ag[ak.Id]local am={}for an=1,ak.Height do
+for aq=1,ak.Width do am[aq]=if al[(an-1)*ak.Width+aq]then 0 else(am[aq]or 0)+1
+end for aq=1,ak.Width do local ar=math.huge for as=aq,ak.Width do ar=math.min(ar
+,am[as])ai=math.max(ai,ar*(as-aq+1))end end end end return ai end local ah={
+function(ah)return ah.Width*ah.Height end,function(ah)return math.max(ah.Width,
+ah.Height)*100+math.min(ah.Width,ah.Height)end,function(ah)return math.min(ah.
+Width,ah.Height)*100+math.max(ah.Width,ah.Height)end}local ai=function(ai,aj,ak)
+local al=ab(ai)local am={}for an,aq in ai do am[aq.Id]=aq end local an={}for aq,
+ar in aj do if ar.Fixed then ad(al,am[ar.Container],ar,ar.Id)else table.insert(
+an,ar)end end table.sort(an,function(aq,ar)local as,at=ak(aq),ak(ar)if as~=at
+then return as>at end if aq.Group~=ar.Group then return aq.Group<ar.Group end if
+aq.Name~=ar.Name then return aq.Name<ar.Name end return aq.Id<ar.Id end)local aq
+={}for ar,as in an do local at,au=af(al,ai,as)if not at then return nil end ad(
+al,au,at,as.Id)aq[as.Id]=at end return aq,ag(al,ai)end local aj=function(aj,ak)
+return aj.Container==ak.Container and aj.X<ak.X+ak.Width and ak.X<aj.X+aj.Width
+and aj.Y<ak.Y+ak.Height and ak.Y<aj.Y+aj.Height end local ak=function(ak,al,am)
+local an=ab(ak)local aq={}for ar,as in ak do aq[as.Id]=as end local ar={}local
+as={}for at,au in al do local av={Container=au.Container,X=au.X,Y=au.Y,Width=au.
+Width,Height=au.Height,Rotated=au.Rotated}ar[au.Id]=av ad(an,aq[av.Container],av
+,au.Id)local ax=am[au.Id]if ax and not(ax.Container==av.Container and ax.X==av.X
+and ax.Y==av.Y and ax.Width==av.Width and ax.Height==av.Height)then table.
+insert(as,au)end end local at={}local au=function(au,av)ad(an,aq[ar[au.Id].
+Container],ar[au.Id],nil)ad(an,aq[av.Container],av,au.Id)ar[au.Id]=av table.
+insert(at,{Id=au.Id,Container=av.Container,X=av.X,Y=av.Y,Rotated=av.Rotated})end
+local av=0 while#as>0 do local ax=false for az=#as,1,-1 do local aA=as[az]local
+aC=am[aA.Id]if ac(an,aq[aC.Container],aC.X,aC.Y,aC.Width,aC.Height,aA.Id)then
+au(aA,aC)table.remove(as,az)ax=true end end if ax then continue end av+=1 if av>
+#al then return nil end local az=false for aA,aC in{true,false}do for aD,aE in
+as do local aF=false for aG,aH in as do if aH~=aE and aj(ar[aE.Id],am[aH.Id])
+then aF=true break end end if not aF then continue end local aG=af(an,ak,aE,
+function(aG)if aj(aG,ar[aE.Id])then return false end if aC then for aH,aI in as
+do if aI~=aE and aj(aG,am[aI.Id])then return false end end end return true end)
+if aG then au(aE,aG)az=true break end end if az then break end end if not az
+then return nil end end return at end local al=function(al,am)local an=ab(al)
+local aq,ar={},{}for as,at in al do aq[at.Id]=at ar[at.Id]=as end local as={}for
+at,au in am do local av=table.clone(au)ad(an,aq[av.Container],av,av.Id)table.
+insert(as,av)end table.sort(as,function(at,au)local av,ax=at.Width*at.Height,au.
+Width*au.Height return if av~=ax then av>ax else at.Id<au.Id end)local at={}for
+au=1,10 do local av=false for ax,az in as do if az.Fixed then continue end local
+aA=af(an,al,az)local aC=aA and(ar[aA.Container]<ar[az.Container]or(aA.Container
+==az.Container and(aA.Y<az.Y or(aA.Y==az.Y and aA.X<az.X))))if aC then ad(an,aq[
+az.Container],az,nil)az.Container,az.X,az.Y=aA.Container,aA.X,aA.Y az.Width,az.
+Height,az.Rotated=aA.Width,aA.Height,aA.Rotated ad(an,aq[az.Container],az,az.Id)
+table.insert(at,{Id=az.Id,Container=az.Container,X=az.X,Y=az.Y,Rotated=az.
+Rotated})av=true end end if not av then break end end return at end function aa.
+Plan(am,an)local aq=table.clone(am)table.sort(aq,function(ar,as)local at,au=ar.
+Width*ar.Height,as.Width*as.Height return if at~=au then at>au else ar.Id<as.Id
+end)local ar={}for as=#aq,1,-1 do table.insert(ar,aq[as])end local as={}for at,
+au in{aq,ar}do for av,ax in ah do local az,aA=ai(au,an,ax)if az then table.
+insert(as,{Layout=az,Room=aA,Rank=#as})end end end table.sort(as,function(at,au)
+return if at.Room~=au.Room then at.Room>au.Room else at.Rank<au.Rank end)for at,
+au in as do local av=ak(aq,an,au.Layout)if av then return av end end return al(
+aq,an),true end return aa end function a.a5()local aa=game:GetService'Lighting'
+local ab=game:GetService'RunService'local ac=game:GetService'CollectionService'
+local ad=a.load'aa'local ae=a.load'ac'local af=a.load'aP'local ag=a.load'a4'
+local ah=a.load'ai'local ai=ad.Flags local aj=function()local aj=ah.Classes.
+Players.get()return aj and aj.Character end local ak=function()local ak=aj()
+return ak,ak and ak.Inventory end local al=ad.Notify return function(am)local an
+=ah.Classes.Interactables local aq={}ah.Inventory=aq local ar=setmetatable({},{
+__mode='k'})local as=30 local at=function(at)local au=ar[at]if not au then
+return end ar[at]=nil pcall(function()at.SightParts=au.Sight end)end local au=
+function(au,av)if not ar[au]then ar[au]={Sight=rawget(au,'SightParts')}end au.
+SightParts={av}end ae.NewThread(function()while true do task.wait(0.5)local av=
+ai['Misc/Interact/Walls'].Value local ax=aj()local az=ax and ax.RootPart az=az
+or(ax and ax.Instance and ax.Instance:FindFirstChild'HumanoidRootPart')if av and
+az then for aA,aC in ac:GetTagged'__Interactable'do local aD=an.find(aC)if aD
+then local aE,aF=pcall(aD.GetPosition,aD)if aE and aF and(aF-az.Position).
+Magnitude<=as then pcall(au,aD,az)else at(aD)end end end elseif next(ar)then for
+aA in ar do at(aA)end end end end)local av=function()local av,ax=pcall(function(
+)return getloadedmodules()end)if av and type(ax)=='table'then for az,aA in ax do
+if aA.Name=='Vicinity'then local aC,aD=pcall(require,aA)if aC and type(aD)==
+'table'and type(rawget(aD,'Hold'))=='function'then return aD end end end end
+return nil end local ax=av()if ax and type(rawget(ax,'LetGo'))=='function'and
+type(rawget(ax,'Scan'))=='function'then local az,aA,aC az=af.new(ax.Hold,
+function(aD,aE)if ai['Misc/InstantUse'].Value and type(aE)=='table'then aE.
+Seconds=0 end return az(aD,aE)end).Reference aA=af.new(ax.LetGo,function(aD,...)
+local aE=aD.Searching if ai['Misc/InstantUse'].Value and type(aE)=='table'and aD
+.Entries[aE.Id]==aE then return end return aA(aD,...)end).Reference aC=af.new(ax
+.Scan,function(aD,...)local aE=table.pack(aC(aD,...))if ai['Misc/InstantUse'].
+Value and ai['Misc/Interact/AutoSearch'].Value and not aD.Searching then for aF,
+aG in aD.Entries do if aG.State=='Search'and not aG.Locked and aG.Card then
+pcall(aD.Hold,aD,aG)break end end end return table.unpack(aE,1,aE.n)end).
+Reference else warn
+[[[Onyx] instant interact: could not find the inventory's search list (getloadedmodules or the Vicinity module)]]
+end local az local aA=function()local aA=aa:FindFirstChild'GameMenuBlur'if aA
+and az then aA.Size=az end az=nil end ae.Connection(ab.RenderStepped:Connect(
+function()if ai['Misc/Interact/NoBlur'].Value then local aC=aa:FindFirstChild
+'GameMenuBlur'if aC and aC.Size~=0 then az=aC.Size aC.Size=0 end elseif az then
+aA()end end))local aC=0 local aD=function(aD,aE,aF)local aG,aH for aI,aJ in aD.
+Containers do if aJ.IsCarried then for aK,aL in aJ.Occupants do local aM=aL.
+UseValue and aL.UseValue[aE]local aN=aL.UseRestore and aL.UseRestore[aE]if aL.
+ConsumeConfig and(aL.Type=='Consumable'or(aF and aL.Type=='Medical'))then local
+aO=(if type(aM)=='number'then aM else 0)+(if type(aN)=='table'and type(aN.Amount
+)=='number'then aN.Amount else 0)if aO>0 and(not aG or aO<aH)then aG,aH=aL,aO
+end end end end end return aG end local aE={}ae.NewThread(function()while true
+do task.wait(1)if not ai['Misc/Consume/Enabled'].Value or os.clock()-aC<4 then
+continue end local aF,aG=ak()if not aF or not aG or aF.UsingItem~=false or aF.
+Sitting then continue end if not aF.Health or aF.Health:Get()<=0 then continue
+end local aH=ai['Misc/Consume/Medical'].Value local aI={{Stat='Hydration',Below=
+ai['Misc/Consume/Drink'].Value,Medical=false},{Stat='Energy',Below=ai[
+'Misc/Consume/Eat'].Value,Medical=false},{Stat='Health',Below=ai[
+'Misc/Consume/Heal'].Value,Medical=aH}}for aJ,aK in aI do local aL=aF[aK.Stat]if
+aL and os.clock()>=(aE[aK.Stat]or 0)and aL:Get(true)*100<aK.Below then local aM=
+aD(aG,aK.Stat,aK.Medical)if aM then aC=os.clock()local aN=aM.UseRestore and aM.
+UseRestore[aK.Stat]if type(aN)=='table'and type(aN.Time)=='number'then aE[aK.
+Stat]=os.clock()+aN.Time end task.spawn(function()local aO,aP=pcall(aF.
+EquipOverwriteUseSequence,aF,aM)if aO and aP and ai['Misc/Consume/Notify'].Value
+then al(string.format('Used %s (%s at %d%%)',aM.DisplayName or aM.Name,aK.Stat,
+math.round(aL:Get(true)*100)),'check')end end)break end end end end end)local aF
+={}local aG=function(aG,aH)local aI=aG.FireConfig if not aI then return 0 end if
+aH=='Muzzle Velocity'then return tonumber(aI.MuzzleVelocity)or 0 end local aJ=(
+tonumber(aI.Damage)or 0)*(tonumber(aI.PelletCount)or 1)if aH=='Damage Per Shot'
+then return aJ end local aK=aI.AutoFireRate or aI.SemiFireRate or aI.
+BurstFireRate or aI.FireRate return aJ*(tonumber(aK)or 0)/60 end local aH=
+function(aH,aI)if not aH.FireConfig or aI.Caliber~=aH.Caliber then return false
+end if aH.FireConfig.InternalMag then return aI.Type=='Ammo'and aI.SubType~=
+'Magazine'end return aI.SubType=='Magazine'and type(aH.MagazineTypes)=='table'
+and table.find(aH.MagazineTypes,aI.Name)~=nil end local aI=function(aI,aJ)local
+aK=aI.UseValue and aI.UseValue[aJ]local aL=aI.UseRestore and aI.UseRestore[aJ]
+return(type(aK)=='number'and aK or 0)+(type(aL)=='table'and tonumber(aL.Amount)
+or 0)>0 end local aJ=function(aJ)local aK,aL={},{}local aM=function(aM)if type(
+aM)=='table'and aM.Type=='Firearm'then table.insert(aK,aM)end end for aN,aO in
+aJ.Equipment do if type(aO)~='table'then continue end local aP=rawget(aO,'Items'
+)if type(aP)=='table'then for aQ,aR in aP do aM(aR)end else aM(aO)end end for aN
+,aO in aJ.Utilities do table.insert(aL,aO)end for aN,aO in aJ.Containers do if
+aO.IsCarried then for aP,aQ in aO.Occupants do table.insert(aL,aQ)end end end
+return aK,aL end local aK=function(aK,aL)local aM=0 for aN,aO in aK do if aL(aO)
+then aM+=1 end end return aM end local aL=function(aL,aM,aN,aO)if aM.Type==
+'Firearm'then local aP=aM.EquipSlot local aQ=aP and aL.Equipment[aP]if aP and
+not aL:IsEquipped(aP)then return'Equip'end if ai['Misc/Loot/Upgrade'].Value and
+type(aQ)=='table'and not rawget(aQ,'Items')then local aR=ai['Misc/Loot/RankBy'].
+Value if aG(aM,aR)>aG(aQ,aR)*1.1 then return'Equip'end end if aK(aO,function(aR)
+return aR.Type=='Firearm'end)<ai['Misc/Loot/SpareGuns'].Value then return
+'Pickup'end return nil end for aP,aQ in aN do if aH(aQ,aM)then if aQ.FireConfig.
+InternalMag then local aR=0 for aT,aV in aO do if aH(aQ,aV)then aR+=tonumber(aV.
+Amount)or 0 end end return if aR<ai['Misc/Loot/Rounds'].Value then'Pickup'else
+nil end local aR=aK(aO,function(aR)return aH(aQ,aR)and(tonumber(aR.Amount)or 0)>
+0 end)return if aR<ai['Misc/Loot/Mags'].Value and(tonumber(aM.Amount)or 0)>0
+then'Pickup'else nil end if aM.Type=='Ammo'and aM.SubType~='Magazine'and aM.
+Caliber==aQ.Caliber then local aR=0 for aT,aV in aO do if aV.Type=='Ammo'and aV.
+SubType~='Magazine'and aV.Caliber==aQ.Caliber then aR+=tonumber(aV.Amount)or 0
+end end return if aR<ai['Misc/Loot/Rounds'].Value then'Pickup'else nil end end
+if aM.Type=='Ammo'then return nil end if aM.ConsumeConfig then local aP=function
+(aP,aQ)return if aK(aO,aQ)<ai[aP].Value then'Pickup'else nil end if aM.Type==
+'Medical'then return aP('Misc/Loot/Meds',function(aQ)return aQ.Type=='Medical'
+end)end for aQ,aR in{['Misc/Loot/Food']='Energy',['Misc/Loot/Drinks']=
+'Hydration'}do if aI(aM,aR)then return aP(aQ,function(aT)return aT.ConsumeConfig
+~=nil and aI(aT,aR)end)end end return nil end if not ai['Misc/Loot/Gear'].Value
+then return nil end if aM.EquipSlot and not aL:IsEquipped(aM.EquipSlot)then
+return'Equip'end if aM.CanSlotAsUtility and not aM.AutoSlottingBlocked and aK(aO
+,function(aP)return aP.Name==aM.Name end)==0 and aL:ItemPickupCheck(aM)then
+return'Pickup'end return nil end local aM={}local aN=function(aN)for aO,aP in aN
+.Containers do if aP.IsCarried then for aQ,aR in aP.Occupants do aM[aR.Id]=true
+end end end for aO,aP in aN.Equipment or{}do if type(aP)=='table'then local aQ=
+rawget(aP,'Items')for aR,aT in if type(aQ)=='table'then aQ else{aP}do if type(aT
+)=='table'and aT.Id then aM[aT.Id]=true end end end end end local aO=function()
+local aO,aP=ak()if aP then aN(aP)end if not aO or not aP or aO.UsingItem~=false
+or not aO.Health or aO.Health:Get()<=0 then return end local aQ,aR=aJ(aP)local
+aT=os.clock()for aV,aX in aP.Containers do if aX.IsCarried or(aX==aP.
+GroundContainer and not ai['Misc/Loot/Ground'].Value)then continue end for aY,aZ
+in aX.Occupants do if aZ.Destroyed or aM[aZ.Id]or aT<(aF[aZ.Id]or 0)then
+continue end local a_=aL(aP,aZ,aQ,aR)if not a_ or(a_=='Pickup'and not aP:
+ItemPickupCheck(aZ))then continue end aF[aZ.Id]=aT+15 if a_=='Equip'then aP:
+RequestAndWait('Equip',aZ.Id)else aP:RequestAndWait('Pickup',aZ.Id,aX.Id)end
+return true end end end ae.NewThread(function()while true do task.wait(0.25)if
+not ai['Misc/Loot/Enabled'].Value then table.clear(aF)table.clear(aM)continue
+end local aP,aQ=pcall(aO)if not aP then warn('[Onyx] auto loot: '..tostring(aQ))
+task.wait(5)elseif aQ then task.wait(ai['Misc/Loot/Delay'].Value)end end end)
+local aP=false local aQ=function(aQ,aR)local aT,aV,aX,aY={},0,0,0 local aZ=aQ.
+RequestFinished:Connect(function(aZ,a_)if aT[aZ]then aT[aZ]=nil aX+=1 if a_ then
+aY+=1 end end end)for a_,a0 in aR do local a1,a2=pcall(aQ.Request,aQ,table.
+unpack(a0))if a1 and a2 then aT[a2]=true aV+=1 end end local a_=os.clock()+5
+while aX<aV and os.clock()<a_ do task.wait(0.05)end pcall(aZ.Disconnect,aZ)
+return aY end local aR=function(aR)if aP then return end local aT,aV=ak()if not
+aV then return end aP=true task.spawn(function()local aX,aY=pcall(aR,aV)aP=false
+if not aX then warn(`[Onyx] inventory: {aY}`)end end)end function aq.DumpAll()
+aR(function(aT)local aV=0 for aX=1,3 do local aY={}for aZ,a_ in aT.Containers do
+if a_.IsCarried then for a0,a1 in a_.Occupants do if not a1.Destroyed then table
+.insert(aY,{'Drop',a1.Id,a1.Rotated})end end end end if#aY==0 then break end
+local aZ=aQ(aT,aY)aV+=aZ if aZ==0 then break end task.wait(0.3)end al(aV..
+' items dropped','check')end)end local aT=function(aT)local aV=ah.Libraries.
+InventoryModel local aX,aY={},{}for aZ,a_ in aT.Containers do if not a_.
+IsCarried or a_.IsGround or not aV.isOpen(a_)then continue end table.insert(aX,{
+Id=a_.Id,Width=a_.Size[1],Height=a_.Size[2]})for a0,a1 in a_.Occupants do if not
+a1.Destroyed and a1.GridPosition and a1.GridSize then table.insert(aY,{Id=a1.Id,
+Name=tostring(a1.Name),Group=`{a1.Type}/{a1.SubType}`,Width=a1.GridSize[1],
+Height=a1.GridSize[2],Rotated=a1.Rotated==true,CanTurn=a1.IconRotationDirection
+~=0,Fixed=aV.hasContents(a1)==true or aV.isHandCarried(a1)==true,Container=a_.Id
+,X=a1.GridPosition[1],Y=a1.GridPosition[2]})end end end return aX,aY end local
+aV=function(aV)local aX={}for aY,aZ in aV.Containers do if aZ.IsCarried and not
+aZ.IsGround then for a_,a0 in aZ.Occupants do local a1,a2=tonumber(a0.Amount),
+tonumber(a0.Capacity)if not a0.Destroyed and a0.Type=='Ammo'and a0.SubType~=
+'Magazine'and a1 and a2 and a1>0 and a1<a2 then aX[a0.Name]=aX[a0.Name]or{}table
+.insert(aX[a0.Name],{Id=a0.Id,Amount=a1,Capacity=a2})end end end end local aY,aZ
+={},0 for a_,a0 in aX do table.sort(a0,function(a1,a2)return a1.Amount>a2.Amount
+end)local a1,a2=1,#a0 while a1<a2 do local a3,a4=a0[a1],a0[a2]local a5=math.min(
+a3.Capacity-a3.Amount,a4.Amount)table.insert(aY,{'Craft',a3.Id,a4.Id})a3.Amount
++=a5 a4.Amount-=a5 if a4.Amount<=0 then a2-=1 aZ+=1 end if a3.Amount>=a3.
+Capacity then a1+=1 end end end if#aY>0 then aQ(aV,aY)task.wait(0.2)end return
+aZ end function aq.Organize()aR(function(aX)local aY=aj()if not aY or aY.
+UsingItem~=false then al('Finish using your item first.','info')return end local
+aZ=aV(aX)local a_=0 for a0=1,3 do local a1,a2=aT(aX)local a3,a4=ag.Plan(a1,a2)if
+#a3==0 then if a4 and a_==0 then al(
+'Too full to rearrange. Drop something and try again.','info')return end break
+end local a5={}for a6,a7 in a3 do table.insert(a5,{'Move',a7.Id,a7.Container,{a7
+.X,a7.Y},a7.Rotated})end local a6=aQ(aX,a5)a_+=a6 if a6==#a5 then break end task
+.wait(0.3)end al(if a_==0 and aZ==0 then'Your inventory is already organized.'
+else'Inventory organized.','check')end)end ad.OnCleanup(function()for aX in ar
+do at(aX)end aA()end)end end function a.a6()local aa=a.load'aa'local ab=a.load
+'ai'return function(ac)local ad=aa.Window:Tab{Name='Utility',Icon='sliders'}do
+local ae=ad:Section{Name='Alerts',Icon='gear',Side=1}ae:Toggle{Name=
+'Shot At Warning',Default=false,Color=Color3.fromRGB(255,90,60),Tooltip=
+[[An arrow and a notice when someone's shot passes close to your head. Squad mates and whitelisted players are left out.]]
+,Needs={'Upvalues','Drawing'},Flag='Misc/ShotWarning'}ae:Toggle{Name=
+'Join Alerts',Default=false,Tooltip=
+'A notification when someone joins or leaves.',Flag='Misc/JoinAlerts'}local af=
+ae:Toggle{Name='Staff Alert',Default=true,Tooltip=
+[[A notification when a moderator, administrator, developer or tester is in your server, with their rank.]]
+,Flag='Misc/Staff/Alert',Callback=function(af)if af and ab.StaffCheck then ab.
+StaffCheck()end end}local ag=af:Settings()ag:Toggle{Name='Leave Server',Default=
+false,Tooltip='Leaves the game as soon as one is found. Testers count too.',Flag
+='Misc/Staff/Leave'}ag:Toggle{Name='Unload On Detection',Default=false,Tooltip=
+[[Unloads the script when one is found or already here. Testers count too.]],
+Flag='Misc/Staff/Unload'}local ah=ae:Toggle{Name='Nearby Player Alert',Default=
+true,Tooltip=
+[[A notification when a player comes within range. Squad mates are left out.]],
+Flag='Misc/NearbyPlayer'}ah:Settings():Slider{Name='Range',Min=20,Max=500,
+Default=120,Suffix=' st',Tooltip='How close a player has to get.',Flag=
+'Misc/NearbyPlayer/Range'}local ai=ae:Toggle{Name='Low Health Alert',Default=
+true,Tooltip='A notification when your health drops under the set share.',Flag=
+'Misc/LowHealth'}ai:Settings():Slider{Name='Threshold',Min=5,Max=80,Default=35,
+Suffix='%',Tooltip='The share of full health.',Flag='Misc/LowHealth/Threshold'}
+end do local ae=ad:Section{Name='Auto Ping',Icon='search',Side=1}ae:Toggle{Name=
+'Enabled',Default=false,KeybindName='Auto Ping',Tooltip=
+[[Pings silent aim's target for your squad when you can see them, with the ping type you last used.]]
+,Flag='Combat/Ping/Enabled'}ae:Slider{Name='Max Distance',Min=50,Max=1000,
+Default=300,Suffix='st',Flag='Combat/Ping/Distance'}ae:Slider{Name='Interval',
+Min=1,Max=15,Default=4,Suffix='s',Flag='Combat/Ping/Interval'}end do local ae=ad
+:Section{Name='Privacy',Icon='user',Side=1}local af=ae:Toggle{Name='Hide Name',
+Default=false,Tooltip=
+[[Swaps your name in the game's and Roblox's menus, chat and player list. Only on your screen: everyone else still sees the real one.]]
+,Flag='Misc/Privacy'}af:Settings():Toggle{Name='Hide Avatar',Default=true,
+Tooltip=
+[[Blanks your profile picture in the menus too. Your character looks the same.]]
+,Flag='Misc/Privacy/Avatar'}ae:Textbox{Name='Shown As',Placeholder='Player',
+Default='Player',Tooltip='The name shown in place of yours.',Flag=
+'Misc/Privacy/Name'}local ag=ae:Toggle{Name='Hide Other Names',Default=false,
+Tooltip=
+[[Everyone else shows as Player 1, Player 2 and so on, on your screen only. ESP and this menu too.]]
+,Flag='Misc/Privacy/Others'}ag:Settings():Toggle{Name='Hide Their Avatars',
+Default=true,Tooltip='Blanks their profile pictures in the menus too.',Flag=
+'Misc/Privacy/Faces'}ae:Toggle{Name='Hide Server Name',Default=false,Tooltip=
+[[Hides this server's name, ID and location on your screen, so a video or stream does not give it away.]]
+,Flag='Misc/Privacy/Server'}ae:Toggle{Name='Invite Blocker',Default=false,
+Tooltip=
+[[Declines squad invites as they arrive: no invite card, no sound, and the squad list stays closed.]]
+,Needs='Upvalues',Flag='Misc/InviteBlocker'}end do local ae=ad:Section{Name=
+'Staff',Icon='user',Side=1}ab.StaffList=ae:PlayerList{Name='Staff',Actions={},
+Search=false,Height=124,Empty='No staff in the server',NoSave=true,Filter=
+function(af)return ab.StaffRanks~=nil and ab.StaffRanks[af]~=nil end,TagColors={
+Contractor=Color3.fromRGB(120,170,220),Tester=Color3.fromRGB(120,170,220),
+Moderator=Color3.fromRGB(240,170,80),['Senior Moderator']=Color3.fromRGB(240,170
+,80),Administrator=Color3.fromRGB(230,88,88),['Chief Administrator']=Color3.
+fromRGB(230,88,88),Developer=Color3.fromRGB(230,88,88)}}end do local ae=ad:
+Section{Name='Spectate',Icon='user',Side=2,Needs='Hooks'}ae:PlayerList{Name=
+'Players',Actions={'Spectate'},Momentary={'Spectate'},Callback=function(af)if ab
+.SpectateTarget then ab.SpectateTarget=af return end aa.Window:Dialog{Title=
+'Spectate',Text=
+[[Spectating loads the map around the other player while your own character stays where it is. This can cause lag, missing or late rendering and brief frame drops, especially when they are far away. Press Stop Spectating to bring your view back.]]
+,Confirm='Continue',Cancel='Cancel',Callback=function(ag)if ag then ab.
+SpectateTarget=af end end}end}ae:Segmented{Name='View',Options={'Third Person',
+'First Person'},Default='Third Person',Tooltip=
+'Watch from behind them or through their eyes.',Flag='Misc/Spectate/View'}ae:
+Slider{Name='Distance',Min=4,Max=40,Default=12,Suffix='st',Tooltip=
+'How far behind them the camera sits.',Flag='Misc/Spectate/Distance',DependsOn=
+'Misc/Spectate/View',DependsValue='Third Person'}ae:Toggle{Name='Info Panel',
+Default=true,Tooltip=
+[[Everything the server sends about them, on screen while you watch. Their inventory is not asked for.]]
+,Flag='Misc/Spectate/Info'}aa.SpectateCard=aa.Window:Card{Title='Spectating',
+Icon='user',Width=260,Rows=48,LabelWidth=104,Top=0.08,Empty=
+'Not spectating anyone',Shown=function()return aa.Flags['Misc/Spectate/Info'].
+Value==true end}ae:Button{Name='Stop Spectating',Callback=function()ab.
+SpectateTarget=nil end}end end end function a.a7()local aa=game:GetService
+'Players'local ab=game:GetService'RunService'local ac=game:GetService
+'GuiService'local ad=a.load'aa'local ae=a.load'b'local af=a.load'ac'local ag=a.
+load'ai'local ah=ad.Flags local ai=aa.LocalPlayer local aj=ad.Notify local ak=
+function(ak)return if ak.DisplayName~=ak.Name then`{ak.DisplayName} (@{ak.Name})`
+else ak.Name end return function(al)local am local an=false af.NewThread(
+function()while true do local aq,ar=pcall(function()local aq=ag.Interface.Hotbar
+local ar=aq:GetTop()if not ar then return nil end local as=aq.Gui:
+FindFirstAncestorWhichIsA'ScreenGui'return ar+(if as and not as.IgnoreGuiInset
+then ac:GetGuiInset().Y else 0)end)if aq then am=ar elseif not an then an=true
+warn(`[Onyx] notification position: {ar}`)end task.wait(0.2)end end)ad.Window.
+NotifyLimit=function()return am end ad.OnCleanup(function()ad.Window.NotifyLimit
+=nil end)af.NewThread(function()local aq=false while true do task.wait(0.25)
+local ar,as,at=pcall(function()local ar=ag.Classes.Players.get()local as=ar and
+ar.Character and ar.Character.Health local at=as and as:Get()return at and at/
+math.max(as.Max or 100,1),at end)if ar and as and as>0 then local au=ah[
+'Misc/LowHealth/Threshold'].Value/100 if as>=au+0.1 then aq=false elseif as<au
+and not aq and ah['Misc/LowHealth'].Value then aq=true aj{Text=`Low health: {
+math.round(at)} left`,Icon='info'}end else aq=false end end end)af.NewThread(
+function()local aq,ar={},{}while true do task.wait(0.5)local as=ai.Character and
+ai.Character:FindFirstChild'HumanoidRootPart'local at=ah[
+'Misc/NearbyPlayer/Range'].Value local au=os.clock()for av,ax in aa:GetPlayers()
+do local az=ax~=ai and as and ax.Character and ax.Character:FindFirstChild
+'HumanoidRootPart'local aA=az and(az.Position-as.Position).Magnitude if aA and
+aA<=at then if not aq[ax]then aq[ax]=true local aC=false pcall(function()aC=ag.
+Interface.PlayerList:IsSquadCharacter(ax.Character)end)if ah['Misc/NearbyPlayer'
+].Value and not aC and au-(ar[ax]or-math.huge)>30 then ar[ax]=au aj{Text=`{ak(ax
+)} is nearby  |  {math.round(aA)} studs`,Icon='user'}end end else aq[ax]=nil end
+end for av,ax in{aq,ar}do for az in ax do if not az.Parent then ax[az]=nil end
+end end end end)af.Connection(aa.PlayerAdded:Connect(function(aq)if ah[
+'Misc/JoinAlerts'].Value then aj(`{ak(aq)} joined`,'user')end end))af.
+Connection(aa.PlayerRemoving:Connect(function(aq)if ah['Misc/JoinAlerts'].Value
+and aq~=ai then aj(`{ak(aq)} left`,'user')end end))local aq,ar,as,at={},{},{},{}
+local au={}local av=4 ag.StaffRanks=aq local ax=function()if not ah[
+'Misc/Staff/Alert'].Value then return end for ax,az in aq do if not at[ax]then
+at[ax]=true aj{Text=`Staff in the server: {ak(ax)}, {az}`,Icon='user'}if ah[
+'Misc/Staff/Leave'].Value then ai:Kick(`Left because a staff member is here: {
+ak(ax)}, {az}`)end end end if ah['Misc/Staff/Unload'].Value and next(aq)then ad.
+Unload()end end local az=function(az)local aA,aC,aD=false,false task.spawn(
+function()aC,aD=pcall(ag.Configs.Staff,az)aA=true end)while not aA do task.wait(
+)end return aC,aD end local aA=function(aA)if aA==ai or ar[aA]or as[aA]or os.
+clock()-(au[aA]or-math.huge)<av then return end as[aA]=true local aC,aD=az(aA)as
+[aA]=nil if not aC or not aA.Parent then au[aA]=os.clock()return end ar[aA]=true
+if aD then aq[aA]=aD local aE=ag.StaffList if aE then aE:SetTag(aA,aD,true,true)
+aE:Refresh()end end ax()end ag.StaffCheck=function()table.clear(at)for aC,aD in
+aa:GetPlayers()do task.spawn(aA,aD)end ax()end ad.OnCleanup(function()ag.
+StaffCheck=nil end)af.Connection(aa.PlayerAdded:Connect(function(aC)task.spawn(
+aA,aC)end))af.Connection(aa.PlayerRemoving:Connect(function(aC)ar[aC],as[aC],aq[
+aC],at[aC],au[aC]=nil,nil,nil,nil,nil end))af.NewThread(function()while true do
+for aC,aD in aa:GetPlayers()do if not ar[aD]and aD~=ai then task.spawn(aA,aD)end
+end ax()task.wait(1)end end)af.NewThread(function()while true do task.wait(0.25)
+local aC=ag.StaffList if aC then local aD=false for aE,aF in aq do if aE.Parent
+and aC:SetTag(aE,aF,true,true)then aD=true end end if aD then aC:Refresh()end
+end end end)local aC=ag.Interface.DeathScreen local aD=aC.Start local aE,aF=15,
+45 local aG local aH local aI,aJ local aK={}local aL=function(aL)if _P.cfg==
+'Debug'then table.insert(aK,`{os.date'%X'}  {aL}`)while#aK>60 do table.remove(aK
+,1)end pcall(writefile,'Onyx/spawnlog.txt',table.concat(aK,'\n'))end end local
+aM=0 local aN=function(aN,aO)local aP,aQ=pcall(function()local aP=ag.Classes.
+Players.get()local aQ=aP and aP.Character local aR=aO:FindFirstChild
+'HumanoidRootPart'return`character {aN}: in the world {aO:IsDescendantOf(
+workspace)}, `..`anchored {aR and aR.Anchored}, the one you hold {aQ~=nil and aQ
+.Instance==aO}, `..`the one Roblox says is yours {ai.Character==aO}`end)aL(if aP
+then aQ else`character {aN}: could not look: {aQ}`)end local aO for aP,aQ in ae.
+GetUpvalues(ag.Libraries.Network.Add)do if type(aQ)=='table'and type(rawget(aQ,
+'Load Character'))=='function'then aO=aQ break end end if aO then local aP=aO[
+'Load Character']local function aQ(aR)aH=os.clock()if aI and os.clock()-aI<aF
+then aL[[another character arrived while one is being built: it waits its turn]]
+aJ=aR task.delay(aF,function()if aJ==aR then aJ,aI=nil,nil aQ(aR)end end)return
+end while aR do aI,aJ=os.clock(),nil aM+=1 local aT,aV=aM,aR.Instance aL(`character {
+aT} arrived`)local aX,aY=pcall(aP,aR)if aX then pcall(function()local aZ=ag.
+Libraries.Interface if aZ:IsVisible'DeathScreen'then aZ:Hide'DeathScreen'aL(`character {
+aT}: took the death screen away`)end end)end aL(if aX then`character {aT} built`
+else`character {aT} failed to build: {aY}`)task.delay(5,aN,aT,aV)task.delay(40,
+aN,aT,aV)aR=aJ if not aX then warn('[Onyx] loading your character:',aY)end end
+aI=nil end aO['Load Character']=aQ ad.OnCleanup(function()if aO['Load Character'
+]==aQ then aO['Load Character']=aP end end)elseif not ag.Missing then warn
+"[Onyx] respawn: the game's load message was not found"end local aP=function()
+local aP,aQ=pcall(ag.Libraries.Cameras.GetCamera,ag.Libraries.Cameras,'Corpse')
+return if aP then aQ else nil end local aQ=function()local aQ=ag.Classes.Players
+.get()return aQ~=nil and aQ.Character~=nil end local aR=function(aR)local aT=os.
+clock()task.spawn(function()pcall(function()ag.Interface.DamageCorners:Clear()
+end)pcall(function()ag.Libraries.Network:Fetch'Death Sequence Complete'end)if aG
+==aR and not aQ()then local aV,aX=pcall(ag.Classes.Players.playButtonPress)if
+not aV then warn('[Onyx] instant respawn:',aX)end end end)while aG==aR and not
+aQ()do if aH and aH>=aT then if os.clock()-aH>=aF then break end elseif os.
+clock()-aT>=aE then break end task.wait(0.1)end if aG==aR and not aQ()then aG=
+nil aL'no character in time: showing the death screen'aj(
+'The server did not respawn you, here is the death screen.','info')aD(aC)end end
+aC.Start=function(aT,...)local aV=aP()if ah['Misc/FastRespawn'].Value and aV and
+aG==aV.StartTime then return end return aD(aT,...)end af.Connection(ab.Heartbeat
+:Connect(function()if not ah['Misc/FastRespawn'].Value then return end local aT=
+aP()if aT and aT.Enabled and aT.StartTime and aG~=aT.StartTime and os.clock()-aT
+.StartTime>=ah['Misc/FastRespawn/Delay'].Value then aG=aT.StartTime task.spawn(
+aR,aG)end end))ad.OnCleanup(function()aG=nil aC.Start=aD end)ag.FixRespawn=
+function()pcall(function()ag.Interface.Fade:SetText''end)pcall(function()ag.
+Interface.Fade:Fade(1,0.3)end)local aT=ag.Classes.Players.get()if aT and aT.
+Character then pcall(function()ag.Libraries.Cameras:SetCurrent'Character'end)aj(
+'You are in the world. The loading screen is cleared.','info')return end local
+aV,aX=pcall(function()ag.Interface.MainMenu:Start('Home',ag.Classes.Players.
+playButtonPress)end)if aV then aj('No character yet. Press Play to spawn again.'
+,'info')else warn('[Onyx] fix respawn screen:',aX)aj(
+'The loading screen is cleared, but the menu would not open.','info')end end ad.
+OnCleanup(function()ag.FixRespawn=nil end)local aT,aV=2.5,14 local aX,aY=false
+local aZ=function()local aZ,a_=pcall(function()local aZ=ag.Interface.Fade.Gui.
+Cover return if aZ.Visible and aZ.GroupTransparency<0.9 then aZ.TextCanvas.Label
+.Text else''end)return if aZ then a_ else''end af.NewThread(function()while true
+do task.wait(0.5)if not ah['Misc/AutoFixLoading'].Value or aZ()~=
+'LOADING CHARACTER...'then aY,aX=nil,false continue end aY=aY or os.clock()local
+a_=os.clock()-aY local a0=ag.Classes.Players.get()if a0 and a0.Character then if
+a_>=aT then ag.FixRespawn()aY,aX=nil,false end elseif a_>=aV and not aX and not
+aI then aX=true ag.FixRespawn()end end end)local a_=aO and aO[
+'Prompt Invite To Squad']local a0,a1=pcall(function()local a0=debug.getupvalue(
+a_,1)assert(type(debug.getupvalue(a0,1))=='table')assert(type(debug.getupvalue(
+a0,2))=='boolean')assert(type(debug.getupvalue(a0,3))=='table')return a0 end)if
+a0 then local a2=false local a3=function(a3)local a4,a5=debug.getupvalue(a1,1),
+debug.getupvalue(a1,2)local a6=debug.getupvalue(a1,3)if a5 or(a4[a3]and os.
+clock()-a4[a3]<30)then return false end for a7,a8 in a6 do if a8.Player==a3 then
+return false end end table.insert(a6,{Player=a3,ExpiresAt=0})return true end
+local a4=function(a4,...)if not a2 and a4 and ah['Misc/InviteBlocker'].Value
+then local a5,a6=pcall(a3,a4)if a5 and a6 then return elseif not a5 then warn(
+'[Onyx] invite blocker:',a6)end end return a_(a4,...)end aO[
+'Prompt Invite To Squad']=a4 ad.OnCleanup(function()a2=true if aO[
+'Prompt Invite To Squad']==a4 then aO['Prompt Invite To Squad']=a_ end end)
+elseif not ag.Missing then warn
+[[[Onyx] invite blocker: the game's invite handling was not found]]end end end
+function a.a8()local aa=game:GetService'Players'local ab=game:GetService
+'CoreGui'local ac=game:GetService'RunService'local ad=game:GetService
+'ReplicatedStorage'local ae=a.load'aa'local af=a.load'ac'local ag=a.load'ai'
+local ah=ae.Flags local ai=aa.LocalPlayer local aj='Player'local ak='Hidden'
+return function()local al=ai.Name local am=ai.DisplayName local an=ai.UserId
+local aq={}local ar={}local as={}local at={}local au={}local av=0 local ax={Name
+=false,Avatar=false,Others=false,Faces=false,Server=false}local az=aj local aA={
+}local aC={}local aD={}local aE={}local aF={}local aG=0 local aH={}local aI=
+false local aJ=function(aJ,aK,aL)if not string.find(aJ,aK,1,true)then return aJ
+end local aM={}local aN=1 local aO=1 while true do local aP,aQ=string.find(aJ,aK
+,aO,true)if not aP then break end if not string.find(string.sub(aJ,aP-1,aP-1),
+'[%w_]')and not string.find(string.sub(aJ,aQ+1,aQ+1),'[%w_]')then table.insert(
+aM,string.sub(aJ,aN,aP-1))table.insert(aM,aL)aN=aQ+1 end aO=aQ+1 end table.
+insert(aM,string.sub(aJ,aN))return table.concat(aM)end local aK=function(aK,aL)
+local aM=string.match((string.gsub(aK,'<[^<>]*>','')),'^%s*(.-)%s*$')return aM==
+aL or aM=='@'..aL end local aL=function(aL,aM)for aN,aO in aD do aL=aJ(aL,aO[1],
+aO[2])end if aM~='Game'then for aN,aO in if aM=='Menu'then aF else aC do local
+aP=aO[1]if string.find(aL,aP,1,true)and(aM=='Roblox'or aK(aL,aP)or string.find(
+aL,aP..' (@',1,true))then aL=aJ(aL,aP,aO[2])end end end return(string.gsub(aL,
+'[%w_]+',if aM=='Menu'then aE else aA))end local aM=function()table.clear(aA)
+table.clear(aC)local aM=function(aM,aN,aO)aA[aM]=aO if aN~=aM and aN~=''then
+table.insert(aC,{aN,aO})end end if ax.Others then for aN,aO in au do aM(aO.Name,
+aO.DisplayName,aO.Alias)end end if ax.Name then aM(al,am,az)end table.sort(aC,
+function(aN,aO)return#aN[1]>#aO[1]end)table.clear(aE)table.clear(aF)for aN,aO in
+{string.upper,string.lower}do for aP,aQ in aA do aE[aO(aP)]=aO(aQ)end end for aN
+,aO in aA do aE[aN]=aO end for aN,aO in aC do table.insert(aF,aO)for aP,aQ in{
+string.upper,string.lower}do if aQ(aO[1])~=aO[1]then table.insert(aF,{aQ(aO[1]),
+aQ(aO[2])})end end end end local aN=function(aN)local aO=tonumber(string.match(
+aN,'[Ii]d=(%d+)'))return aO~=nil and((ax.Avatar and aO==an)or(ax.Faces and au[aO
+]~=nil))end local aO=function(aO,aP,aQ,aR)if aO[aP]then return end local aT={}aO
+[aP]=aT function aT.Look(aV)local aX=aP[aQ]if aX~=aT.Shown then aT.Real=aX
+elseif not aV then return end aT.Shown=aR(aT.Real)at[aT]=if aT.Shown~=aT.Real
+then true else nil if aX~=aT.Shown then aP[aQ]=aT.Shown end end aT.Changed=aP:
+GetPropertyChangedSignal(aQ):Connect(aT.Look)aT.Destroying=aP.Destroying:
+Connect(function()aT.Changed:Disconnect()aT.Destroying:Disconnect()aO[aP]=nil at
+[aT]=nil end)aT.Look()end local aP=function()aM()for aP,aQ in{aq,ar}do for aR,aT
+in aQ do pcall(aT.Look,true)end end end local aQ=function(aQ,aR)for aT,aV in aQ
+do aV.Changed:Disconnect()aV.Destroying:Disconnect()at[aV]=nil pcall(function()
+if aT[aR]==aV.Shown and aV.Shown~=aV.Real then aT[aR]=aV.Real end end)end table.
+clear(aQ)end local aR={}for aT,aV in{'Menu','Roblox','Game'}do aR[aV]=function(
+aX)return aL(aX,aV)end end local aT=function(aT)return if aN(aT)then''else aT
+end local aV=function(aV,aX)local aY=aV.ClassName if aY=='TextLabel'or aY==
+'TextButton'or(aY=='TextBox'and not aV.TextEditable)then local aZ=ae.Window.
+Screen local a_=if aZ and aV:IsDescendantOf(aZ)then'Menu'elseif aX==ab then
+'Roblox'else'Game'aO(aq,aV,'Text',aR[a_])elseif(ax.Avatar or ax.Faces)and(aY==
+'ImageLabel'or aY=='ImageButton')then aO(ar,aV,'Image',aT)end end local aX=
+function(aX,aY)pcall(aV,aX,aY)end local aY=function(aY,aZ)for a_,a0 in aY:
+GetDescendants()do if a_%1500==0 then task.wait()end if aG~=aZ then return end
+aX(a0,aY)end end local aZ=function()aG+=1 for aZ,a_ in as do a_:Disconnect()end
+table.clear(as)table.clear(aH)aQ(aq,'Text')aQ(ar,'Image')end local a_=function()
+local a_=aG local a0={ab,ai:FindFirstChildOfClass'PlayerGui'}local a1=ae.Window.
+Screen if a1 and not a1:IsDescendantOf(ab)then table.insert(a0,a1)end aM()for a2
+,a3 in a0 do table.insert(aH,a3)table.insert(as,a3.DescendantAdded:Connect(
+function(a4)aX(a4,a3)end))aY(a3,a_)if aG~=a_ then return end end end local a0=
+function()task.spawn(function()local a0,a1=pcall(function()local a0=ag.Libraries
+.ServerNames local a1=game.JobId local a2={}if a1~=''then local a3=a0:ForJob(a1)
+table.insert(a2,{a1,ak})table.insert(a2,{a3,ak})table.insert(a2,{string.upper(a3
+),string.upper(ak)})table.insert(a2,{a0:ShortId(a1),ak})end local a3=ad:
+FindFirstChild'Server Location'if a3 then local a4=a3:GetAttribute'Area'local a5
+=if a4 then`{a4} | {a3:GetAttribute'City'or'?'}, {a3:GetAttribute'State'or'?'}, {
+a3:GetAttribute'CountryCode'or'?'}`else a3.Value if type(a5)=='string'and a5~=''
 then table.insert(a2,{a5,ak})end end table.clear(aD)for a4,a5 in a2 do table.
 insert(aD,a5)end aI=true end)if not a0 then warn(`[Onyx] hide server name: {a1}`
 )end end)end local a1=function(a1)local a2=string.match((string.gsub(a1,'[<>&]',
@@ -8127,10 +8271,10 @@ Faces,ax.Server=a5,a6,a7,a8,a9 az=b if not a9 then table.clear(aD)elseif bc then
 a0()end local bd,be=pcall(function()if not(a5 or a7 or a9)then aZ()elseif#as==0
 then a_()else aP()if bb then for bd,be in table.clone(aH)do aY(be,aG)end end end
 end)if not bd then warn(`[Onyx] hide names: {be}`)end elseif aI then aI=false
-aP()end task.wait(0.2)end end)end end function a.a2()local aa=game:GetService
+aP()end task.wait(0.2)end end)end end function a.a9()local aa=game:GetService
 'Players'local ab=game:GetService'RunService'local ac=game:GetService
 'UserInputService'local ad=game:GetService'HttpService'local ae=a.load'aa'local
-af=a.load'b'local ag=a.load'av'local ah=a.load'ae'local ai=ae.Flags local aj=aa.
+af=a.load'b'local ag=a.load'ac'local ah=a.load'ai'local ai=ae.Flags local aj=aa.
 LocalPlayer local ak=0.004 return function(al)local am,an=0,-0.25 local aq local
 ar local as={}local at=function()local at=ah.Libraries.Cameras:GetCurrent()
 return at and at.Instance end local au=function()if ar then local au=ar.Camera
@@ -8191,198 +8335,132 @@ CFrame=aO.CFrame,Focus=aO.Focus,FieldOfView=aO.FieldOfView}ah.RealView=ar end ah
 nil}local aN={}local aO={}do local aP for aQ,aR in af.GetUpvalues(ah.Libraries.
 Network.Add)do if type(aR)=='table'and rawget(aR,'Replication Update')then aP=aR
 break end end local aQ=function(aQ,aR)local aT=aP and aP[aQ]if type(aT)~=
-'function'then warn(`[Onyx] spectate panel: no handler for "{aQ}"`)return end
-local aV=function(...)local aV=table.pack(aT(...))pcall(aR,...)return table.
-unpack(aV,1,aV.n)end aP[aQ]=aV ae.OnCleanup(function()if aP[aQ]==aV then aP[aQ]=
-aT end end)end aQ('Replication Update',function(aR,aT,aV,aX,aY)if aR==aM.Root
-then aM.CFrame,aM.Velocity,aM.Ping=aV,aX,aY end end)aQ('Replicate Shot',function
-(aR,aT)local aV=aR and aR.Character if aV then local aX=aN[aV]aN[aV]={Count=(aX
-and aX.Count or 0)+1,At=os.clock(),Weapon=aT}end end)aQ('Inspect Watch Changed',
-function(aR,aT)aO[aR]=aT==true or nil end)end local aP={EquippedItem='Item',
-AtEase='At Ease',FirstPerson='First Person',ShoulderSwap='Shoulder Swap',
-InventorySearch='Searching',CleanGun='Gun Cleaning Kit',Ninja='Padded Soles',
-LookDirection='Looking',GroundMaterial='Standing On',GroundSoundLoop=
-'Ground Sound',GroundVelocity='Ground Speed',MoveState='Move State',UserId=
-'User ID'}local aQ={'MoveState','LookDirection','AtEase','FirstPerson',
-'ShoulderSwap','Zooming','Binoculars','Light','InventorySearch','CleanGun',
-'Ninja','GroundMaterial','GroundSoundLoop','GroundVelocity'}local aR={'N','NE',
-'E','SE','S','SW','W','NW'}local aT=function(aT)return aP[aT]or(string.gsub(
-tostring(aT),'(%l)(%u)','%1 %2'))end local aV=function(aV)local aX=ah.Configs.
-ItemData[aV]return if type(aX)=='table'and aX.DisplayName then aX.DisplayName
-else aV end local function aX(aY)local aZ=typeof(aY)if aY==nil or aY==''or aY==
-'__NIL,'then return'None'elseif aZ=='boolean'then return if aY then'Yes'else'No'
-elseif aZ=='number'then return tostring(math.round(aY*100)/100)elseif aZ==
-'string'then return aV(aY)elseif aZ=='Vector3'then return`{math.round(aY.X)}, {
-math.round(aY.Y)}, {math.round(aY.Z)}`elseif aZ=='CFrame'then return aX(aY.
-Position)elseif aZ=='table'then local a_={}for a0,a1 in aY do table.insert(a_,`{
-a0}: {aX(a1)}`)end table.sort(a_)return if#a_>0 then table.concat(a_,', ')else
-'None'end return tostring(aY)end local aY=function(aY)local aZ=math.deg(math.
-atan2(aY.X,-aY.Z))%360 local a_=math.round(math.deg(math.asin(math.clamp(aY.Unit
-.Y,-1,1))))local a0=if a_>0 then`{a_} up`elseif a_<0 then`{-a_} down`else'level'
-return`{aR[math.floor((aZ+22.5)/45)%8+1]} {math.round(aZ)}, {a0}`end local aZ=
-function(aZ)local a_={}local a0=aZ:FindFirstChild'Animator'for a1,a2 in if a0
-then a0:GetChildren()else{}do local a3,a4=pcall(function()if a2:GetAttribute
-'IsTable'then return if a2.Value=='__NIL,'then nil else ad:JSONDecode(a2.Value)
-end return a2.Value end)if a3 then a_[a2.Name]=if a4==nil then''else a4 end end
-return a_ end local a_=function(a_)local a0=ah.Interface.PlayerList and ah.
-Interface.PlayerList.IsSquadCharacter if typeof(a0)~='function'then return nil
-end local a1,a2=pcall(debug.getupvalue,a0,1)return if a1 and type(a2)=='table'
-then a2[a_.UserId]else nil end local a0=function(a0,a1)local a2=a1:
-GetAttributes()local a3={}for a4 in a2 do table.insert(a3,a4)end table.sort(a3)
-for a4,a5 in a3 do table.insert(a0,{aT(a5),aX(a2[a5])})end end local a1=function
-(a1,a2,a3)local a4=aZ(a2)local a5={}local a6=function(a6)table.insert(a5,{a6})
-end local a7=function(a7,a8,a9)table.insert(a5,{a7,a8,a9})end local a8=a4.
-EquippedItem a4.EquippedItem=nil a6'Holding'if type(a8)=='table'and a8.ItemName
-and a8.ItemName~=''then a7('Item',aV(a8.ItemName))local a9={}for b in a8 do if b
-~='ItemName'then table.insert(a9,b)end end table.sort(a9)for b,ba in a9 do local
-bb=a8[ba]if ba=='Attachments'and type(bb)=='table'then for bc,bd in bb do if bd
-~=''then a7(aT(bc),aX(bd))end end else a7(aT(ba),aX(bb))end end else a7('Item',
-'Nothing')end a6'State'local a9=function(a9)local b=a4[a9]if b==nil then return
-end a4[a9]=nil if a9=='LookDirection'and typeof(b)=='Vector3'then a7(aT(a9),aY(b
-))elseif a9=='GroundVelocity'and typeof(b)=='Vector3'then a7(aT(a9),`{math.
-round(b.Magnitude)} st/s`)else a7(aT(a9),aX(b))end end for b,ba in aQ do a9(ba)
-end local b={}for ba in a4 do table.insert(b,ba)end table.sort(b)for ba,bb in b
-do a9(bb)end a6'Movement'if aM.Ping then a7('Ping',`{math.round(aM.Ping*1000)} ms`
-)end a7('Speed',`{math.round((aM.Velocity or a3.AssemblyLinearVelocity).
-Magnitude)} st/s`)a7('Position',aX(if aM.CFrame then aM.CFrame.Position else a3.
-Position))local ba=aj.Character and aj.Character:FindFirstChild
-'HumanoidRootPart'if ba then a7('Distance',`{math.round((a3.Position-ba.Position
-).Magnitude)} st`)end a6'Player'local bb=a_(a1)if bb and type(bb.Health)==
-'table'then local bc,bd=bb.Health[1],bb.Health[2]a7('Health',if bb.Dead then
-'Dead'else`{math.round(bc or 0)}`)a7('Bonus Health',`{math.round(bd or 0)}`)a7(
-'Squad Leader',aX(bb.Leader==true))else a7('Health','Squad only')end local bc=aN
-[a2]a7('Shots Seen',tostring(bc and bc.Count or 0))if bc then a7('Last Shot',`{
-math.floor(os.clock()-bc.At)}s ago`)a7('Shot With',aX(bc.Weapon))end a7(
-'Inspecting You',aX(aO[a1]==true),if aO[a1]then Color3.fromRGB(255,110,110)else
-nil)a7('Account Age',`{a1.AccountAge} days`)a7('User ID',tostring(a1.UserId))a0(
-a5,a1)a0(a5,a2)return{UserId=a1.UserId,Name=a1.DisplayName,Sub=`@{a1.Name}`,Tag=
-if bb then'SQUAD'else'',Rows=a5}end ag.NewThread(function()local a2=false while
-true do local a3=ae.SpectateCard local a4=ah.SpectateTarget local a5=a4 and a4.
-Parent==aa and a4.Character local a6=a5 and a5:FindFirstChild'HumanoidRootPart'
-if aM.Root~=a6 then table.clear(aM)aM.Root=a6 end for a7 in aN do if not a7.
-Parent then aN[a7]=nil end end for a7 in aO do if a7.Parent~=aa then aO[a7]=nil
-end end if a3 then local a7 if a6 and ai['Misc/Spectate/Info'].Value then local
-a8,a9=pcall(a1,a4,a5,a6)if a8 then a7=a9 elseif not a2 then a2=true warn(
-'[Onyx] spectate panel:',a9)end end a3:Set(a7)end task.wait(0.2)end end)ae.
-OnCleanup(function()ab:UnbindFromRenderStep'Onyx Spectate'ab:
+'function'then if not ah.Missing then warn(`[Onyx] spectate panel: no handler for "{
+aQ}"`)end return end local aV=function(...)local aV=table.pack(aT(...))pcall(aR,
+...)return table.unpack(aV,1,aV.n)end aP[aQ]=aV ae.OnCleanup(function()if aP[aQ]
+==aV then aP[aQ]=aT end end)end aQ('Replication Update',function(aR,aT,aV,aX,aY)
+if aR==aM.Root then aM.CFrame,aM.Velocity,aM.Ping=aV,aX,aY end end)aQ(
+'Replicate Shot',function(aR,aT)local aV=aR and aR.Character if aV then local aX
+=aN[aV]aN[aV]={Count=(aX and aX.Count or 0)+1,At=os.clock(),Weapon=aT}end end)
+aQ('Inspect Watch Changed',function(aR,aT)aO[aR]=aT==true or nil end)end local
+aP={EquippedItem='Item',AtEase='At Ease',FirstPerson='First Person',ShoulderSwap
+='Shoulder Swap',InventorySearch='Searching',CleanGun='Gun Cleaning Kit',Ninja=
+'Padded Soles',LookDirection='Looking',GroundMaterial='Standing On',
+GroundSoundLoop='Ground Sound',GroundVelocity='Ground Speed',MoveState=
+'Move State',UserId='User ID'}local aQ={'MoveState','LookDirection','AtEase',
+'FirstPerson','ShoulderSwap','Zooming','Binoculars','Light','InventorySearch',
+'CleanGun','Ninja','GroundMaterial','GroundSoundLoop','GroundVelocity'}local aR=
+{'N','NE','E','SE','S','SW','W','NW'}local aT=function(aT)return aP[aT]or(string
+.gsub(tostring(aT),'(%l)(%u)','%1 %2'))end local aV=function(aV)local aX=ah.
+Configs.ItemData[aV]return if type(aX)=='table'and aX.DisplayName then aX.
+DisplayName else aV end local function aX(aY)local aZ=typeof(aY)if aY==nil or aY
+==''or aY=='__NIL,'then return'None'elseif aZ=='boolean'then return if aY then
+'Yes'else'No'elseif aZ=='number'then return tostring(math.round(aY*100)/100)
+elseif aZ=='string'then return aV(aY)elseif aZ=='Vector3'then return`{math.
+round(aY.X)}, {math.round(aY.Y)}, {math.round(aY.Z)}`elseif aZ=='CFrame'then
+return aX(aY.Position)elseif aZ=='table'then local a_={}for a0,a1 in aY do table
+.insert(a_,`{a0}: {aX(a1)}`)end table.sort(a_)return if#a_>0 then table.concat(
+a_,', ')else'None'end return tostring(aY)end local aY=function(aY)local aZ=math.
+deg(math.atan2(aY.X,-aY.Z))%360 local a_=math.round(math.deg(math.asin(math.
+clamp(aY.Unit.Y,-1,1))))local a0=if a_>0 then`{a_} up`elseif a_<0 then`{-a_} down`
+else'level'return`{aR[math.floor((aZ+22.5)/45)%8+1]} {math.round(aZ)}, {a0}`end
+local aZ=function(aZ)local a_={}local a0=aZ:FindFirstChild'Animator'for a1,a2 in
+if a0 then a0:GetChildren()else{}do local a3,a4=pcall(function()if a2:
+GetAttribute'IsTable'then return if a2.Value=='__NIL,'then nil else ad:
+JSONDecode(a2.Value)end return a2.Value end)if a3 then a_[a2.Name]=if a4==nil
+then''else a4 end end return a_ end local a_=function(a_)local a0=ah.Interface.
+PlayerList and ah.Interface.PlayerList.IsSquadCharacter if typeof(a0)~=
+'function'then return nil end local a1,a2=pcall(debug.getupvalue,a0,1)return if
+a1 and type(a2)=='table'then a2[a_.UserId]else nil end local a0=function(a0,a1)
+local a2=a1:GetAttributes()local a3={}for a4 in a2 do table.insert(a3,a4)end
+table.sort(a3)for a4,a5 in a3 do table.insert(a0,{aT(a5),aX(a2[a5])})end end
+local a1=function(a1,a2,a3)local a4=aZ(a2)local a5={}local a6=function(a6)table.
+insert(a5,{a6})end local a7=function(a7,a8,a9)table.insert(a5,{a7,a8,a9})end
+local a8=a4.EquippedItem a4.EquippedItem=nil a6'Holding'if type(a8)=='table'and
+a8.ItemName and a8.ItemName~=''then a7('Item',aV(a8.ItemName))local a9={}for b
+in a8 do if b~='ItemName'then table.insert(a9,b)end end table.sort(a9)for b,ba
+in a9 do local bb=a8[ba]if ba=='Attachments'and type(bb)=='table'then for bc,bd
+in bb do if bd~=''then a7(aT(bc),aX(bd))end end else a7(aT(ba),aX(bb))end end
+else a7('Item','Nothing')end a6'State'local a9=function(a9)local b=a4[a9]if b==
+nil then return end a4[a9]=nil if a9=='LookDirection'and typeof(b)=='Vector3'
+then a7(aT(a9),aY(b))elseif a9=='GroundVelocity'and typeof(b)=='Vector3'then a7(
+aT(a9),`{math.round(b.Magnitude)} st/s`)else a7(aT(a9),aX(b))end end for b,ba in
+aQ do a9(ba)end local b={}for ba in a4 do table.insert(b,ba)end table.sort(b)for
+ba,bb in b do a9(bb)end a6'Movement'if aM.Ping then a7('Ping',`{math.round(aM.
+Ping*1000)} ms`)end a7('Speed',`{math.round((aM.Velocity or a3.
+AssemblyLinearVelocity).Magnitude)} st/s`)a7('Position',aX(if aM.CFrame then aM.
+CFrame.Position else a3.Position))local ba=aj.Character and aj.Character:
+FindFirstChild'HumanoidRootPart'if ba then a7('Distance',`{math.round((a3.
+Position-ba.Position).Magnitude)} st`)end a6'Player'local bb=a_(a1)if bb and
+type(bb.Health)=='table'then local bc,bd=bb.Health[1],bb.Health[2]a7('Health',if
+bb.Dead then'Dead'else`{math.round(bc or 0)}`)a7('Bonus Health',`{math.round(bd
+or 0)}`)a7('Squad Leader',aX(bb.Leader==true))else a7('Health','Squad only')end
+local bc=aN[a2]a7('Shots Seen',tostring(bc and bc.Count or 0))if bc then a7(
+'Last Shot',`{math.floor(os.clock()-bc.At)}s ago`)a7('Shot With',aX(bc.Weapon))
+end a7('Inspecting You',aX(aO[a1]==true),if aO[a1]then Color3.fromRGB(255,110,
+110)else nil)a7('Account Age',`{a1.AccountAge} days`)a7('User ID',tostring(a1.
+UserId))a0(a5,a1)a0(a5,a2)return{UserId=a1.UserId,Name=a1.DisplayName,Sub=`@{a1.
+Name}`,Tag=if bb then'SQUAD'else'',Rows=a5}end ag.NewThread(function()local a2=
+false while true do local a3=ae.SpectateCard local a4=ah.SpectateTarget local a5
+=a4 and a4.Parent==aa and a4.Character local a6=a5 and a5:FindFirstChild
+'HumanoidRootPart'if aM.Root~=a6 then table.clear(aM)aM.Root=a6 end for a7 in aN
+do if not a7.Parent then aN[a7]=nil end end for a7 in aO do if a7.Parent~=aa
+then aO[a7]=nil end end if a3 then local a7 if a6 and ai['Misc/Spectate/Info'].
+Value then local a8,a9=pcall(a1,a4,a5,a6)if a8 then a7=a9 elseif not a2 then a2=
+true warn('[Onyx] spectate panel:',a9)end end a3:Set(a7)end task.wait(0.2)end
+end)ae.OnCleanup(function()ab:UnbindFromRenderStep'Onyx Spectate'ab:
 UnbindFromRenderStep'Onyx Spectate Restore'ah.FreeCamActive=false aL()if aH then
 ah.Libraries.Cameras:GetCamera'Character':RemovePanningBlockCase(aI)end end)end
-end function a.a3()local aa=game:GetService'RunService'local ab=game:GetService
-'CollectionService'local ac=a.load'aa'local ad=a.load'av'local ae=a.load'ae'
-local af=ac.Flags local ag=8 local ah=0.6 local ai=5 local aj=0.6 local ak=4
-local al=0.25 return function(am)local an local aq={}local ar local as local at=
--math.huge local au local av=false local ax=function()if not an or not an.Parent
-then return end an.Parent=nil for ax,az in aq do az:Destroy()end table.clear(aq)
-end local az=RaycastParams.new()az.FilterType=Enum.RaycastFilterType.Include
-local aA=RaycastParams.new()aA.FilterType=Enum.RaycastFilterType.Exclude aA.
-RespectCanCollide=true aA.IgnoreWater=true local aC=OverlapParams.new()aC.
-FilterType=Enum.RaycastFilterType.Include local aD,aE=0 local aF=function(aF)if
-aE==aF and os.clock()-aD<al then return end aE,aD=aF,os.clock()local aG=ab:
-GetTagged'Water Part'local aH=table.clone(aG)table.insert(aG,workspace.Terrain)
-local aI=workspace:FindFirstChild'Map'local aJ=aI and aI:FindFirstChild'Water'if
-aJ then table.insert(aG,aJ)end az.FilterDescendantsInstances=aG table.insert(aH,
-aF.Instance)for aK,aL in{'Effects','Characters','Zombies','Corpses'}do local aM=
-workspace:FindFirstChild(aL)if aM then table.insert(aH,aM)end end aA.
-FilterDescendantsInstances=aH end local aG=function(aG)local aH=aG+Vector3.new(0
-,8,0)for aI=1,4 do local aJ=workspace:Raycast(aH,Vector3.new(0,-500,0),az)if not
-aJ then return nil end if aJ.Material==Enum.Material.Water or aJ.Instance:HasTag
-'Water Part'or aJ.Instance.Name=='Water'then return aJ.Position.Y end if aJ.
-Instance==workspace.Terrain then return nil end aH=Vector3.new(aH.X,aJ.Position.
-Y-0.05,aH.Z)end return nil end local aH=function(aH,aI)return workspace:Raycast(
-aH,aI,aA)end local aI=function(aI,aJ)local aK=aI-af['Misc/WaterWalk/Sink'].Value
-return if aJ then math.max(aK,aJ+0.1)else aK end local aJ=function()local aJ=
-workspace:FindFirstChild'Vehicles'if not aJ then return end aC.
-FilterDescendantsInstances={aJ}for aK,aL in workspace:GetPartBoundsInBox(an.
-CFrame,an.Size+Vector3.new(4,4,4),aC)do if not aq[aL]then local aM=Instance.new
-'NoCollisionConstraint'aM.Part0=an aM.Part1=aL aM.Parent=an aq[aL]=aM end end
-end local aK=function(aK,aL,aM)local aN=workspace:FindFirstChild'Effects'if not
-aN then return ax()end if not an then an=Instance.new'Part'an.Name='Water'an.
-Size=Vector3.new(ag,1,ag)an.Anchored=true an.CanCollide=true an.CanTouch=false
-an.CastShadow=false an.Transparency=1 end local aO=if aM then aM.CollisionGroup
-else'Default'if an.CollisionGroup~=aO then an.CollisionGroup=aO end an.CFrame=
-CFrame.new(aK.X,aL-0.5,aK.Z)an.Parent=aN aJ()end local aL=function()if not af[
-'Misc/WaterWalk/Enabled'].Value then as,av=nil,false return ax()end local aL=ae.
-Classes.Players.get()local aM=aL and aL.Character local aN=aM and aM.RootPart if
-aM~=ar then ar,as,at,av=aM,nil,-math.huge,false end if not aN or not aN.Parent
-or aM.Health:Get()<=0 then as=nil return ax()end if aM.Rubberbanding then if not
-av and os.clock()-at<ak then av=true local aO=if au then string.format(
-' You were %.1f studs above the floor under the water.',au)else''ac.Notify(`Walk On Water: the server put you back.{
-aO} A higher Sink may pass. It starts again once you have stood on land.`,'info'
-)end as=nil return ax()end if aN.Anchored or aM.Sitting or aM.Vehicle or aM.
-Climbing or aM.Mounting or aM.Dismounting or aM.Vaulting or(ae.Flying and ae.
-Flying())then as,at=nil,-math.huge return ax()end local aO=aM.Humanoid.HipHeight
-+aN.Size.Y/2 local aP=aN.Position local aQ=aP.Y-aO aF(aM)local aR=aH(aP,Vector3.
-new(0,-500,0))local aT=aR and aR.Instance local aV=aR and aR.Position.Y local aX
-=aV~=nil and aQ-aV<0.5 local aY=workspace:FindFirstChild'Vehicles'if aT and aY
-and aT:IsDescendantOf(aY)then if aX then as=nil return ax()end aT,aV=nil,nil end
-local aZ=aG(aP)if not aZ or(aV and aV>=aZ-0.1)then if aX then av=false end as=
-nil return ax()end if av then return ax()end local a_=aI(aZ,aV)local a0=ae.
-Configs.Globals.FallDamageStart if a0 and aM.MoveState=='Falling'and aM.
-FallingStarted-(a_+aO)>a0 then as=nil return ax()end local a1=an~=nil and an.
-Parent~=nil if aQ<a_-0.05 and not(a1 and aQ>=a_-ah)then local a2=a_+ai-aP.Y if
-a2>0 and aH(aP,Vector3.new(0,a2,0))then as=nil return ax()end if aQ<a_-ah then
-if not aX then as=nil return ax()end as=as or os.clock()if os.clock()-as<aj then
-return ax()end local a3=aN.CFrame+Vector3.new(0,a_+aO+0.05-aP.Y,0)aN.CFrame=a3
-aM.RenderCFrame=a3 aN.AssemblyLinearVelocity*=Vector3.new(1,0,1)aM.
-FallingStarted=a3.Position.Y aP,aQ=a3.Position,a_+0.05 end end as=nil if math.
-abs(aQ-a_)<ah then at,au=os.clock(),aV and a_-aV end aK(aP,a_,aT)end ad.
-Connection(aa.Heartbeat:Connect(aL))ae.OnWater=function()return os.clock()-at<
-0.25 end ae.WaterFloor=function(aM)if not af['Misc/WaterWalk/Enabled'].Value or
-av or not ar then return nil end aF(ar)local aN=aG(aM)local aO=aN and aH(aM,
-Vector3.new(0,-500,0))local aP=aO and aO.Position.Y if not aN or(aP and aP>=aN-
-0.1)then return nil end return aI(aN,aP)end ac.OnCleanup(function()ae.OnWater,ae
-.WaterFloor=nil,nil ax()if an then an:Destroy()an=nil end end)end end function a
-.a4()return{Interface={{Category='Combat',Name='Aim',Load=a.load'af'},{Category=
-'Combat',Name='AimAssist',Load=a.load'ag'},{Category='Visuals',Name='Players',
-Load=a.load'ah'},{Category='Visuals',Name='Zombies',Load=a.load'aj'},{Category=
-'Visuals',Name='Loot',Load=a.load'ak'},{Category='Visuals',Name='World',Load=a.
-load'al'},{Category='Visuals',Name='View',Load=a.load'am'},{Category='Visuals',
-Name='Effects',Load=a.load'an'},{Category='Visuals',Name='Skins',Load=a.load'ap'
-},{Category='Visuals',Name='Extras',Load=a.load'aq'},{Category='Misc',Name=
-'Movement',Load=a.load'ar'},{Category='Misc',Name='Driving',Load=a.load'as'},{
-Category='Misc',Name='Inventory',Load=a.load'at'},{Category='Misc',Name=
-'Utility',Load=a.load'au'}},Features={{Category='Combat',Name='Aim',Load=a.load
-'ax'},{Category='Combat',Name='Players',Load=a.load'ay'},{Category='Combat',Name
-='AimAssist',Load=a.load'az'},{Category='Combat',Name='Grenades',Load=a.load'aA'
-},{Category='Combat',Name='Guns',Load=a.load'aB'},{Category='Combat',Name=
-'HitNotify',Load=a.load'aD'},{Category='Combat',Name='Hitbox',Load=a.load'aE'},{
-Category='Combat',Name='Ragebot',Load=a.load'aF'},{Category='Combat',Name=
-'Threats',Load=a.load'aG'},{Category='Combat',Name='Tracers',Load=a.load'aH'},{
-Category='Visuals',Name='Players',Load=a.load'aK'},{Category='Visuals',Name=
-'Zombies',Load=a.load'aL'},{Category='Visuals',Name='Loot',Load=a.load'aM'},{
-Category='Visuals',Name='World',Load=a.load'aN'},{Category='Visuals',Name=
-'Cosmetics',Load=a.load'aO'},{Category='Visuals',Name='Crosshair',Load=a.load
-'aP'},{Category='Visuals',Name='Extras',Load=a.load'aQ'},{Category='Visuals',
-Name='KillFeed',Load=a.load'aR'},{Category='Visuals',Name='Map',Load=a.load'aS'}
-,{Category='Visuals',Name='Radar',Load=a.load'aT'},{Category='Visuals',Name=
-'Vehicles',Load=a.load'aU'},{Category='Misc',Name='Movement',Load=a.load'aV'},{
-Category='Misc',Name='Driving',Load=a.load'aW'},{Category='Misc',Name=
-'Inventory',Load=a.load'aY'},{Category='Misc',Name='Utility',Load=a.load'aZ'},{
-Category='Misc',Name='Actions',Load=a.load'a_'},{Category='Misc',Name=
-'MapTeleport',Load=a.load'a0'},{Category='Misc',Name='Privacy',Load=a.load'a1'},
-{Category='Misc',Name='Spectate',Load=a.load'a2'},{Category='Misc',Name=
-'WaterWalk',Load=a.load'a3'}}}end function a.a5()local aa=a.load'aa'local ab=a.
-load'b'local ac=a.load'ab'local ad=a.load'aC'local ae=a.load'ad'local af=a.load
-'ac'local ag=a.load'av'local ah=game:GetService'RunService'game:GetService
-'Players'local ai=game:GetService'CollectionService'local aj=a.load'ae'local ak=
-aa.Flags return function(al)local am=aj.Libraries.Bullets local an if ab.
-Upvalues then local aq=ad.FetchUpvalue(am.Fire,'getSpredAngle')or 3 local ar=ad.
-FetchUpvalue(am.Fire,'getSpreadVector')or 5 local as=debug.getupvalue(am.Fire,aq
-)local at=debug.getupvalue(am.Fire,ar)local au=function(au,av)local ax=math.
-sqrt(av.Y^2+av.Z^2)if math.abs(au.Y)>ax then return au end local az=math.atan2(
-av.Z,av.Y)local aA=math.acos(math.clamp(au.Y/ax,-1,1))local aC=math.asin(math.
-clamp(au.Y,-1,1))local aD for aE,aF in{aA-az,-aA-az}do aF=math.atan2(math.sin(aF
-),math.cos(aF))if math.cos(aF)>0 and(not aD or math.abs(aF-aC)<math.abs(aD-aC))
-then aD=aF end end if not aD then return au end local aE=av.Y*math.sin(aD)+av.Z*
-math.cos(aD)local aF=math.atan2(au.X,au.Z)-math.atan2(av.X,aE)return Vector3.
-new(-math.cos(aD)*math.sin(aF),math.sin(aD),-math.cos(aD)*math.cos(aF))end if
-typeof(at)=='function'then debug.setupvalue(am.Fire,ar,function(av,ax,az)local
-aA=an if not aA then return at(av,ax,az)end if not aA.Direction then local aC=av
-:Clone()local aD,aE=(math.huge)for aF=1,aA.Pellets do local aG=aC:NextNumber(0,
-az)local aH=aC:NextNumber(-math.pi,math.pi)if aG<aD then aD=aG aE=(CFrame.
-Angles(0,0,aH)*CFrame.Angles(aG,0,0)).LookVector end end aA.Direction=au(ax.Unit
-,aE)*ax.Magnitude end return at(av,aA.Direction,az)end)aa.OnCleanup(function()
-pcall(debug.setupvalue,am.Fire,ar,at)end)else warn
+end function a.ba()local aa=a.load'aa'return function()local ab=aa.Window:Tab{
+Name='Settings',Icon='gear'}aa.Window:BuildSettings(ab)local ac=ab:Section{Name=
+'Script',Icon='gear',Side=1}ac:Button{Name='Unload',Confirm=true,Callback=aa.
+Unload}end end function a.bb()return{Categories={{Title='Combat',Tabs={{Name=
+'Ragebot',Menu=a.load'ab',Features={{Name='Ragebot',Load=a.load'aj'}}},{Name=
+'Legitbot',Menu=a.load'ak',Features={{Name='Aim',Load=a.load'am'}}},{Name=
+'Weapons',Menu=a.load'an',Features={{Name='Grenades',Load=a.load'ao'},{Name=
+'Guns',Load=a.load'ap'},{Name='Hitbox',Load=a.load'aq'}}},{Name='Targets',Menu=a
+.load'ar',Features={{Name='TargetLine',Load=a.load'as'}}},{Name='AimAssist',Menu
+=a.load'at',Features={{Name='AimAssist',Load=a.load'au'}}}}},{Title='Visuals',
+Tabs={{Name='Players',Menu=a.load'av',Features={{Name='Esp',Load=a.load'ay'},{
+Name='Threats',Load=a.load'az'}}},{Name='Zombies',Menu=a.load'aB',Features={{
+Name='Esp',Load=a.load'aC'}}},{Name='Loot',Menu=a.load'aD',Features={{Name='Esp'
+,Load=a.load'aE'}}},{Name='World',Menu=a.load'aF',Features={{Name='Lighting',
+Load=a.load'aG'},{Name='Map',Load=a.load'aH'},{Name='Radar',Load=a.load'aI'},{
+Name='VehicleEsp',Load=a.load'aJ'}}},{Name='View',Menu=a.load'aK',Features={{
+Name='Cosmetics',Load=a.load'aM'}}},{Name='Effects',Menu=a.load'aN',Features={{
+Name='Crosshair',Load=a.load'aO'},{Name='HitNotify',Load=a.load'aQ'},{Name=
+'KillFeed',Load=a.load'aR'},{Name='Tracers',Load=a.load'aS'}}},{Name='Skins',
+Menu=a.load'aT',Features={}},{Name='Extras',Menu=a.load'aU',Features={{Name=
+'Extras',Load=a.load'aV'}}}}},{Title='Miscellaneous',Tabs={{Name='Movement',Menu
+=a.load'aW',Features={{Name='Actions',Load=a.load'aX'},{Name='FlyAndTeleport',
+Load=a.load'aY'},{Name='WaterWalk',Load=a.load'aZ'}}},{Name='Teleport',Menu=a.
+load'a_',Features={{Name='MapTeleport',Load=a.load'a0'}}},{Name='Vehicle',Menu=a
+.load'a1',Features={{Name='Driving',Load=a.load'a2'}}},{Name='Inventory',Menu=a.
+load'a3',Features={{Name='Inventory',Load=a.load'a5'}}},{Name='Utility',Menu=a.
+load'a6',Features={{Name='Alerts',Load=a.load'a7'},{Name='Privacy',Load=a.load
+'a8'},{Name='Spectate',Load=a.load'a9'}}},{Name='Settings',Menu=a.load'ba',
+Features={}}}}}}end function a.bc()local aa=a.load'aa'local ab=a.load'b'local ac
+=a.load'ad'local ad=a.load'aP'local ae=a.load'af'local af=a.load'ae'local ag=a.
+load'ac'local ah=game:GetService'RunService'game:GetService'Players'local ai=
+game:GetService'CollectionService'local aj=a.load'ai'local ak=aa.Flags return
+function(al)local am=aj.Libraries.Bullets local an if ab.Upvalues then local aq=
+ad.FetchUpvalue(am.Fire,'getSpredAngle')or 3 local ar=ad.FetchUpvalue(am.Fire,
+'getSpreadVector')or 5 local as=debug.getupvalue(am.Fire,aq)local at=debug.
+getupvalue(am.Fire,ar)local au=function(au,av)local ax=math.sqrt(av.Y^2+av.Z^2)
+if math.abs(au.Y)>ax then return au end local az=math.atan2(av.Z,av.Y)local aA=
+math.acos(math.clamp(au.Y/ax,-1,1))local aC=math.asin(math.clamp(au.Y,-1,1))
+local aD for aE,aF in{aA-az,-aA-az}do aF=math.atan2(math.sin(aF),math.cos(aF))if
+math.cos(aF)>0 and(not aD or math.abs(aF-aC)<math.abs(aD-aC))then aD=aF end end
+if not aD then return au end local aE=av.Y*math.sin(aD)+av.Z*math.cos(aD)local
+aF=math.atan2(au.X,au.Z)-math.atan2(av.X,aE)return Vector3.new(-math.cos(aD)*
+math.sin(aF),math.sin(aD),-math.cos(aD)*math.cos(aF))end if typeof(at)==
+'function'then debug.setupvalue(am.Fire,ar,function(av,ax,az)local aA=an if not
+aA then return at(av,ax,az)end if not aA.Direction then local aC=av:Clone()local
+aD,aE=(math.huge)for aF=1,aA.Pellets do local aG=aC:NextNumber(0,az)local aH=aC:
+NextNumber(-math.pi,math.pi)if aG<aD then aD=aG aE=(CFrame.Angles(0,0,aH)*CFrame
+.Angles(aG,0,0)).LookVector end end aA.Direction=au(ax.Unit,aE)*ax.Magnitude end
+return at(av,aA.Direction,az)end)aa.OnCleanup(function()pcall(debug.setupvalue,
+am.Fire,ar,at)end)else warn
 [[[Onyx] no spread: could not find getSpreadVector in Bullets.Fire]]end if
 typeof(as)=='function'then aj.Spread=function(av,ax)return as(av,aj.Libraries.
 Cameras:GetCamera'Character',ax)end aa.OnCleanup(function()aj.Spread=nil end)end
@@ -8556,31 +8634,35 @@ Classes.Interactables do local aO aO=ad.new(aN.inputPrompt,function(...)local aP
 Reference end local aO=aj.Libraries.Packets do local aP aP=ad.new(aO.Encode,
 function(aQ,aR,aV,aY)if aR=='BulletImpact'and type(aV)=='table'and aj.ShotSent
 then pcall(aj.ShotSent,aV.Position)end return aP(aQ,aR,aV,aY)end).Reference end
-end end function a.a6()local aa=a.load'aa'local ab=a.load'b'local ac=a.load'a4'
-local ad=a.load'ae'local ae=a.load'a5'local af=aa.Window local ag={Combat=
-'Combat',Visuals='Visuals',Misc='Miscellaneous'}local ah={['Combat/AimAssist']=
-true,['Visuals/Extras']=true}local ai=function(ai)return not ad.Missing or ah[`{
-ai.Category}/{ai.Name}`]==true end return function(aj)local ak for al,am in ac.
-Interface do if not ai(am)then continue end if am.Category~=ak then ak=am.
-Category af:Category(ag[ak]or ak)end local an,aq=pcall(am.Load,aj)if not an then
-warn(`[Onyx] menu {am.Category}/{am.Name}: {aq}`)aa.Notify(
-'Part of the menu failed to load, see the console (F9).','info')end end aa.
-AddSettings()af:Prune()local al={}for am,an in{{'Hooks','hookfunction'},{
-'Upvalues','debug upvalue functions'},{'Readonly','setreadonly'},{'Modules',
-'getloadedmodules'},{'Draws','drawing functions'}}do if not ab[an[1] ]then table
-.insert(al,an[2])end end if#al>0 then aa.Notify{Text=`Some options are hidden, your executor has no {
+end end function a.bd()local aa=a.load'aa'local ab=a.load'b'local ac=a.load'bb'
+local ad=a.load'ai'local ae=a.load'bc'local af=aa.Window local ag=ad.Missing and
+ac.Outside local ah={AimAssist=true,Extras=true,Settings=true}local ai=function(
+ai)return not ad.Missing or ag~=nil or ah[ai.Name]==true end local aj=function(
+aj,ak)if ag then return ag.Works.Features[`{aj.Name}/{ak.Name}`]==true end
+return ai(aj)end return function(ak)for al,am in ac.Categories do local an=false
+for aq,ar in am.Tabs do if not ai(ar)then continue end if not an then an=true af
+:Category(am.Title)end local as,at=pcall(ar.Menu,ak)if not as then warn(`[Onyx] menu {
+ar.Name}: {at}`)aa.Notify(
+'Part of the menu failed to load, see the console (F9).','info')end end end if
+ag then ag.Works.LockRest()end af:Prune()local al={}for am,an in{{'Hooks',
+'hookfunction'},{'Upvalues','debug upvalue functions'},{'Readonly','setreadonly'
+},{'Modules','getloadedmodules'},{'Draws','drawing functions'}}do if not ab[an[1
+] ]then table.insert(al,an[2])end end if#al>0 then aa.Notify{Text=`Some options are hidden, your executor has no {
 table.concat(al,', ')}`,Icon='info',Duration=10}end local am=function(am,an)
-local aq=task.spawn(function()local aq,ar=xpcall(an,debug.traceback,aj)if aq and
-_P.cfg=='Test'then print(`[Onyx test] loaded {am}`)end if not aq then warn(`[Onyx] {
-am}: {ar}`)aa.Notify('Part of the script failed to load, see the console (F9).',
-'info')end end)aa.OnCleanup(function()pcall(task.cancel,aq)end)end if not ad.
-Missing then am('hooks',ae)end for an,aq in ac.Features do if ai(aq)then am(`{aq
-.Category}/{aq.Name}`,aq.Load)end end end end end local aa=game:GetService
-'Players'local ab=a.load'a'local ac={{Name='Apocalypse Rising 2',Load=function()
-return a.load'a6'end,UniverseId=358276974}}for ad,ae in ac do if _P.cfg=='Test'
-or(ae.UniverseId and ae.UniverseId==game.GameId)then ab.WaitForCharacter()local
-af='Onyx/accepted.txt'if not(typeof(isfile)=='function'and isfile(af))then local
-ag,ah=ab.Ask{Title='Onyx is detected',Text=`{ae.Name}'s anti-cheat can detect this script, and using it can get this account banned. Use an account you are willing to lose.\n\nPress Continue to load it, or Cancel to stop now. Nothing has been changed in the game yet.`
+local aq=task.spawn(function()local aq,ar=xpcall(an,debug.traceback,ak)if aq and
+(_P.cfg=='Test'or _P.cfg=='FullTest')then print(`[Onyx test] loaded {am}`)end if
+not aq then warn(`[Onyx] {am}: {ar}`)aa.Notify(
+'Part of the script failed to load, see the console (F9).','info')end end)aa.
+OnCleanup(function()pcall(task.cancel,aq)end)end if not ad.Missing then am(
+'hooks',ae)end for an,aq in ac.Categories do for ar,as in aq.Tabs do for at,au
+in as.Features do if aj(as,au)then am(`{as.Name}/{au.Name}`,au.Load)end end end
+end if ag then for an,aq in ag.Features do am(`Outside/{aq.Name}`,aq.Load)end
+end end end end local aa=game:GetService'Players'local ab=a.load'a'local ac={{
+Name='Apocalypse Rising 2',Load=function()return a.load'bd'end,UniverseId=
+358276974}}for ad,ae in ac do if _P.cfg=='Test'or _P.cfg=='FullTest'or(ae.
+UniverseId and ae.UniverseId==game.GameId)then ab.WaitForCharacter()local af=
+'Onyx/accepted.txt'if not(typeof(isfile)=='function'and isfile(af))then local ag
+,ah=ab.Ask{Title='Onyx is detected',Text=`{ae.Name}'s anti-cheat can detect this script, and using it can get this account banned. Use an account you are willing to lose.\n\nPress Continue to load it, or Cancel to stop now. Nothing has been changed in the game yet.`
 ,Confirm='Continue',Cancel='Cancel',Delay=3,Remember=true}if not ag then return
 end if ah then pcall(function()if not isfolder'Onyx'then makefolder'Onyx'end
 writefile(af,'Continue')end)end end local ag=ae.Load()(ae)return ag end end aa.

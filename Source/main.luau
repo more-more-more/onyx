@@ -7,14 +7,14 @@ local Routes = {
 	{
 		Name = "Apocalypse Rising 2",
 		Load = function()
-			return require("@routes/AR2/main")
+			return require("@game/Load")
 		end,
 		UniverseId = 358276974,
 	},
 }
 
 for _, Route in Routes do
-	if _P.cfg == "Test" or (Route.UniverseId and Route.UniverseId == game.GameId) then
+	if _P.cfg == "Test" or _P.cfg == "FullTest" or (Route.UniverseId and Route.UniverseId == game.GameId) then
 		-- nothing loads until the character is in the world for the first time, past the game's menus
 		Warning.WaitForCharacter()
 

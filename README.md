@@ -100,7 +100,8 @@ There are more in Settings, where every colour can also be changed on its own.
 | :-- | :-- |
 | [`dist/Onyx.luau`](dist/Onyx.luau) | play Apocalypse Rising 2 |
 | [`dist/Onyx_test.luau`](dist/Onyx_test.luau) | try the menu, aim assist and extras in any game |
-| [`dist/readable`](dist/readable) | read either script with its names and comments kept |
+| [`dist/Onyx_full_test.luau`](dist/Onyx_full_test.luau) | try every tab in any game, with AR2-only options locked |
+| [`dist/readable`](dist/readable) | read any of them with its names and comments kept |
 
 ## Building
 
@@ -111,18 +112,24 @@ rokit install
 lune run Pipeline/Build.luau
 ```
 
-That writes all four files in `dist`. Edit `Source`, never `dist`.
+That writes every file in `dist`. Edit `Source`, never `dist`.
 
 ```text
 Source
 ├── main.luau               entry point
+├── Tabs                    one folder per tab
+│   ├── Order.json          the sidebar's order
+│   └── Movement
+│       ├── Menu.luau       the tab's switches and sliders
+│       └── WaterWalk.luau  what they do, one file per feature
+├── Game                    what the tabs share about AR2, and the loader
 ├── Core                    targeting, ballistics, shared setup
-├── Libraries/Interface     the menu library
-└── Routes/AR2
-    ├── Interface           tabs and toggles
-    └── Features            what the toggles do
+├── Outside                 what the full test uses in other games
+└── Libraries/Interface     the menu library
 Pipeline                    build script
 ```
+
+To add a tab, make a folder in `Source/Tabs` with a `Menu.luau` and put its name in `Order.json`. Any other file in the folder is loaded as a feature.
 
 ## License
 

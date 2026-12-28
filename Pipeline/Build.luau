@@ -1,7 +1,7 @@
 --[[
 	Bundles Source into the scripts under dist.
 
-	lune run Pipeline/Build.luau            dist/Onyx.luau and dist/Onyx_test.luau, each with a readable copy
+	lune run Pipeline/Build.luau            the scripts in dist, each with a readable copy
 	lune run Pipeline/Build.luau Debug      Build/Debug.luau, with the debug prints on
 ]]
 
@@ -18,12 +18,18 @@ local Version = "v1.0.0"
 -- loading a script much past this size has cut it off before
 local SizeLimit = 1000000
 
-local Targets = {
-	{ Config = "Release", Output = "dist/Onyx.luau", Rules = Compact },
-	{ Config = "Test", Output = "dist/Onyx_test.luau", Rules = Compact },
-	{ Config = "Release", Output = "dist/readable/Onyx.luau", Rules = Readable },
-	{ Config = "Test", Output = "dist/readable/Onyx_test.luau", Rules = Readable },
-}
+local Targets = {}
+for _, Entry in
+	{
+		{ "Release", "Onyx" },
+		{ "Test", "Onyx_test" }, -- aim assist and extras, in any game
+		{ "FullTest", "Onyx_full_test" }, -- every tab, in any game
+	}
+do
+	local Config, Name = Entry[1], Entry[2]
+	table.insert(Targets, { Config = Config, Output = `dist/{Name}.luau`, Rules = Compact })
+	table.insert(Targets, { Config = Config, Output = `dist/readable/{Name}.luau`, Rules = Readable })
+end
 
 if Process.args[1] == "Debug" then
 	Targets = { { Config = "Debug", Output = "Build/Debug.luau", Rules = Readable } }
@@ -36,55 +42,61 @@ local function Run(Program, Arguments)
 	end
 end
 
--- Tabs follow the route's Order.json. Anything it does not list goes after, alphabetically
-local function Sorted(Names, Order)
-	local function Rank(Name)
-		return table.find(Order, (Name:gsub("%.luau$", ""))) or math.huge
-	end
-
-	table.sort(Names, function(A, B)
-		if Rank(A) == Rank(B) then
-			return A < B
+local function LuauNames(Folder)
+	local Names = {}
+	for _, File in Fs.readDir(Folder) do
+		local Name = File:match("^(.+)%.luau$")
+		if Name then
+			table.insert(Names, Name)
 		end
-		return Rank(A) < Rank(B)
-	end)
-
+	end
+	table.sort(Names)
 	return Names
 end
 
-local function ListModules(Root, Kind, Order)
-	local Lines = {}
+-- darklua only bundles literal require paths, so the loader gets a list of every tab for the length of the build. A
+-- tab's Menu.luau builds it, the other files in its folder are its features
+local ModuleList = "Source/Game/Modules.luau"
 
-	for _, Category in Sorted(Fs.readDir(`{Root}/{Kind}`), Order) do
-		for _, File in Sorted(Fs.readDir(`{Root}/{Kind}/{Category}`), Order) do
-			local Name = File:match("^(.+)%.luau$")
-			if Name then
-				local Path = `./{Kind}/{Category}/{Name}`
-				table.insert(Lines, `\t\t\{ Category = "{Category}", Name = "{Name}", Load = require("{Path}") },\n`)
+local function WriteModuleList(Config)
+	local Lines = { "return {", "\tCategories = {" }
+	local Left = {}
+	for _, Tab in Fs.readDir("Source/Tabs") do
+		Left[Tab] = Fs.isDir(`Source/Tabs/{Tab}`) or nil
+	end
+
+	for _, Category in Serde.decode("json", Fs.readFile("Source/Tabs/Order.json")) do
+		table.insert(Lines, `\t\t\{ Title = "{Category.Title}", Tabs = \{`)
+
+		for _, Tab in Category.Tabs do
+			assert(Left[Tab], `Order.json lists {Tab}, which has no folder in Source/Tabs or is listed twice`)
+			Left[Tab] = nil
+			table.insert(Lines, `\t\t\t\{ Name = "{Tab}", Menu = require("@tabs/{Tab}/Menu"), Features = \{`)
+
+			for _, Name in LuauNames(`Source/Tabs/{Tab}`) do
+				if Name ~= "Menu" then
+					table.insert(Lines, `\t\t\t\t\{ Name = "{Name}", Load = require("@tabs/{Tab}/{Name}") },`)
+				end
 			end
+			table.insert(Lines, "\t\t\t} },")
 		end
+		table.insert(Lines, "\t\t} },")
+	end
+	table.insert(Lines, "\t},")
+
+	local Unlisted = next(Left)
+	assert(not Unlisted, `Source/Tabs/{Unlisted} is missing from Order.json`)
+
+	if Config == "FullTest" then
+		table.insert(Lines, `\tOutside = \{ Works = require("@outside/Works"), Features = \{`)
+		for _, Name in { "Health", "Movement", "Teleport" } do
+			table.insert(Lines, `\t\t\{ Name = "{Name}", Load = require("@outside/{Name}") },`)
+		end
+		table.insert(Lines, "\t} },")
 	end
 
-	return table.concat(Lines)
-end
-
--- darklua only bundles literal require paths, so every route gets a list of its modules for the length of the build
-local function WriteModuleLists()
-	local Written = {}
-
-	for _, Route in Fs.readDir("Source/Routes") do
-		local Root = `Source/Routes/{Route}`
-		local Order = Serde.decode("json", Fs.readFile(`{Root}/Order.json`))
-		local Interface, Features = ListModules(Root, "Interface", Order), ListModules(Root, "Features", Order)
-
-		Fs.writeFile(
-			`{Root}/Modules.luau`,
-			`return \{\n\tInterface = \{\n{Interface}\t},\n\tFeatures = \{\n{Features}\t},\n}\n`
-		)
-		table.insert(Written, `{Root}/Modules.luau`)
-	end
-
-	return Written
+	table.insert(Lines, "}\n")
+	Fs.writeFile(ModuleList, table.concat(Lines, "\n"))
 end
 
 -- A file's bytes as the inside of a Luau string. An escape is padded to three digits only where a digit follows it
@@ -109,7 +121,10 @@ end
 local function PackIcons()
 	local Entries = {}
 
-	for _, File in Sorted(Fs.readDir("Source/Icons"), {}) do
+	local Files = Fs.readDir("Source/Icons")
+	table.sort(Files)
+
+	for _, File in Files do
 		local Name = File:match("^(.+)%.png$")
 		if Name then
 			table.insert(Entries, `{Name} = "{EscapeBytes(Fs.readFile(`Source/Icons/{File}`))}"`)
@@ -128,6 +143,7 @@ end
 local function Build(Target, Icons, Built)
 	local Bundle = `{Target.Output}.bundle.luau`
 	Fs.writeDir(Target.Output:match("^(.+)/"))
+	WriteModuleList(Target.Config)
 	Run("darklua", { "process", "Source/main.luau", Bundle, "-c", Target.Rules })
 
 	if Target.Rules == Readable then
@@ -155,7 +171,6 @@ local function Build(Target, Icons, Built)
 	print(`{Target.Output}  {#Script // 1000} KB`)
 end
 
-local Lists = WriteModuleLists()
 local Ok, Problem = pcall(function()
 	local Icons = PackIcons()
 	local Built = DateTime.now():formatUniversalTime("%Y-%m-%d %H:%M UTC")
@@ -165,8 +180,8 @@ local Ok, Problem = pcall(function()
 	end
 end)
 
-for _, Path in Lists do
-	Fs.removeFile(Path)
+if Fs.isFile(ModuleList) then
+	Fs.removeFile(ModuleList)
 end
 
 if not Ok then

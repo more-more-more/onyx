@@ -2,7 +2,8 @@
 	"aliases": {
 		"core": "./Source/Core",
 		"libraries": "./Source/Libraries",
-		"routes": "./Source/Routes",
-		"icons": "./Source/Icons"
+		"game": "./Source/Game",
+		"tabs": "./Source/Tabs",
+		"outside": "./Source/Outside"
 	}
 }

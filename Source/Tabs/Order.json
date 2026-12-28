@@ -1,0 +1,5 @@
+[
+	{ "Title": "Combat", "Tabs": ["Ragebot", "Legitbot", "Weapons", "Targets", "AimAssist"] },
+	{ "Title": "Visuals", "Tabs": ["Players", "Zombies", "Loot", "World", "View", "Effects", "Skins", "Extras"] },
+	{ "Title": "Miscellaneous", "Tabs": ["Movement", "Teleport", "Vehicle", "Inventory", "Utility", "Settings"] }
+]

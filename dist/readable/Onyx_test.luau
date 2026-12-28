@@ -11,7 +11,7 @@
 _P = {
 	cfg = "Test",
 	vers = "v1.0.0",
-	genDate = "2026-12-28 01:42 UTC",
+	genDate = "2026-12-28 01:58 UTC",
 }
 
 type Filter__DARKLUA_TYPE_a = (Player: Player?, Character: Model, Part: BasePart) -> boolean
@@ -14257,18 +14257,212 @@ do
 			end
 		end
 
-		function Base.AddSettings()
-			Window:Category("Miscellaneous")
-			local Tab = Window:Tab({ Name = "Settings", Icon = "gear" })
-			Window:BuildSettings(Tab)
-
-			local Section = Tab:Section({ Name = "Script", Icon = "gear", Side = 1 })
-			Section:Button({ Name = "Unload", Confirm = true, Callback = Base.Unload })
-		end
-
 		return Base
 	end
 	function OnyxBundle.ab()
+		local Base = OnyxBundle.load("aa")
+
+		-- the player list's marks are kept on their own, so that loading a config never changes who is on the list
+		local Marked = "Onyx/players.json"
+
+		return function()
+			local Tab = Base.Window:Tab({
+				Name = "Ragebot",
+				Icon = "robot",
+			})
+
+			-- main
+			do
+				local Section = Tab:Section({ Name = "Main", Icon = "robot", Side = 1, Needs = "Hooks" })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Ragebot",
+					Tooltip = "Targets anyone in range, on screen or not, and only bones a shot gets to with nothing in the way. Range, team check and zombies come from the Targets tab.",
+					Flag = "Combat/Rage/Enabled",
+				})
+
+				Section:Toggle({
+					Name = "Auto Fire",
+					Default = true,
+					Tooltip = "Fires by itself while there is a target. Off: shots still go to the target when you fire.",
+					Flag = "Combat/Rage/Fire",
+				})
+
+				Section:Slider({
+					Name = "Hit Chance",
+					Min = 0,
+					Max = 100,
+					Default = 30,
+					Suffix = "%",
+					Tooltip = "Holds auto fire until your spread gives at least this chance of hitting the bone. Lower it to shoot sooner, 0 fires at anything showing.",
+					Flag = "Combat/Rage/HitChance",
+				})
+
+				Section:Toggle({
+					Name = "Force Head Hits",
+					Default = false,
+					Tooltip = "A ragebot hit on the body counts as a headshot. Weapons > Always Head does it for every shot.",
+					Flag = "Combat/Rage/Head",
+				})
+
+				Section:Toggle({
+					Name = "Auto Reload",
+					Default = true,
+					Tooltip = "Reloads by itself when the gun is empty, without turning on Auto Reload.",
+					Flag = "Combat/Rage/Reload",
+				})
+
+				Section:Toggle({
+					Name = "Best Gun",
+					Default = false,
+					Tooltip = "While it shoots from your inventory, uses whichever carried gun does the most to the target from here: a shotgun up close, a rifle far off.",
+					Flag = "Combat/Rage/BestGun",
+				})
+
+				Section:Toggle({
+					Name = "Status Panel",
+					Default = false,
+					Tooltip = "A panel of the target, the bone, your chance of hitting it and why it is not firing. Drag it while the menu is open.",
+					Flag = "Combat/Rage/Panel",
+				})
+
+				-- made here, on the menu's own thread; Tabs/Ragebot/Ragebot.luau only fills it in
+				Base.RageCard = Base.Window:Card({
+					Title = "Ragebot",
+					Icon = "robot",
+					Rows = 7,
+					Top = 0.25,
+					Empty = "Waiting",
+					Shown = function()
+						return Base.Flags["Combat/Rage/Panel"].Value == true
+					end,
+				})
+			end
+
+			-- selection
+			do
+				local Section = Tab:Section({ Name = "Selection", Icon = "search", Side = 2, Needs = "Hooks" })
+
+				Section:Chips({
+					Name = "Hitboxes",
+					Options = { "Head", "Torso", "Arms", "Legs" },
+					Default = { "Head", "Torso", "Arms", "Legs" },
+					Multi = true,
+					Tooltip = "The bones it may shoot. Each is checked on its own, head first, then body, then limbs, and only one with nothing in the way is taken.",
+					Flag = "Combat/Rage/Bones",
+				})
+				Section:Slider({
+					Name = "Multipoint",
+					Min = 0,
+					Max = 100,
+					Default = 75,
+					Suffix = "%",
+					Tooltip = "How far out from the middle of the head and torso it looks for a way in. Higher finds more, lower hits more surely. 0 is the middle only.",
+					Flag = "Combat/Rage/Multipoint",
+				})
+				Section:Segmented({
+					Name = "Body First",
+					Options = { "Off", "When Hurt", "Always" },
+					Default = "Off",
+					Tooltip = "Takes the torso before the head: always, or once you have them under half health.",
+					Flag = "Combat/Rage/BodyFirst",
+				})
+				Section:Toggle({
+					Name = "Force Body",
+					Default = false,
+					KeybindName = "Force Body",
+					Tooltip = "Never goes for the head while on. Give it a key to use it for one fight.",
+					Flag = "Combat/Rage/ForceBody",
+				})
+
+				Section:Dropdown({
+					Name = "Priority",
+					Options = { "Nearest", "Crosshair", "Threat", "Most Hurt", "Retaliate" },
+					Default = "Nearest",
+					Multi = false,
+					Tooltip = "Nearest to you or to where you look. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.",
+					Flag = "Combat/Rage/Priority",
+				})
+				Section:Toggle({
+					Name = "Reloading First",
+					Default = false,
+					Tooltip = "Takes a player who is reloading before anyone else, whatever Priority says, if a bone of theirs is showing. Marked players still come first.",
+					Needs = "Upvalues",
+					Flag = "Combat/Rage/ReloadingFirst",
+				})
+
+				Section:Slider({
+					Name = "Field Of View",
+					Min = 10,
+					Max = 360,
+					Default = 360,
+					Suffix = "°",
+					Tooltip = "Only targets inside this angle of where you look. 360 is everyone around you.",
+					Flag = "Combat/Rage/FOV",
+				})
+			end
+		end
+	end
+	function OnyxBundle.ac()
+		-- tracks threads, connections and drawings so they are all released on cleanup
+
+		local Tracker = { Threads = {}, Drawings = {}, Connections = {} }
+
+		local Base = OnyxBundle.load("aa")
+
+		function Tracker.NewThread(Callback, ...)
+			local Thread = task.spawn(Callback, ...)
+			table.insert(Tracker.Threads, Thread)
+			return Thread
+		end
+
+		function Tracker.Drawing(Type: string, Properties: {})
+			local Object = Drawing.new(Type)
+			for Property, Value in Properties do
+				Object[Property] = Value
+			end
+
+			table.insert(Tracker.Drawings, Object)
+			return Object
+		end
+
+		function Tracker.Connection(Connection)
+			table.insert(Tracker.Connections, Connection)
+			return Connection
+		end
+
+		function Tracker.Cleanup()
+			for _, Thread in Tracker.Threads do
+				if coroutine.status(Thread) ~= "dead" then
+					-- a thread that cannot be stopped is an error, and everything after it has to be released all the same
+					pcall(task.cancel, Thread)
+				end
+			end
+
+			for _, Connection in Tracker.Connections do
+				pcall(Connection.Disconnect, Connection)
+			end
+
+			for _, Draw in Tracker.Drawings do
+				pcall(function()
+					Draw:Remove()
+				end)
+			end
+
+			table.clear(Tracker.Threads)
+			table.clear(Tracker.Drawings)
+			table.clear(Tracker.Connections)
+		end
+
+		Base.OnCleanup(function()
+			Tracker.Cleanup()
+		end)
+
+		return Tracker
+	end
+	function OnyxBundle.ad()
 		local Targeting = {}
 
 		local Players = game:GetService("Players")
@@ -14529,7 +14723,7 @@ do
 
 		return Targeting
 	end
-	function OnyxBundle.ac()
+	function OnyxBundle.ae()
 		-- works out how fast things are moving by watching where they are every frame
 		-- replicated characters are moved by setting their position, so their physics velocity can't be trusted
 
@@ -14636,7 +14830,7 @@ do
 
 		return Motion
 	end
-	function OnyxBundle.ad()
+	function OnyxBundle.af()
 		-- bullet flight maths, game agnostic
 
 		local Ballistics = {}
@@ -14703,34 +14897,363 @@ do
 
 		return Ballistics
 	end
-	function OnyxBundle.ae()
+	function OnyxBundle.ag()
+		local Players = game:GetService("Players")
+
+		-- AR2 keeps its characters, zombies and vehicles in folders of workspace. Outside it these lists answer like those
+		-- folders: Characters are the players', Zombies every other model with a Humanoid, Vehicles whatever has a driver's seat.
+		local Folder = {}
+		Folder.__index = Folder
+
+		local function NewFolder()
+			local Added, Removed = Instance.new("BindableEvent"), Instance.new("BindableEvent")
+			return setmetatable({
+				Models = {},
+				Added = Added,
+				Removed = Removed,
+				ChildAdded = Added.Event,
+				ChildRemoved = Removed.Event,
+			}, Folder)
+		end
+
+		function Folder:Add(Model)
+			if not self.Models[Model] then
+				self.Models[Model] = true
+				self.Added:Fire(Model)
+			end
+		end
+
+		function Folder:Remove(Model)
+			if self.Models[Model] then
+				self.Models[Model] = nil
+				self.Removed:Fire(Model)
+			end
+		end
+
+		function Folder:Has(Model)
+			return self.Models[Model] == true
+		end
+
+		function Folder:GetChildren()
+			local List = {}
+			for Model in self.Models do
+				table.insert(List, Model)
+			end
+			return List
+		end
+
+		local Lists = nil
+
+		local function Watch()
+			local Characters, Zombies, Vehicles = NewFolder(), NewFolder(), NewFolder()
+			Lists = { Characters = Characters, Zombies = Zombies, Vehicles = Vehicles }
+
+			-- Humanoid or seat -> its model and the list that is in
+			local Sources = {}
+
+			local function Look(Object)
+				local List = if Object:IsA("Humanoid")
+					then Zombies
+					elseif Object:IsA("VehicleSeat") then Vehicles
+					else nil
+				local Model = List and Object:FindFirstAncestorOfClass("Model")
+				if not Model or Model == workspace then
+					return
+				end
+				if List == Zombies and Players:GetPlayerFromCharacter(Model) then
+					return
+				end
+
+				Sources[Object] = { List = List, Model = Model }
+				List:Add(Model)
+			end
+
+			local function Meet(Player)
+				local function Arrived(Model)
+					Zombies:Remove(Model)
+					Characters:Add(Model)
+				end
+
+				Player.CharacterAdded:Connect(Arrived)
+				Player.CharacterRemoving:Connect(function(Model)
+					Characters:Remove(Model)
+				end)
+				if Player.Character then
+					Arrived(Player.Character)
+				end
+			end
+
+			Players.PlayerAdded:Connect(Meet)
+			for _, Player in Players:GetPlayers() do
+				Meet(Player)
+			end
+
+			-- a model is given its Humanoid before its player, so who it belongs to is asked a moment later
+			workspace.DescendantAdded:Connect(function(Object)
+				if Object:IsA("Humanoid") or Object:IsA("VehicleSeat") then
+					task.defer(Look, Object)
+				end
+			end)
+			workspace.DescendantRemoving:Connect(function(Object)
+				local Source = Sources[Object]
+				if Source then
+					Sources[Object] = nil
+					Source.List:Remove(Source.Model)
+				end
+			end)
+
+			for _, Object in workspace:GetDescendants() do
+				Look(Object)
+			end
+		end
+
+		-- nothing is watched until a feature asks for one of them
+		return function(Name)
+			if not Lists then
+				Watch()
+			end
+			return Lists[Name]
+		end
+	end
+	function OnyxBundle.ah()
+		local Players = game:GetService("Players")
+		local UserInputService = game:GetService("UserInputService")
 		local Base = OnyxBundle.load("aa")
-		local Targeting = OnyxBundle.load("ab")
-		local Motion = OnyxBundle.load("ac")
-		local Ballistics = OnyxBundle.load("ad")
+		local Folders = OnyxBundle.load("ag")
 
-		local States = Base.Flags
-		-- the Test build runs in any game. Outside AR2 every game module is a stand-in whose functions return nothing, so
-		-- what does not depend on the game can be tried and the rest reports its own failure
-		local Found = game:GetService("ReplicatedFirst"):FindFirstChild("Framework")
-		local Missing = _P.cfg == "Test" and not Found
+		-- Stands in for AR2's own modules in any other game. What the features read from them is answered from plain Roblox:
+		-- your character, the camera, teams and tools. Everything else is a function that returns nothing.
+		local LocalPlayer = Players.LocalPlayer
 
-		local Framework
-		if Missing then
-			local Nothing = function() end
-			local StandIn = setmetatable({}, {
+		local function Nothing() end
+
+		local function Module(Members)
+			return setmetatable(Members or {}, {
 				__index = function()
 					return Nothing
 				end,
 			})
-			Framework = {
-				require = function()
-					return StandIn
-				end,
-			}
-		else
-			Framework = require(game:GetService("ReplicatedFirst").Framework)
 		end
+
+		-- a signal that never fires
+		local Silent = {
+			Connect = function()
+				return { Disconnect = Nothing }
+			end,
+		}
+
+		local Focused = true
+		UserInputService.WindowFocused:Connect(function()
+			Focused = true
+		end)
+		UserInputService.WindowFocusReleased:Connect(function()
+			Focused = false
+		end)
+
+		-- Clicking is all that can be done with a weapon nothing is known about
+		local ClickEvery = 0.12
+		local Weapon = { Type = "Firearm", Name = "Mouse", FireMode = "Semi", Reloading = false, NextShotValid = 0 }
+
+		local function Click(Down)
+			local Press = if Down then mouse1press else mouse1release
+			if typeof(Press) == "function" then
+				Press()
+				return
+			end
+
+			local Tool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildWhichIsA("Tool")
+			if Tool and Down then
+				Tool:Activate()
+			elseif Tool then
+				Tool:Deactivate()
+			end
+		end
+
+		local Actions = {
+			UseItem = function(_, Input)
+				if Input == "Begin" then
+					Weapon.NextShotValid = workspace:GetServerTimeNow() + ClickEvery
+				end
+				Click(Input == "Begin")
+			end,
+		}
+
+		-- what AR2 keeps on its character class, read from the Humanoid when asked
+		local Readers = {
+			RootPart = function(Model)
+				return Model:FindFirstChild("HumanoidRootPart")
+			end,
+			Humanoid = function(Model)
+				return Model:FindFirstChildOfClass("Humanoid")
+			end,
+			Destroyed = function(Model)
+				return Model.Parent == nil
+			end,
+			Sitting = function(Model)
+				local Humanoid = Model:FindFirstChildOfClass("Humanoid")
+				return Humanoid ~= nil and Humanoid.Sit
+			end,
+			Climbing = function(Model)
+				local Humanoid = Model:FindFirstChildOfClass("Humanoid")
+				return Humanoid ~= nil and Humanoid:GetState() == Enum.HumanoidStateType.Climbing
+			end,
+			-- true keeps the trigger bot from pressing: you are clicking yourself, the menu is open, or the window is not in front
+			UseItemInput = function()
+				return not Focused
+					or Base.Window.Visible
+					or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			end,
+		}
+
+		local Wrapped = setmetatable({}, { __mode = "k" })
+
+		local function Wrap(Model)
+			local Character = Wrapped[Model]
+			if Character then
+				return Character
+			end
+
+			Character = setmetatable({
+				Instance = Model,
+				EquippedItem = Weapon,
+				Actions = Actions,
+				Health = {
+					Max = 100,
+					Get = function(self)
+						local Humanoid = Model:FindFirstChildOfClass("Humanoid")
+						if not Humanoid then
+							return 0
+						end
+						self.Max = Humanoid.MaxHealth
+						return Humanoid.Health
+					end,
+				},
+			}, {
+				__index = function(_, Key)
+					local Read = Readers[Key]
+					return if Read then Read(Model) else nil
+				end,
+			})
+			Wrapped[Model] = Character
+
+			return Character
+		end
+
+		-- The camera's angles as AR2 keeps them. Roblox's camera script starts from where the camera looks each frame, so
+		-- turning it before that step turns the view for good, as the mouse does.
+		local Angles = setmetatable({}, {
+			__index = function(_, Key)
+				local Pitch, Yaw = workspace.CurrentCamera.CFrame:ToOrientation()
+				return if Key == "Pitch" then Pitch elseif Key == "Yaw" then Yaw else nil
+			end,
+			__newindex = function(_, Key, Value)
+				local Camera = workspace.CurrentCamera
+				local Pitch, Yaw = Camera.CFrame:ToOrientation()
+				if Key == "Pitch" then
+					Pitch = Value
+				else
+					Yaw = Value
+				end
+				Camera.CFrame = CFrame.new(Camera.CFrame.Position) * CFrame.fromOrientation(Pitch, Yaw, 0)
+			end,
+		})
+
+		local Camera = setmetatable({ Enabled = true, FirstPerson = false, Angles = Angles, Step = Nothing }, {
+			__index = function(_, Key)
+				return if Key == "Instance" then workspace.CurrentCamera else nil
+			end,
+		})
+
+		-- the messages features listen to: found by name, never sent
+		local Messages = {}
+		for _, Name in
+			{
+				"Load Character",
+				"Prompt Invite To Squad",
+				"Replication Update",
+				"Replicate Shot",
+				"Inspect Watch Changed",
+				"Killed By Player",
+				"Animator Action Run",
+			}
+		do
+			Messages[Name] = function() end
+		end
+
+		local Modules = {
+			["Classes/Players"] = Module({
+				get = function()
+					local Model = LocalPlayer.Character
+					local Humanoid = Model and Model:FindFirstChildOfClass("Humanoid")
+					return { Character = if Humanoid and Humanoid.Health > 0 then Wrap(Model) else nil }
+				end,
+			}),
+			["Libraries/Cameras"] = Module({
+				GetCamera = function(_, Name)
+					return if Name == "Character" then Camera else nil
+				end,
+				GetCurrent = function()
+					return Camera
+				end,
+			}),
+			["Libraries/Bullets"] = Module({ LocalHit = Silent }),
+			["Libraries/Network"] = Module({
+				Add = function(_, Name, Handler)
+					Messages[Name] = Handler
+				end,
+			}),
+			["Libraries/ServerNames"] = Module({
+				ForJob = function(_, Job)
+					return Job
+				end,
+				ShortId = function(_, Job)
+					return Job
+				end,
+			}),
+			["Interface/PlayerList"] = Module({
+				IsSquadCharacter = function(_, Model)
+					local Player = Players:GetPlayerFromCharacter(Model)
+					return Player ~= nil and LocalPlayer.Team ~= nil and Player.Team == LocalPlayer.Team
+				end,
+			}),
+			["Interface/Inspect"] = Module({
+				GetKnownName = function(_, Model)
+					return Model.Name
+				end,
+			}),
+			["Interface/Vehicle"] = Module({
+				GetDisplayName = function(_, Model)
+					return Model.Name
+				end,
+			}),
+			["Configs/Globals"] = {},
+			["Configs/ItemData"] = {},
+			["Configs/Staff"] = Nothing,
+		}
+
+		return {
+			Folders = Folders,
+			require = function(Bin, Name)
+				local Path = `{Bin}/{Name}`
+				if Modules[Path] == nil then
+					Modules[Path] = Module()
+				end
+				return Modules[Path]
+			end,
+		}
+	end
+	function OnyxBundle.ai()
+		local Base = OnyxBundle.load("aa")
+		local Targeting = OnyxBundle.load("ad")
+		local Motion = OnyxBundle.load("ae")
+		local Ballistics = OnyxBundle.load("af")
+
+		local States = Base.Flags
+		local Found = game:GetService("ReplicatedFirst"):FindFirstChild("Framework")
+
+		-- the test builds run in any game, and have a stand-in for AR2's modules where there are none
+		local Missing = (_P.cfg == "Test" or _P.cfg == "FullTest") and not Found
+		local Framework = if Missing then OnyxBundle.load("ah") else require(Found)
 
 		local Bins = { "Abstracts", "Classes", "Configs", "Entities", "Interface", "Libraries" }
 
@@ -14753,12 +15276,21 @@ do
 			Game[Bin] = NewBin(Bin)
 		end
 
+		-- One of the folders AR2 keeps in workspace. Outside AR2 it is a list that answers the same way (Outside/Folders.luau)
+		function Game.Folder(Name)
+			return if Missing then Framework.Folders(Name) else workspace:FindFirstChild(Name)
+		end
+
+		function Game.InFolder(Folder, Model): boolean
+			return Folder ~= nil and (if Missing then Folder:Has(Model) else Model.Parent == Folder)
+		end
+
 		-- how fast your bullets leave a gun, as the game works it out. Everything that works out where your shot goes uses this
 		function Game.MuzzleSpeed(Gun): number
 			return (Gun.FireConfig.MuzzleVelocity or 0) * Game.Configs.Globals.MuzzleVelocityMod
 		end
 
-		-- what to call a player on screen. Features/Misc/Privacy.luau swaps this while other names are hidden.
+		-- what to call a player on screen. Tabs/Utility/Privacy.luau swaps this while other names are hidden.
 		function Game.ShownName(Player, Display: boolean?): string
 			return if Display then Player.DisplayName else Player.Name
 		end
@@ -14857,7 +15389,7 @@ do
 					return Rank * 100000 + Away
 				end
 			elseif Priority == "Retaliate" then
-				-- whoever shot at you last (Features/Combat/Threats.luau), then the nearest
+				-- whoever shot at you last (Tabs/Players/Threats.luau), then the nearest
 				return function(Player, _, _, Away)
 					local At = Player and Game.ShotAtBy and Game.ShotAtBy(Player)
 					return if At then os.clock() - At else 100 + Away
@@ -15016,7 +15548,7 @@ do
 
 		-- extra (non-player) targets, switched on with the "Include Zombies" chip
 		local function GetZombies()
-			local Folder = workspace:FindFirstChild("Zombies")
+			local Folder = Game.Folder("Zombies")
 			return Folder and Folder:GetChildren() or {}
 		end
 
@@ -15548,461 +16080,747 @@ do
 
 		return (Game :: any) :: Game
 	end
-	function OnyxBundle.af()
-		local HttpService = game:GetService("HttpService")
+	function OnyxBundle.aj()
+		local Players = game:GetService("Players")
+		local RunService = game:GetService("RunService")
+		local GuiService = game:GetService("GuiService")
 		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-		local Targeting = OnyxBundle.load("ab")
-		local Support = OnyxBundle.load("b")
+		local Tracker = OnyxBundle.load("ac")
+		local Targeting = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
 
-		-- the player list's marks are kept on their own, so that loading a config never changes who is on the list
-		local Marked = "Onyx/players.json"
+		local LocalPlayer = Players.LocalPlayer
 
-		-- The Aimbot tabs: Ragebot and Legitbot (only what belongs to that way of aiming), Weapons (the gun and its shots,
-		-- whoever aims them) and Targets (what the aim features and grenades share). Every row stays on screen; only options that belong to one mode of a dropdown hide.
-		-- Not offered: AR2 has no downed state and no safe zones, and the client is never sent other players' health.
+		-- the bones each Hitboxes chip stands for
+		local Groups = {
+			Head = { "Head" },
+			Torso = { "UpperTorso", "LowerTorso" },
+			Arms = { "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand" },
+			Legs = { "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" },
+		}
+
+		-- the order bones are tried in: what a hit there is worth, then how big a mark it is
+		local Order = {
+			"Head",
+			"UpperTorso",
+			"LowerTorso",
+			"LeftUpperArm",
+			"RightUpperArm",
+			"LeftUpperLeg",
+			"RightUpperLeg",
+			"LeftLowerArm",
+			"RightLowerArm",
+			"LeftLowerLeg",
+			"RightLowerLeg",
+			"LeftHand",
+			"RightHand",
+			"LeftFoot",
+			"RightFoot",
+		}
+
+		-- bones big enough that an edge of one can show while its middle is covered
+		local Edged = { Head = true, UpperTorso = true, LowerTorso = true }
+
+		local EdgePlace = 76 -- how far from the middle towards the edge Game.Edges puts its points, in percent
+		local Keep = 0.03 -- seconds an answer is kept: the fire loop asks every frame and a shot asks again for itself
+		local Budget = 150 -- shot paths traced for one answer; whoever is left over is looked at next time
+		local Rest = 0.1 -- seconds someone with nothing showing is left out, so the budget goes round everyone
+		local HurtBelow = 0.5 -- share of health under which Body First: When Hurt goes for the body
+		local Better = 1.2 -- Best Gun changes gun only for one this much better, so it does not flick between two
+
+		-- The ragebot: picks its own target from everyone in range, on screen or not, aims every shot at it and fires by itself.
+		-- It only ever takes a bone a bullet can fly to from you with nothing to go through: never through a wall, whatever
+		-- Wallbang is set to. (Manipulation, when you switch it on, may start the shot from beside you to get round cover.)
+		-- The shot itself is changed in Hooks.luau (the silent aim hook, which asks Game.Rage for the target while this is on),
+		-- and the auto reload in Tabs/Weapons/Guns.luau reads the same switch. Range, the team check and zombies come from
+		-- the Targets section.
+		-- Whether the server accepts a hit on someone who is not where your camera looks is its call: the shot is sent the way
+		-- the game sends any shot, only aimed elsewhere.
 		return function(self)
-			local RageTab = Base.Window:Tab({
-				Name = "Ragebot",
-				Icon = "robot",
-			})
-			local LegitTab = Base.Window:Tab({
+			local function GetCharacter()
+				local Current = Game.Classes.Players.get()
+				return Current and Current.Character
+			end
+
+			local function Alive(Model)
+				local Humanoid = Model:FindFirstChildOfClass("Humanoid")
+				return Model.Parent ~= nil and (not Humanoid or Humanoid.Health > 0)
+			end
+
+			-- A nearer target has to be this much nearer to take over from the one being shot, so shots are not split between two
+			-- people at about the same distance. A zombie this close counts as much as a player.
+			local Stick = 0.6
+			local CloseZombie = 15
+
+			-- the bones the Hitboxes chips allow, best first. None picked means all of them. Force Body leaves the head out
+			local function Wanted(): { string }
+				local Picked = States["Combat/Rage/Bones"].Value
+				local Allowed, Any = {}, false
+
+				for Group, Bones in Groups do
+					if type(Picked) == "table" and Picked[Group] then
+						Any = true
+						for _, Name in Bones do
+							Allowed[Name] = true
+						end
+					end
+				end
+
+				local Names = {}
+				for _, Name in Order do
+					if not Any or Allowed[Name] then
+						table.insert(Names, Name)
+					end
+				end
+
+				if States["Combat/Rage/ForceBody"].Value and #Names > 1 and Names[1] == "Head" then
+					table.remove(Names, 1)
+				end
+
+				return Names
+			end
+
+			-- the same bones with the torso moved to the front, when Body First says so for this player
+			local function ForPlayer(Names: { string }, Player): { string }
+				local Mode = States["Combat/Rage/BodyFirst"].Value
+				local Body = Mode == "Always"
+					or Mode == "When Hurt"
+						and Player ~= nil
+						and Game.EstimateHealth ~= nil
+						and Game.EstimateHealth(Player) <= HurtBelow
+
+				if not Body then
+					return Names
+				end
+
+				local First, Others = {}, {}
+				for _, Name in Names do
+					table.insert(if Name == "UpperTorso" or Name == "LowerTorso" then First else Others, Name)
+				end
+
+				return table.move(Others, 1, #Others, #First + 1, First)
+			end
+
+			-- the angle of the cone Gun's next bullet leaves in, as the game works it out (nothing with No Spread on)
+			local function Cone(Character, Gun): number
+				local Ok, Angle = pcall(function()
+					return Game.Spread(Character, Gun)
+				end)
+
+				return if Ok and type(Angle) == "number" then Angle else 0
+			end
+
+			-- The share of shots that would land. The game turns each bullet off your aim by an angle picked evenly between none
+			-- and the cone's (getSpreadVector), so for one bullet it is the bone's own angle against the cone's.
+			local function HitChance(From: Vector3, Part, Margin: number, Angle: number, Pellets: number): number
+				if Angle <= 0 then
+					return 1
+				end
+
+				-- a head the hitbox expander made bigger counts only as far as the real one goes
+				local Size = Game.HitboxRealSizes and Game.HitboxRealSizes[Part] or Part.Size
+				local Radius = math.min(Size.X, Size.Y) / 2 * Margin
+				local Distance = math.max((Part.Position - From).Magnitude, 0.1)
+				local One = math.min(math.atan(Radius / Distance) / Angle, 1)
+
+				return 1 - (1 - One) ^ Pellets
+			end
+
+			-- Game.Arrives looks past every body, so whether one stands in front of the bone is asked here: a squad mate or a
+			-- zombie in the way takes the bullet. A straight line is close enough at the range bodies get between you.
+			local Bodies = nil
+
+			local function IsBehindSomeone(Shot, Point, Model): boolean
+				if not Bodies then
+					Bodies = RaycastParams.new()
+					Bodies.FilterType = Enum.RaycastFilterType.Include
+				end
+				-- once for a whole answer, not for every path traced
+				if not Shot.Listed then
+					Shot.Listed = true
+					Bodies.FilterDescendantsInstances =
+						{ workspace:FindFirstChild("Characters"), workspace:FindFirstChild("Zombies") }
+				end
+
+				local From = Shot.From
+				local Direction = (Point - From).Unit
+
+				for _ = 1, 4 do
+					local Hit = workspace:Raycast(From, Point - From, Bodies)
+					if not Hit or Hit.Instance:IsDescendantOf(Model) then
+						return false
+					end
+					if not Hit.Instance:IsDescendantOf(Shot.Own) then
+						return true
+					end
+
+					-- your own arm or gun: carry on from past it
+					From = Hit.Position + Direction * 0.05
+				end
+
+				return false
+			end
+
+			-- The bone of Model to shoot and where on it: the first, in the order given, that a bullet gets to with nothing in the
+			-- way and that is likely enough to be hit; failing that the likeliest one showing. Nil when nothing shows.
+			local function Resolve(Shot, Model, Names): (BasePart?, Vector3?, number?)
+				local Best, BestOffset, BestChance = nil, nil, nil
+				local Lead = nil
+
+				for _, Name in Names do
+					local Part = Model:FindFirstChild(Name)
+					if not Part or not Part:IsA("BasePart") then
+						continue
+					end
+
+					-- the middle first; the edges are only worked out when it is covered
+					local Edges = nil
+					local Last = 1
+					local Index = 0
+
+					while Index < Last do
+						Index += 1
+						local Point = Part.Position
+
+						if Index == 1 then
+							if Edged[Name] and Shot.Multipoint > 0 then
+								Last = 2
+							end
+						else
+							if not Edges then
+								Edges = Game.Edges(Part, Shot.From)
+								Last = #Edges + 1
+								if #Edges == 0 then
+									break
+								end
+							end
+							Point += (Edges[Index - 1] - Part.Position) * (Shot.Multipoint / EdgePlace)
+						end
+
+						if Shot.Traces >= Budget then
+							return Best, BestOffset, BestChance
+						end
+						Shot.Traces += 1
+
+						if
+							not Game.Arrives(Shot.From, Point, nil, Shot.Speed, 0)
+							or IsBehindSomeone(Shot, Point, Model)
+						then
+							continue
+						end
+
+						-- showing now; where they will be when the bullet gets there has to be open too
+						if not Shot.Instant then
+							Lead = Lead or Game.GetLead(Model, Shot.Own)
+							if not Game.Arrives(Shot.From, Point, Lead, Shot.Speed, 0) then
+								continue
+							end
+						end
+
+						local Margin = if Index == 1 then 1 else math.max(1 - Shot.Multipoint / 100, 0.05)
+						local Chance = HitChance(Shot.From, Part, Margin, Shot.Cone, Shot.Pellets)
+
+						if Chance >= Shot.Need then
+							return Part, Point - Part.Position, Chance
+						end
+						if not BestChance or Chance > BestChance then
+							Best, BestOffset, BestChance = Part, Point - Part.Position, Chance
+						end
+
+						-- the rest of this bone's points are edges, which are no likelier
+						break
+					end
+				end
+
+				return Best, BestOffset, BestChance
+			end
+
+			local Answer = { At = -math.huge }
+			local Hidden = {} -- model -> when it last showed nothing
+
+			-- the player (nil for a zombie), model, bone, where on the bone as an offset from its middle, and the chance
+			local function Search()
+				local Character = GetCharacter()
+				local Root = Character and Character.Instance and Character.Instance:FindFirstChild("HumanoidRootPart")
+				if not Root then
+					return nil
+				end
+
+				local Camera = workspace.CurrentCamera
+				local Range = States["Combat/Selection/Distance"].Value
+				local Checks = States["Combat/Selection/Checks"].Value
+				local Priority = States["Combat/Rage/Priority"].Value
+				local Closest = Priority == "Crosshair"
+				local Scorer = Game.PriorityScore(Priority)
+				local ReloadFirst = States["Combat/Rage/ReloadingFirst"].Value
+				local View = Camera.CFrame.LookVector
+				-- half the field of view the ragebot picks in, all around at 360
+				local Half = math.rad(States["Combat/Rage/FOV"].Value / 2)
+
+				-- the selection's own checks, except line of sight: that is what resolving a bone does
+				local Filters = { Targeting.Allowed }
+				for Name, Check in Game.Checks do
+					if Checks[Name] and Name ~= "Visible Only" then
+						table.insert(Filters, Check)
+					end
+				end
+
+				-- shots start at your head, not at the camera, which in third person can see over things the shot cannot
+				local Head = Character.Instance:FindFirstChild("Head") or Root
+				local Item = Game.ActiveGun(Character)
+				local Gun = Item and Item.FireConfig
+
+				local Shot = {
+					From = Head.Position,
+					Own = Character.Instance,
+					Speed = if Gun then Game.MuzzleSpeed(Item) else 2000,
+					Pellets = math.max(Gun and Gun.PelletCount or 1, 1),
+					Cone = if Gun then Cone(Character, Item) else 0,
+					Need = States["Combat/Rage/HitChance"].Value / 100,
+					Multipoint = States["Combat/Rage/Multipoint"].Value,
+					Instant = Game.InstantHitActive ~= nil and Game.InstantHitActive() == true,
+					Traces = 0,
+				}
+
+				local Names = Wanted()
+				local Candidates = {}
+
+				-- read once for every candidate: nothing moves you or the view while they are looked through
+				local Stand, Eye = Root.Position, Camera.CFrame.Position
+				-- all around (FOV 360) with another priority than the crosshair, the angle decides nothing
+				local Angled = Closest or Half + 1e-3 < math.pi
+
+				local function Consider(Player, Model)
+					if not Model or Model == Character.Instance then
+						return
+					end
+
+					local Body = Model:FindFirstChild("HumanoidRootPart")
+					if not Body then
+						return
+					end
+
+					-- range before health: there can be hundreds of zombies and most are far out of it
+					local Position = Body.Position
+					local Away = (Position - Stand).Magnitude
+					if Away > Range or not Alive(Model) then
+						return
+					end
+
+					-- how far off your view it is
+					local Angle = Angled and math.acos(math.clamp(View:Dot((Position - Eye).Unit), -1, 1))
+					if Angled and Angle > Half + 1e-3 then
+						return
+					end
+
+					-- how bad this candidate is: studs from you, the angle, or what the priority says of them
+					local Score = if Closest then Angle elseif Scorer then Scorer(Player, Model, 0, Away) else Away
+
+					if not Closest and not Scorer and Model == Answer.Target then
+						Score *= Stick
+					end
+
+					table.insert(Candidates, {
+						Player = Player,
+						Model = Model,
+						Score = Score,
+						Marked = Targeting.IsPreferred(Player, Model),
+						Reloading = ReloadFirst and Player ~= nil and Game.IsReloading ~= nil and Game.IsReloading(
+							Model
+						),
+						-- players, and zombies about to reach you, before the other zombies
+						Later = Player == nil and Away > CloseZombie,
+					})
+				end
+
+				for _, Player in Players:GetPlayers() do
+					if Player ~= LocalPlayer then
+						Consider(Player, Player.Character)
+					end
+				end
+
+				if Checks["Include Zombies"] then
+					local Folder = workspace:FindFirstChild("Zombies")
+
+					if Folder then
+						for _, Model in Folder:GetChildren() do
+							Consider(nil, Model)
+						end
+					end
+				end
+
+				table.sort(Candidates, function(A, B)
+					if A.Marked ~= B.Marked then
+						return A.Marked
+					end
+					if A.Reloading ~= B.Reloading then
+						return A.Reloading
+					end
+					if A.Later ~= B.Later then
+						return B.Later
+					end
+					return A.Score < B.Score
+				end)
+
+				local Now = os.clock()
+				local Rank = 0
+				local Unsure = nil -- the best one showing something too unlikely to be hit
+
+				for _, Candidate in Candidates do
+					local Model = Candidate.Model
+
+					if Shot.Traces >= Budget then
+						break
+					end
+					if Model ~= Answer.Target and Now - (Hidden[Model] or -math.huge) < Rest then
+						continue
+					end
+
+					local Passed = true
+					for _, Filter in Filters do
+						if not Filter(Candidate.Player, Model, Model:FindFirstChild("HumanoidRootPart")) then
+							Passed = false
+							break
+						end
+					end
+
+					if not Passed then
+						continue
+					end
+
+					Rank += 1
+					local Bones = ForPlayer(Names, Candidate.Player)
+					local Part, Offset, Chance = Resolve(Shot, Model, Bones)
+
+					-- Manipulation can go round cover, still through nothing. Asked for the best few only, each one is a search
+					if not Part and Rank <= 4 then
+						local First = nil
+						for _, Name in Bones do
+							First = Model:FindFirstChild(Name)
+							if First then
+								break
+							end
+						end
+
+						Part = First and Game.Reachable(Game.PartsOf(Model, First, Bones), 0)
+						if Part then
+							Offset = Vector3.zero
+							Chance = HitChance(Shot.From, Part, 1, Shot.Cone, Shot.Pellets)
+						end
+					end
+
+					if Part then
+						Hidden[Model] = nil
+						if Chance >= Shot.Need then
+							return Candidate.Player, Model, Part, Offset, Chance
+						end
+						Unsure = Unsure or { Candidate.Player, Model, Part, Offset, Chance }
+					elseif Shot.Traces < Budget then
+						Hidden[Model] = Now
+					end
+				end
+
+				if Unsure then
+					return table.unpack(Unsure, 1, 5)
+				end
+
+				return nil
+			end
+
+			local function Refresh()
+				Answer.Player, Answer.Target, Answer.Part, Answer.Offset, Answer.Chance = Search()
+				Answer.At = os.clock()
+
+				for Model, At in Hidden do
+					if Answer.At - At > 1 then
+						Hidden[Model] = nil
+					end
+				end
+			end
+
+			-- what the silent aim hook asks for: the target, the bone, where on it to send the shot and the chance of hitting
+			Game.Rage = {
+				-- the bones the Hitboxes chips allow, for a shot that has to go round cover
+				Names = Wanted,
+
+				Select = function(Fresh)
+					if Fresh or os.clock() - Answer.At > Keep then
+						Refresh()
+					end
+
+					if
+						Answer.Target
+						and (not Answer.Part or Answer.Part.Parent ~= Answer.Target or not Alive(Answer.Target))
+					then
+						Refresh()
+					end
+
+					if not Answer.Target then
+						return nil
+					end
+
+					return Answer.Target, Answer.Part, Answer.Part.Position + Answer.Offset, Answer.Chance
+				end,
+			}
+
+			Base.OnCleanup(function()
+				Game.Rage = nil
+				table.clear(Hidden)
+			end)
+
+			-- Status panel: what it is doing, and why it is not firing
+			local ShownAt = 0
+
+			local function Show(State: string, Character, Gun)
+				local Card = Base.RageCard
+				if not Card or not States["Combat/Rage/Panel"].Value or os.clock() - ShownAt < 0.1 then
+					return
+				end
+				ShownAt = os.clock()
+
+				local Data = { Rows = { { "State", State } } }
+
+				if Character and Answer.Target then
+					local Player = Answer.Player
+					Data.Name = if Player then Game.ShownName(Player, true) else "Zombie"
+					Data.Sub = if Player then "@" .. Game.ShownName(Player) else ""
+					-- no picture while other players' names are hidden
+					if Player and Game.ShownName(Player) == Player.Name then
+						Data.UserId = Player.UserId
+					end
+
+					local Head = Character.Instance:FindFirstChild("Head")
+					table.insert(Data.Rows, { "Bone", Answer.Part.Name })
+					table.insert(
+						Data.Rows,
+						{ "Chance", `{math.floor(Answer.Chance * 100)}% of {States["Combat/Rage/HitChance"].Value}%` }
+					)
+					if Head then
+						table.insert(
+							Data.Rows,
+							{ "Distance", `{math.round((Answer.Part.Position - Head.Position).Magnitude)} st` }
+						)
+					end
+				end
+
+				if Gun then
+					table.insert(Data.Rows, { "Gun", tostring(Gun.DisplayName or Gun.Name) })
+				end
+
+				Card:Set(Data)
+			end
+
+			-- Best Gun: from the inventory, the carried gun that does the most to this target from here
+			local function Worth(Character, Gun, Head, Part): number
+				local Config = Gun.FireConfig
+				local Pellets = math.max(Config.PelletCount or 1, 1)
+				local Rate = Config.AutoFireRate
+					or Config.SemiFireRate
+					or Config.BurstFireRate
+					or Config.FireRate
+					or 100
+				local Chance = HitChance(Head, Part, 1, Cone(Character, Gun), Pellets)
+
+				return Chance * (Config.Damage or 1) * Pellets * Rate / 60
+			end
+
+			local function PickGun(Character, Part, Current)
+				if not States["Combat/Rage/BestGun"].Value then
+					Game.Holster.Prefer(nil)
+					return
+				end
+
+				local Head = Character.Instance:FindFirstChild("Head")
+				if not Head then
+					return
+				end
+
+				local Best, Score = Current, Current and Worth(Character, Current, Head.Position, Part) * Better or 0
+
+				for _, Gun in Game.Holster.Guns(Character) do
+					local Value = Worth(Character, Gun, Head.Position, Part)
+					if Value > Score then
+						Best, Score = Gun, Value
+					end
+				end
+
+				if Best then
+					Game.Holster.Prefer(Best.Id)
+				end
+			end
+
+			-- Auto fire: the fire button, pressed by the game's own input action (the same call the keybind makes)
+			local Pressed, PressedItem = false, nil
+			local PressAfter = 0 -- not pressed again before this
+			local HoldAt = 0.8 -- a burst already going carries on down to this share of Hit Chance, so it does not stutter
+
+			local function Release(Character)
+				if Pressed then
+					Pressed = false
+
+					if Character and Character.Actions then
+						task.spawn(pcall, Character.Actions.UseItem, Character, "End")
+					end
+				end
+			end
+
+			local function IsEmpty(Item)
+				local Magazine = Item.Attachments and Item.Attachments.Ammo
+
+				if Magazine then
+					return (Magazine.WorkingAmount or 0) <= 0
+				end
+
+				if Item.FireConfig and Item.FireConfig.InternalMag then
+					return (Item.WorkingAmount or 0) <= 0
+				end
+
+				return false
+			end
+
+			Tracker.Connection(RunService.Heartbeat:Connect(function()
+				local Character = GetCharacter()
+
+				if not States["Combat/Rage/Enabled"].Value then
+					Release(Character)
+					if Game.Holster then
+						Game.Holster.Prefer(nil)
+					end
+					Show("Ragebot off", nil, nil)
+					return
+				end
+
+				local Item = Character and Character.EquippedItem
+				local Carried = Character ~= nil
+					and Game.Holster ~= nil
+					and States["Combat/Guns/FromInventory"].Value
+					and (not Item or Item.Type == "Melee")
+				local Firearm = Item ~= nil and Item.Type == "Firearm"
+
+				if
+					not Character
+					or not Character.Actions
+					or not (Carried or Firearm)
+					or Game.SpectateTarget
+					or GuiService.MenuIsOpen
+				then
+					Release(Character)
+					Show("No gun to shoot", nil, nil)
+					return
+				end
+
+				if not States["Combat/Rage/Fire"].Value then
+					Release(Character)
+					Show("Auto Fire is off", Character, Firearm and Item or nil)
+					return
+				end
+
+				local Need = States["Combat/Rage/HitChance"].Value / 100
+				local Target, Part = Game.Rage.Select()
+
+				-- free hands (or a melee) with Shoot From Inventory: a carried gun is fired where it is
+				if Carried then
+					Release(Character)
+
+					local Gun = Game.Holster.Gun(Character)
+					if Target and Gun then
+						PickGun(Character, Part, Gun)
+						Gun = Game.Holster.Gun(Character)
+					end
+
+					if not Target then
+						Show("No target", Character, Gun)
+						return
+					end
+					if not Gun then
+						Game.Holster.Reload(Character)
+						Show("Reloading", Character, nil)
+						return
+					end
+
+					if Answer.Chance < Need then
+						Show("Hit chance too low", Character, Gun)
+					else
+						Game.Holster.Fire(Character, Gun)
+						Show("Firing from inventory", Character, Gun)
+					end
+					return
+				end
+
+				if PressedItem ~= Item then
+					Release(Character)
+					PressedItem = Item
+				end
+
+				if Item.Reloading then
+					Release(Character)
+					Show("Reloading", Character, Item)
+					return
+				end
+
+				if not Target then
+					Release(Character)
+					Show("No target", Character, Item)
+					return
+				end
+
+				local Waiting = if IsEmpty(Item)
+					then "Empty"
+					elseif Answer.Chance < Need * (if Pressed then HoldAt else 1) then "Hit chance too low"
+					else nil
+
+				if Waiting then
+					Release(Character)
+					Show(Waiting, Character, Item)
+					return
+				end
+
+				Show("Firing", Character, Item)
+
+				if Pressed then
+					-- an automatic gun keeps firing while held, any other mode fires once per press
+					if Item.FireMode ~= "Automatic" then
+						Release(Character)
+					elseif not Character.UsingItem or not Character.UseItemInput then
+						-- the game's fire loop is over (your own click, a shove, a fall), or never began (a menu open)
+						Release(Character)
+						PressAfter = os.clock() + 0.15
+					end
+					return
+				end
+
+				-- the player is already firing, or the gun is not ready for the next shot
+				if
+					Character.UseItemInput
+					or os.clock() < PressAfter
+					or workspace:GetServerTimeNow() < (Item.NextShotValid or 0)
+				then
+					return
+				end
+
+				-- the automatic fire loop waits inside this call until the input ends, so it runs on its own thread
+				Pressed = true
+				task.spawn(pcall, Character.Actions.UseItem, Character, "Begin")
+			end))
+
+			Base.OnCleanup(function()
+				Release(GetCharacter())
+			end)
+		end
+	end
+	function OnyxBundle.ak()
+		local Base = OnyxBundle.load("aa")
+		local Support = OnyxBundle.load("b")
+		local Game = OnyxBundle.load("ai")
+
+		return function()
+			local Tab = Base.Window:Tab({
 				Name = "Legitbot",
 				Icon = "target",
 			})
-			local WeaponsTab = Base.Window:Tab({
-				Name = "Weapons",
-				Icon = "bullet",
-			})
-			local TargetsTab = Base.Window:Tab({
-				Name = "Targets",
-				Icon = "user",
-			})
 
-			-- main
-			do
-				local Section = RageTab:Section({ Name = "Main", Icon = "robot", Side = 1, Needs = "Hooks" })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Ragebot",
-					Tooltip = "Targets anyone in range, on screen or not, and only bones a shot gets to with nothing in the way. Range, team check and zombies come from the Targets tab.",
-					Flag = "Combat/Rage/Enabled",
-				})
-
-				Section:Toggle({
-					Name = "Auto Fire",
-					Default = true,
-					Tooltip = "Fires by itself while there is a target. Off: shots still go to the target when you fire.",
-					Flag = "Combat/Rage/Fire",
-				})
-
-				Section:Slider({
-					Name = "Hit Chance",
-					Min = 0,
-					Max = 100,
-					Default = 30,
-					Suffix = "%",
-					Tooltip = "Holds auto fire until your spread gives at least this chance of hitting the bone. Lower it to shoot sooner, 0 fires at anything showing.",
-					Flag = "Combat/Rage/HitChance",
-				})
-
-				Section:Toggle({
-					Name = "Force Head Hits",
-					Default = false,
-					Tooltip = "A ragebot hit on the body counts as a headshot. Weapons > Always Head does it for every shot.",
-					Flag = "Combat/Rage/Head",
-				})
-
-				Section:Toggle({
-					Name = "Auto Reload",
-					Default = true,
-					Tooltip = "Reloads by itself when the gun is empty, without turning on Auto Reload.",
-					Flag = "Combat/Rage/Reload",
-				})
-
-				Section:Toggle({
-					Name = "Best Gun",
-					Default = false,
-					Tooltip = "While it shoots from your inventory, uses whichever carried gun does the most to the target from here: a shotgun up close, a rifle far off.",
-					Flag = "Combat/Rage/BestGun",
-				})
-
-				Section:Toggle({
-					Name = "Status Panel",
-					Default = false,
-					Tooltip = "A panel of the target, the bone, your chance of hitting it and why it is not firing. Drag it while the menu is open.",
-					Flag = "Combat/Rage/Panel",
-				})
-
-				-- made here, on the menu's own thread; Features/Combat/Ragebot.luau only fills it in
-				Base.RageCard = Base.Window:Card({
-					Title = "Ragebot",
-					Icon = "robot",
-					Rows = 7,
-					Top = 0.25,
-					Empty = "Waiting",
-					Shown = function()
-						return Base.Flags["Combat/Rage/Panel"].Value == true
-					end,
-				})
-			end
-
-			-- gun mods
-			do
-				local Section = WeaponsTab:Section({ Name = "Gun Mods", Icon = "bullet", Side = 1 })
-
-				local NoRecoil = Section:Toggle({
-					Name = "No Recoil",
-					Default = false,
-					Tooltip = "Removes the kick your gun and camera get when you fire.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/NoRecoil",
-				})
-
-				-- a partial cut, only meaningful while No Recoil is off
-				Section:Slider({
-					Name = "Recoil Reduction",
-					Min = 0,
-					Max = 100,
-					Default = 0,
-					Suffix = "%",
-					Tooltip = "Cuts the kick by this share instead of removing it.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/RecoilReduction",
-				})
-
-				Section:Toggle({
-					Name = "No Sway",
-					Default = false,
-					Tooltip = "Holds the gun still: no bob from walking, no lag behind your mouse, no dip on crouching. This is where a scoped shot points. Recoil is its own option.",
-					Flag = "Combat/Guns/NoSway",
-				})
-
-				Section:Toggle({
-					Name = "All Fire Modes",
-					Default = false,
-					Tooltip = "Every gun can switch between semi, burst and automatic. The server may not agree with modes a gun does not have.",
-					Flag = "Combat/Guns/AllFireModes",
-				})
-
-				Section:Toggle({
-					Name = "Always Suppressed",
-					Default = false,
-					Tooltip = "No tracer and a quieter sound on your screen.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/Suppressed",
-				})
-			end
-
-			-- bullet mods
-			do
-				local Section = WeaponsTab:Section({ Name = "Bullet Mods", Icon = "bomb", Side = 1 })
-
-				local Wallbang = Section:Toggle({
-					Name = "Wallbang",
-					Default = false,
-					Tooltip = "Shots go through walls when a player or zombie is behind them. Missed shots still hit walls. The server may reject hits through walls.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/Wallbang",
-				})
-
-				Wallbang:Settings():Slider({
-					Name = "Max Walls",
-					Min = 1,
-					Max = 20,
-					Default = 8,
-					Tooltip = "The most walls one shot goes through. A path with more is left as a normal shot.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/Wallbang/Max",
-				})
-
-				local Manipulation = Section:Toggle({
-					Name = "Manipulation",
-					Default = false,
-					Tooltip = "When a shot is blocked, aims at a part or edge of the target that is not, and if need be starts it from around your head where the way is clear. Targets it can reach behind cover are picked too. The server may refuse it.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/Manipulation",
-				})
-
-				Section:Slider({
-					Name = "Shift Distance",
-					Min = 1.5,
-					Max = 10.5,
-					Default = 4.5,
-					Decimals = 1,
-					Suffix = "st",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/ManipulationRange",
-				})
-
-				local LoadTargets = Section:Toggle({
-					Name = "Load Far Targets",
-					Default = false,
-					Tooltip = "Shooting at someone far away builds the map around them and draws their character as if near, for a while. How often the server updates where they are is up to it.",
-					Needs = { "Hooks", "Upvalues" },
-					Flag = "Combat/Guns/LoadTargets",
-				})
-
-				LoadTargets:Settings():Slider({
-					Name = "Keep Loaded",
-					Min = 5,
-					Max = 60,
-					Default = 15,
-					Suffix = " s",
-					Tooltip = "How long after your last shot at them.",
-					Needs = { "Hooks", "Upvalues" },
-					Flag = "Combat/Guns/LoadTargets/Time",
-				})
-
-				Section:Toggle({
-					Name = "Shoot From Inventory",
-					Default = false,
-					KeybindName = "Shoot From Inventory",
-					Tooltip = "Shoot a gun you carry without taking it out, while your hands hold no gun. The ragebot does it too, and Auto Reload reloads it where it is.",
-					Warning = true,
-					Needs = "Hooks",
-					Flag = "Combat/Guns/FromInventory",
-				})
-
-				Section:Toggle({
-					Name = "Always Head",
-					Default = false,
-					Tooltip = "Shots on a player or zombie count as headshots.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/AlwaysHead",
-				})
-			end
-
-			-- reloading and ammo
-			do
-				local Section = WeaponsTab:Section({ Name = "Reloading and Ammo", Icon = "cube", Side = 2 })
-
-				Section:Toggle({
-					Name = "Instant Reload",
-					Default = false,
-					Tooltip = "Finishes a reload straight away.",
-					Needs = "Hooks",
-					Flag = "Combat/Guns/InstantReload",
-				})
-
-				Section:Toggle({
-					Name = "Switch When Empty",
-					Default = false,
-					Tooltip = "When your gun runs dry, takes out your other primary or secondary that still has rounds, instead of reloading.",
-					Flag = "Combat/Guns/AutoSwitch",
-				})
-
-				Section:Toggle({
-					Name = "Auto Reload",
-					Default = false,
-					Tooltip = "Reloads by itself when your gun runs empty.",
-					Flag = "Combat/Guns/AutoReload",
-				})
-
-				Section:Toggle({
-					Name = "Keep Firing",
-					Default = true,
-					Tooltip = "Holding the fire button on an automatic gun keeps shooting after a reload, without letting go.",
-					Flag = "Combat/Guns/KeepFiring",
-				})
-
-				local Fill = Section:Toggle({
-					Name = "Auto Fill Mags",
-					Default = false,
-					Tooltip = "Fills empty magazines from the ammo you carry.",
-					Flag = "Combat/Guns/AutoFillMags",
-				})
-
-				Section:Slider({
-					Name = "Minimum Rounds",
-					Min = 1,
-					Max = 60,
-					Default = 10,
-					Tooltip = "A magazine is only filled when at least this many rounds would go into it.",
-					Flag = "Combat/Guns/MinFillRounds",
-				})
-
-				Section:Toggle({
-					Name = "Grab Ground Ammo",
-					Default = false,
-					Tooltip = "Picks up ammo within reach when you have room for it.",
-					Needs = "Upvalues",
-					Flag = "Combat/Guns/GrabAmmo",
-				})
-			end
-
-			-- hitbox expander
-			do
-				local Section =
-					WeaponsTab:Section({ Name = "Hitbox Expander", Icon = "cube", Side = 2, Needs = "Hooks" })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					Keybind = Enum.KeyCode.H,
-					KeybindName = "Hitbox Expander",
-					Color = Color3.fromRGB(255, 90, 90),
-					ColorAlpha = 0.6,
-					Tooltip = "Makes enemy heads bigger so shots land more easily.",
-					Flag = "Combat/Hitbox/Enabled",
-				})
-
-				local Settings = Enabled:Settings()
-				Settings:Toggle({
-					Name = "Visualize",
-					Default = true,
-					Tooltip = "Shows the enlarged heads.",
-					Flag = "Combat/Hitbox/Visualize",
-				})
-				Settings:Segmented({
-					Name = "Material",
-					Options = { "Neon", "Glass", "Flat" },
-					Default = "Glass",
-					Tooltip = "How the shown heads look.",
-					Flag = "Combat/Hitbox/Material",
-				})
-				Settings:Slider({
-					Name = "Update Every",
-					Min = 0,
-					Max = 1000,
-					Default = 100,
-					Suffix = "ms",
-					Tooltip = "Higher is lighter on FPS.",
-					Flag = "Combat/Hitbox/Rate",
-				})
-
-				Section:Slider({
-					Name = "Head Size",
-					Min = 0,
-					Max = 100,
-					Default = 0,
-					Suffix = "st",
-					Tooltip = "Edge length of the enlarged head. Anything smaller than the real head leaves it alone.",
-					Flag = "Combat/Hitbox/Multiplier",
-				})
-				Section:Chips({
-					Name = "Apply To",
-					Options = { "Players", "Zombies", "Teammates" },
-					Default = { "Players" },
-					Multi = true,
-					Flag = "Combat/Hitbox/Targets",
-					Tooltip = "Whose heads are enlarged.",
-				})
-				Section:Slider({
-					Name = "Range",
-					Min = 50,
-					Max = 2000,
-					Default = 500,
-					Suffix = "st",
-					Tooltip = "Only heads this close are enlarged.",
-					Flag = "Combat/Hitbox/Range",
-				})
-			end
-
-			-- grenades
-			do
-				local Section = WeaponsTab:Section({ Name = "Grenades", Icon = "bomb", Side = 2 })
-
-				local Throw = Section:Toggle({
-					Name = "Grenade Aim",
-					Default = false,
-					Tooltip = "Lands grenades on the selected target, leading it while it runs. With Silent Aim's Use FOV on, only targets inside that circle.",
-					Flag = "Combat/Grenades/ThrowAim",
-				})
-				Throw:Settings():Slider({
-					Name = "Aim Hold Tail",
-					Min = 0,
-					Max = 1,
-					Default = 0.4,
-					Decimals = 2,
-					Suffix = "s",
-					Tooltip = "How long the aim is kept after you let go.",
-					Flag = "Combat/Grenades/HoldTail",
-				})
-				Section:Slider({
-					Name = "Range",
-					Min = 10,
-					Max = 150,
-					Default = 60,
-					Suffix = "st",
-					Tooltip = "Only targets this close are aimed at.",
-					Flag = "Combat/Grenades/Range",
-				})
-				Section:Slider({
-					Name = "Tolerance",
-					Min = 1,
-					Max = 10,
-					Default = 2,
-					Suffix = "st",
-					Tooltip = "Only aimed when the simulated landing is this close to the target.",
-					Flag = "Combat/Grenades/Tolerance",
-				})
-			end
-
-			-- selection
-			do
-				local Section = RageTab:Section({ Name = "Selection", Icon = "search", Side = 2, Needs = "Hooks" })
-
-				Section:Chips({
-					Name = "Hitboxes",
-					Options = { "Head", "Torso", "Arms", "Legs" },
-					Default = { "Head", "Torso", "Arms", "Legs" },
-					Multi = true,
-					Tooltip = "The bones it may shoot. Each is checked on its own, head first, then body, then limbs, and only one with nothing in the way is taken.",
-					Flag = "Combat/Rage/Bones",
-				})
-				Section:Slider({
-					Name = "Multipoint",
-					Min = 0,
-					Max = 100,
-					Default = 75,
-					Suffix = "%",
-					Tooltip = "How far out from the middle of the head and torso it looks for a way in. Higher finds more, lower hits more surely. 0 is the middle only.",
-					Flag = "Combat/Rage/Multipoint",
-				})
-				Section:Segmented({
-					Name = "Body First",
-					Options = { "Off", "When Hurt", "Always" },
-					Default = "Off",
-					Tooltip = "Takes the torso before the head: always, or once you have them under half health.",
-					Flag = "Combat/Rage/BodyFirst",
-				})
-				Section:Toggle({
-					Name = "Force Body",
-					Default = false,
-					KeybindName = "Force Body",
-					Tooltip = "Never goes for the head while on. Give it a key to use it for one fight.",
-					Flag = "Combat/Rage/ForceBody",
-				})
-
-				Section:Dropdown({
-					Name = "Priority",
-					Options = { "Nearest", "Crosshair", "Threat", "Most Hurt", "Retaliate" },
-					Default = "Nearest",
-					Multi = false,
-					Tooltip = "Nearest to you or to where you look. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.",
-					Flag = "Combat/Rage/Priority",
-				})
-				Section:Toggle({
-					Name = "Reloading First",
-					Default = false,
-					Tooltip = "Takes a player who is reloading before anyone else, whatever Priority says, if a bone of theirs is showing. Marked players still come first.",
-					Needs = "Upvalues",
-					Flag = "Combat/Rage/ReloadingFirst",
-				})
-
-				Section:Slider({
-					Name = "Field Of View",
-					Min = 10,
-					Max = 360,
-					Default = 360,
-					Suffix = "°",
-					Tooltip = "Only targets inside this angle of where you look. 360 is everyone around you.",
-					Flag = "Combat/Rage/FOV",
-				})
-			end
+			local OnSilent = Support.Hooks and not Game.Missing
 
 			-- where a shot goes and how a moving target is led, silent aim's settings that camera aim goes by too. They are on
 			-- silent aim's cog, or on camera aim's where the executor cannot do silent aim
@@ -16045,7 +16863,7 @@ do
 
 			-- silent aim
 			do
-				local Section = LegitTab:Section({ Name = "Silent Aim", Icon = "target", Side = 1, Needs = "Hooks" })
+				local Section = Tab:Section({ Name = "Silent Aim", Icon = "target", Side = 1, Needs = "Hooks" })
 
 				local Enabled = Section:Toggle({
 					Name = "Enabled",
@@ -16058,7 +16876,7 @@ do
 				})
 
 				local Settings = Enabled:Settings()
-				if Support.Hooks then
+				if OnSilent then
 					HitPart(Settings)
 				end
 				Settings:Toggle({
@@ -16067,7 +16885,7 @@ do
 					Tooltip = "Keeps the same target for as long as it passes the checks and stays in the circle.",
 					Flag = "Combat/Silent/Sticky",
 				})
-				if Support.Hooks then
+				if OnSilent then
 					Leading(Settings)
 				end
 				Settings:Toggle({
@@ -16129,7 +16947,7 @@ do
 
 			-- camera aim
 			do
-				local Section = LegitTab:Section({ Name = "Camera Aim", Icon = "robot", Side = 1, Needs = "Upvalues" })
+				local Section = Tab:Section({ Name = "Camera Aim", Icon = "robot", Side = 1, Needs = "Upvalues" })
 
 				local Enabled = Section:Toggle({
 					Name = "Enabled",
@@ -16140,7 +16958,7 @@ do
 					Tooltip = "Turns your camera toward the selected target while held.",
 					Flag = "Combat/Aim/Enabled",
 				})
-				if not Support.Hooks then
+				if not OnSilent then
 					local Settings = Enabled:Settings()
 					HitPart(Settings)
 					Leading(Settings)
@@ -16173,7 +16991,7 @@ do
 
 			-- trigger bot
 			do
-				local Section = LegitTab:Section({ Name = "Trigger Bot", Icon = "bullet", Side = 2 })
+				local Section = Tab:Section({ Name = "Trigger Bot", Icon = "bullet", Side = 2 })
 
 				local Enabled = Section:Toggle({
 					Name = "Enabled",
@@ -16201,7 +17019,7 @@ do
 
 			-- autoshoot
 			do
-				local Section = LegitTab:Section({ Name = "Auto Shoot", Icon = "bullet", Side = 2 })
+				local Section = Tab:Section({ Name = "Auto Shoot", Icon = "bullet", Side = 2 })
 
 				local Enabled = Section:Toggle({
 					Name = "Enabled",
@@ -16235,4632 +17053,9 @@ do
 					Flag = "Combat/Auto/NeedsAim",
 				})
 			end
-
-			-- selection
-			do
-				local Section = TargetsTab:Section({ Name = "Selection", Icon = "search", Side = 1 })
-
-				Section:Chips({
-					Name = "Checks",
-					Options = { "Visible Only", "Team Check", "Include Zombies", "Armed Only", "Aiming At Me" },
-					Default = { "Visible Only", "Team Check" },
-					Multi = true,
-					Flag = "Combat/Selection/Checks",
-					Tooltip = "Visible Only skips targets behind walls, Team Check skips your squad, Include Zombies also targets zombies, Armed Only skips players without a gun out, Aiming At Me takes only players scoped in on you.",
-				})
-
-				local Priority = Section:Dropdown({
-					Name = "Priority",
-					Options = { "Hit Chance", "Near Crosshair", "Nearest", "Threat", "Most Hurt", "Retaliate" },
-					Default = "Hit Chance",
-					Multi = false,
-					Tooltip = "Hit Chance mixes near crosshair and near you with a chance roll. Near Crosshair is closest to your mouse, Nearest is closest to you. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.",
-					Flag = "Combat/Selection/Target",
-				})
-
-				Section:RangeSlider({
-					Name = "Hit Chance",
-					Min = 0,
-					Max = 100,
-					Default = { 20, 80 },
-					Suffix = "%",
-					Tooltip = "Each shot's chance to be redirected is picked between these two.",
-					Needs = "Hooks",
-					Flag = "Combat/Selection/Chance",
-					DependsOn = Priority,
-					DependsValue = "Hit Chance",
-				})
-
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 50,
-					Max = 10000,
-					Default = 800,
-					Suffix = "st",
-					Tooltip = "Targets further away are ignored.",
-					Flag = "Combat/Selection/Distance",
-				})
-				Section:Slider({
-					Name = "Prediction Strength",
-					Min = 0,
-					Max = 150,
-					Default = 100,
-					Suffix = "%",
-					Tooltip = "How far moving targets are led, by silent aim, the ragebot and camera aim alike. Lower it if you overshoot them, raise it if you trail them.",
-					Flag = "Combat/Silent/Strength",
-				})
-			end
-
-			-- indicators
-			do
-				local Section = TargetsTab:Section({ Name = "Indicators", Icon = "layout", Side = 1 })
-
-				Section:Toggle({
-					Name = "Highlight Target",
-					Default = false,
-					Color = Color3.fromRGB(255, 80, 80),
-					Tooltip = "Locks four glowing corners onto the selected target.",
-					Flag = "Combat/Aim/Highlight",
-				})
-				Section:Toggle({
-					Name = "Prediction Point",
-					Default = false,
-					Color = Color3.fromRGB(80, 200, 255),
-					Tooltip = "Marks where shots are aimed after prediction.",
-					Needs = "Draws",
-					Flag = "Combat/Aim/PredictionPoint",
-				})
-
-				Section:Toggle({
-					Name = "Target Card",
-					Default = false,
-					Tooltip = "A panel on the current target: distance, what they hold and wear. Drag it while the menu is open.",
-					Flag = "Combat/Card/Enabled",
-				})
-				-- made here, on the menu's own thread; Features/Combat/Aim.luau only fills it in
-				Base.TargetCard = Base.Window:Card({
-					Title = "Target",
-					Icon = "user",
-					Rows = 14,
-					Top = 0.45,
-					Empty = "No target",
-					Shown = function()
-						return Base.Flags["Combat/Card/Enabled"].Value == true
-					end,
-				})
-			end
-
-			-- players
-			do
-				local Section = TargetsTab:Section({ Name = "Players", Icon = "user", Side = 2 })
-
-				local List
-				local function Keep()
-					pcall(function()
-						writefile(Marked, HttpService:JSONEncode(List.Value))
-					end)
-				end
-
-				List = Section:PlayerList({
-					Name = "Players",
-					Tooltip = "Whitelisted players are never targeted. Targets are picked first.",
-					Height = 5 * 30 + 4,
-					Actions = { "Whitelist", "Target" },
-					NoSave = true,
-					Callback = function(Player, Action)
-						-- one or the other, not both
-						local Other = if Action == "Target" then "Whitelist" else "Target"
-						local Tags = List.Tags[Player.UserId]
-						if Tags and Tags[Action] and Tags[Other] then
-							List:SetTag(Player, Other, false, true)
-						end
-						Keep()
-					end,
-				})
-
-				Section:Button({
-					Name = "Clear All Marks",
-					Tooltip = "Removes everyone from the whitelist and the targets, including people who have left.",
-					Callback = function()
-						List:Set({}, true)
-						Keep()
-					end,
-				})
-
-				pcall(function()
-					if isfile(Marked) then
-						List:Set(HttpService:JSONDecode(readfile(Marked)), true)
-					end
-				end)
-
-				-- the aim features and the ESP read the list's own table
-				Targeting.Marks = List.Tags
-				Base.OnCleanup(function()
-					Targeting.Marks = {}
-				end)
-			end
-		end
-	end
-	function OnyxBundle.ag()
-		local Base = OnyxBundle.load("aa")
-
-		return function()
-			local Tab = Base.Window:Tab({
-				Name = "Aim Assist",
-				Icon = "crosshair",
-			})
-
-			do
-				local Section = Tab:Section({ Name = "Aim Assist", Icon = "crosshair", Side = 1 })
-
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Aim Assist",
-					Tooltip = "Hold right mouse to aim.",
-					Flag = "Aim/Enabled",
-				})
-				Section:Toggle({
-					Name = "Aim For Head",
-					Default = true,
-					Tooltip = "Off: aims at the torso.",
-					Flag = "Aim/Head",
-				})
-				Section:Toggle({
-					Name = "Prediction",
-					Default = true,
-					Tooltip = "Leads moving targets and allows for bullet drop with the held gun.",
-					Flag = "Aim/Prediction",
-				})
-				Section:Slider({
-					Name = "Speed",
-					Min = 1,
-					Max = 30,
-					Default = 12,
-					Tooltip = "Higher snaps to the target faster.",
-					Flag = "Aim/Speed",
-				})
-			end
-
-			do
-				local Section = Tab:Section({ Name = "Field of View", Icon = "target", Side = 2 })
-
-				Section:Toggle({ Name = "Show Circle", Default = true, Needs = "Draws", Flag = "Aim/ShowFOV" })
-				Section:Slider({ Name = "Radius", Min = 20, Max = 600, Default = 120, Suffix = "px", Flag = "Aim/FOV" })
-			end
-
-			do
-				local Section = Tab:Section({ Name = "Targets", Icon = "user", Side = 2 })
-
-				Section:Toggle({ Name = "Visible Only", Default = true, Flag = "Aim/Visible" })
-				Section:Toggle({ Name = "Skip Squad", Default = true, Flag = "Aim/Squad" })
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 50,
-					Max = 2000,
-					Default = 600,
-					Suffix = "st",
-					Flag = "Aim/Distance",
-				})
-			end
-		end
-	end
-	function OnyxBundle.ah()
-		local Base = OnyxBundle.load("aa")
-
-		-- Read by Features/Visuals/Players.luau. The Style section is also used by the zombie, loot and vehicle ESP (Core/Esp).
-		-- No armor bar: the client is never sent other players' armor.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Players",
-				Icon = "user",
-			})
-
-			-- esp
-			do
-				local Section = Tab:Section({ Name = "ESP", Icon = "user", Side = 1 })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Player ESP",
-					Tooltip = "Draws information over other players.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Enabled",
-				})
-
-				local Boxes = Section:Toggle({
-					Name = "Boxes",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "A box fitted to the body from every angle.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Boxes",
-				})
-				Boxes:Settings():Segmented({
-					Name = "Box Style",
-					Options = { "Full", "Corners" },
-					Default = "Full",
-					Tooltip = "The whole box or its corners.",
-					Flag = "Visuals/Players/BoxStyle",
-				})
-				Boxes:Settings():Toggle({
-					Name = "Fill",
-					Default = true,
-					Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
-					Flag = "Visuals/Players/BoxFill",
-				})
-
-				local Names = Section:Toggle({
-					Name = "Names",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "The player's name above the box.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Names",
-				})
-				Names:Settings():Segmented({
-					Name = "Name Source",
-					Options = { "Username", "Display Name" },
-					Default = "Username",
-					Tooltip = "Which name is shown.",
-					Flag = "Visuals/Players/NameSource",
-				})
-
-				Section:Toggle({
-					Name = "Skeleton",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "Lines through the joints, following every animation.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Skeleton",
-				})
-				Section:Toggle({
-					Name = "Visible Color",
-					Default = false,
-					Color = Color3.fromRGB(90, 220, 120),
-					Tooltip = "Boxes and skeletons of enemies you have line of sight to use this color.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Visible",
-				})
-				Section:Chips({
-					Name = "Info Lines",
-					Options = { "Distance", "Held Item", "Attachments", "Health Bar" },
-					Default = {},
-					Multi = true,
-					Needs = "Draws",
-					Flag = "Visuals/Players/Info",
-					Tooltip = "Attachments names the sight, barrel and underbarrel parts on their gun. Health Bar is exact for your squad. Others are estimated from the damage you dealt, as the server sends only squad health.",
-				})
-
-				Section:Divider({ Text = "Markers" })
-				Section:Toggle({
-					Name = "Head Dot",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "A circle on each head.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/HeadDot",
-				})
-				Section:Toggle({
-					Name = "View Direction",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "A line where each player is looking.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Look",
-				})
-				Section:Toggle({
-					Name = "Off-screen Arrows",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "Arrows around the screen centre pointing at players you can't see.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Arrows",
-				})
-				Section:Toggle({
-					Name = "Flags",
-					Default = false,
-					Tooltip = "Words beside the box: reloading, aiming, crouching, running, swimming, climbing, sitting, flashlight, binoculars and inventory (they have it open, looting or not).",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Flags",
-				})
-				Section:Toggle({
-					Name = "Aim Warning",
-					Default = false,
-					Color = Color3.fromRGB(255, 40, 40),
-					Tooltip = "Marks an enemy who is zoomed in and looking at you, on their box, skeleton and arrow.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/AimWarning",
-				})
-				Section:Toggle({
-					Name = "Snaplines",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "A line from the bottom of the screen to each player on it.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/Snaplines",
-				})
-
-				Section:Toggle({
-					Name = "Mark Killer",
-					Default = false,
-					Color = Color3.fromRGB(255, 80, 80),
-					Tooltip = "Puts YOUR KILLER over whoever killed you last, when they are on your screen.",
-					Needs = { "Upvalues", "Drawing" },
-					Flag = "Visuals/Players/Killer",
-				})
-
-				Section:Toggle({
-					Name = "Players On Map",
-					Default = false,
-					Tooltip = "Every player your game has loaded gets a marker with their name on the map. The markers are the game's own.",
-					Flag = "Visuals/Players/Map",
-				})
-			end
-
-			-- chams
-			do
-				local Section = Tab:Section({ Name = "Chams", Icon = "smile", Side = 1 })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Player Chams",
-					Color = Color3.fromRGB(255, 80, 80),
-					Tooltip = "Colors every limb, with no limit on how many players.",
-					Flag = "Visuals/Chams/Enabled",
-				})
-				Section:Toggle({
-					Name = "Through Walls",
-					Default = true,
-					Tooltip = "Drawn on top of everything.",
-					Flag = "Visuals/Chams/Walls",
-				})
-				Section:Slider({
-					Name = "Fill",
-					Min = 0,
-					Max = 1,
-					Default = 0.5,
-					Decimals = 2,
-					Tooltip = "How solid the color is.",
-					Flag = "Visuals/Chams/Fill",
-				})
-				Section:Toggle({
-					Name = "Visible Color",
-					Default = false,
-					Color = Color3.fromRGB(90, 220, 120),
-					Tooltip = "Players you have line of sight to use this color.",
-					Flag = "Visuals/Chams/Visible",
-				})
-				Section:Segmented({
-					Name = "Effect",
-					Options = { "None", "Pulse", "Rainbow" },
-					Default = "None",
-					Tooltip = "Pulse breathes the fill, Rainbow cycles the colors.",
-					Flag = "Visuals/Chams/Effect",
-				})
-			end
-
-			-- the look of every ESP
-			do
-				local Section = Tab:Section({ Name = "Style", Icon = "file", Side = 1 })
-
-				local Screen = Section:Toggle({
-					Name = "ScreenGui ESP",
-					Default = false,
-					Warning = "ScreenGui ESP can cost a lot more FPS.",
-					Tooltip = "Draws every ESP (players, zombies, loot, vehicles) with Roblox interface objects: the CS:GO look with glows, gradients and animations. It is much heavier than the normal ESP, most of all with many players or zombies.",
-					Needs = "Draws",
-					Flag = "Visuals/Players/ScreenGui",
-				})
-				Screen:Settings():Toggle({
-					Name = "Animations",
-					Default = true,
-					Tooltip = "The light round each box, the draining health bar, the damage numbers, the flash on a hit and the fade in.",
-					Flag = "Visuals/Players/GuiAnimations",
-				})
-
-				Section:Segmented({
-					Name = "Font",
-					Options = { "UI", "System", "Plex", "Mono" },
-					Default = "Plex",
-					Tooltip = "The font of every ESP label.",
-					Flag = "Visuals/Players/Font",
-				})
-
-				Section:Segmented({
-					Name = "Font Size",
-					Options = { "Small", "Medium", "Large" },
-					Default = "Medium",
-					Tooltip = "Size of every ESP label.",
-					Flag = "Visuals/Players/TextSize",
-				})
-				Section:Toggle({
-					Name = "Outline",
-					Default = true,
-					Tooltip = "A dark edge so text, skeletons and head circles read on any background.",
-					Flag = "Visuals/Players/TextOutline",
-				})
-				Section:Toggle({
-					Name = "Glow",
-					Default = true,
-					Tooltip = "A soft halo round boxes, off screen arrows and loot marks. Off costs a little less.",
-					Flag = "Visuals/Players/Glow",
-				})
-				Section:Toggle({
-					Name = "Distance Fade",
-					Default = true,
-					Tooltip = "Things far away are drawn fainter.",
-					Flag = "Visuals/Players/Fade",
-				})
-			end
-
-			-- preview and editor
-			do
-				local Section = Tab:Section({ Name = "Preview", Icon = "user", Side = 2 })
-
-				local function Part(Name)
-					return Base.Flags["Visuals/Players/" .. Name]
-				end
-
-				local Preview = Section:EspPreview({
-					Flag = "Visuals/Players/Layout",
-					Parts = {
-						Enabled = Part("Enabled"),
-						Box = Part("Boxes"),
-						BoxStyle = Part("BoxStyle"),
-						BoxFill = Part("BoxFill"),
-						Name = Part("Names"),
-						Info = Part("Info"),
-						Skeleton = Part("Skeleton"),
-						HeadDot = Part("HeadDot"),
-						Look = Part("Look"),
-						Snapline = Part("Snaplines"),
-						Arrow = Part("Arrows"),
-						Flags = Part("Flags"),
-						Warning = Part("AimWarning"),
-						Visible = Part("Visible"),
-						SquadColor = Part("SquadColor"),
-						Font = Part("Font"),
-						TextSize = Part("TextSize"),
-						Outline = Part("TextOutline"),
-						Glow = Part("Glow"),
-					},
-				})
-
-				Section:Chips({
-					Name = "Preview As",
-					Options = { "Enemy", "Visible", "Aiming", "Squad" },
-					Default = "Enemy",
-					Multi = false,
-					NoSave = true,
-					Callback = function(Value)
-						Preview:SetAs(Value)
-					end,
-				})
-
-				-- quick switches for the same settings as the Player ESP section, in the order they are listed here
-				local Names = {
-					"Box",
-					"Name",
-					"Skeleton",
-					"Health",
-					"Distance",
-					"Item",
-					"Attachments",
-					"Head Dot",
-					"View",
-					"Snapline",
-					"Arrow",
-					"Flags",
-				}
-				local Toggles = {
-					Box = "Boxes",
-					Name = "Names",
-					Skeleton = "Skeleton",
-					["Head Dot"] = "HeadDot",
-					View = "Look",
-					Snapline = "Snaplines",
-					Arrow = "Arrows",
-					Flags = "Flags",
-				}
-				local Lines =
-					{ Health = "Health Bar", Distance = "Distance", Item = "Held Item", Attachments = "Attachments" }
-
-				local Elements = Section:Chips({
-					Name = "Elements",
-					Options = Names,
-					Default = {},
-					Multi = true,
-					NoSave = true,
-					Callback = function(Value)
-						local Info = {}
-						for _, Name in Names do
-							if Toggles[Name] then
-								Part(Toggles[Name]):Set(Value[Name] == true)
-							elseif Value[Name] then
-								table.insert(Info, Lines[Name])
-							end
-						end
-						Part("Info"):Set(Info)
-					end,
-				})
-
-				Preview.OnDraw = function()
-					local Info = Part("Info").Value or {}
-					local On, Same = {}, true
-
-					for _, Name in Names do
-						local Value = if Toggles[Name]
-							then Part(Toggles[Name]).Value == true
-							else Info[Lines[Name]] == true
-						if Value then
-							table.insert(On, Name)
-						end
-						Same = Same and (Elements.Value[Name] == true) == Value
-					end
-
-					if not Same then
-						Elements:Set(On, true)
-					end
-				end
-
-				Section:Button({
-					Name = "Reset Layout",
-					Callback = function()
-						Preview:Set(nil)
-					end,
-				})
-			end
-
-			-- filters
-			do
-				local Section = Tab:Section({ Name = "Filters", Icon = "search", Side = 2 })
-
-				Section:Chips({
-					Name = "Show",
-					Options = { "Squad Members", "Enemies", "Dead Players" },
-					Default = { "Enemies" },
-					Multi = true,
-					Flag = "Visuals/Players/Show",
-					Tooltip = "Dead Players marks every corpse.",
-				})
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 100,
-					Max = 10000,
-					Default = 1000,
-					Suffix = "st",
-					Tooltip = "Players further away are not drawn.",
-					Flag = "Visuals/Players/MaxDistance",
-				})
-				Section:Colorpicker({
-					Name = "Squad Color",
-					Default = Color3.fromRGB(96, 200, 120),
-					Tooltip = "Replaces every color for squad members.",
-					Flag = "Visuals/Players/SquadColor",
-				})
-			end
-		end
-	end
-	function OnyxBundle.ai()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
-
-		-- What kind of zombie a model is, from its config (picked by the model's name): the tags the game's pointer label shows
-		-- (config.RareTag and the rest) and the boss rank its journal works out from config.ThreatLevel
-		-- (Interface/MainMenuClasses/TabClasses/Journal/Records.lua threatName). Read by the zombie ESP, the map and the radar.
-		local Tags = { "Rare", "Special", "Legacy", "Event" }
-		local Ranks = { { 9, "Big Boss" }, { 6, "Boss" }, { 4, "Mini-Boss" } }
-
-		local ZombieKinds = {}
-
-		-- what Show Only offers
-		ZombieKinds.Options = { "Mini-Boss", "Boss", "Big Boss", "Rare", "Special", "Legacy", "Event" }
-
-		local Cache = {}
-
-		local function Read(Config, Key)
-			local Ok, Value = pcall(function()
-				return Config[Key]
-			end)
-			return if Ok then Value else nil
-		end
-
-		-- { Tags = its tags, Is = a set of its rank and tags, Label = name and tags }, kept per name
-		function ZombieKinds.Of(Name)
-			local Info = Cache[Name]
-			if Info then
-				return Info
-			end
-
-			local Found, Is = {}, {}
-			local Ok, Config = pcall(function()
-				return Game.Configs.Zombies:Get(Name)
-			end)
-
-			if Ok and type(Config) == "table" then
-				for _, Tag in Tags do
-					if Read(Config, Tag .. "Tag") then
-						table.insert(Found, Tag)
-						Is[Tag] = true
-					end
-				end
-
-				local Threat = tonumber(Read(Config, "ThreatLevel"))
-				for _, Rank in Ranks do
-					if Threat and Threat >= Rank[1] then
-						Is[Rank[2]] = true
-						break
-					end
-				end
-			end
-
-			Info = {
-				Tags = Found,
-				Is = Is,
-				Label = if #Found > 0 then string.format("%s [%s]", Name, table.concat(Found, ", ")) else Name,
-			}
-			Cache[Name] = Info
-			return Info
-		end
-
-		-- whether Show Only lets this one through: with nothing picked every zombie is shown
-		function ZombieKinds.Passes(Info)
-			local Flag = States["Visuals/Zombies/Only"]
-			local Wanted = Flag and Flag.Value
-
-			if type(Wanted) ~= "table" then
-				return true
-			end
-
-			local Any = false
-			for Kind, On in Wanted do
-				if On then
-					if Info.Is[Kind] then
-						return true
-					end
-					Any = true
-				end
-			end
-
-			return not Any
-		end
-
-		return ZombieKinds
-	end
-	function OnyxBundle.aj()
-		local Base = OnyxBundle.load("aa")
-		local ZombieKinds = OnyxBundle.load("ai")
-
-		-- Read by Features/Visuals/Zombies.luau. The text settings come from the Players tab's Style section.
-		-- No health bar: zombies have no Humanoid (they animate through an AnimationController) and the game sends no zombie
-		-- health to clients.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Zombies",
-				Icon = "skull",
-			})
-
-			-- esp
-			do
-				local Section = Tab:Section({ Name = "ESP", Icon = "smile", Side = 1 })
-
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Zombie ESP",
-					Tooltip = "Draws information over zombies.",
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Enabled",
-				})
-
-				local Boxes = Section:Toggle({
-					Name = "Boxes",
-					Default = false,
-					Color = Color3.fromRGB(255, 170, 60),
-					Tooltip = "A box fitted to the body from every angle.",
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Boxes",
-				})
-				Boxes:Settings():Segmented({
-					Name = "Box Style",
-					Options = { "Full", "Corners" },
-					Default = "Full",
-					Tooltip = "The whole box or its corners.",
-					Flag = "Visuals/Zombies/BoxStyle",
-				})
-				Boxes:Settings():Toggle({
-					Name = "Fill",
-					Default = true,
-					Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
-					Flag = "Visuals/Zombies/BoxFill",
-				})
-
-				Section:Toggle({
-					Name = "Names",
-					Default = false,
-					Color = Color3.fromRGB(255, 170, 60),
-					Tooltip = 'The name you learn by inspecting a zombie, "Infected" before that.',
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Names",
-				})
-				Section:Toggle({
-					Name = "Skeleton",
-					Default = false,
-					Color = Color3.fromRGB(255, 170, 60),
-					Tooltip = "Lines through the joints.",
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Skeleton",
-				})
-
-				Section:Toggle({
-					Name = "On Map",
-					Default = false,
-					Color = Color3.fromRGB(255, 170, 60),
-					Tooltip = "A dot on the game's map for every zombie your game has loaded. Rest the pointer on one for its name.",
-					Flag = "Visuals/Zombies/Map",
-				})
-
-				Section:Divider({ Text = "Info" })
-				Section:Toggle({
-					Name = "Distance",
-					Default = false,
-					Tooltip = "Studs from you.",
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Distance",
-				})
-				Section:Toggle({
-					Name = "Type",
-					Default = false,
-					Tooltip = "What kind of zombie it is, its Rare, Special, Legacy or Event tag, and whether it is buried.",
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Type",
-				})
-				Section:Toggle({
-					Name = "Chase Flag",
-					Default = false,
-					Tooltip = "CHASING beside a zombie that is attacking, ALERT beside one that is investigating.",
-					Needs = "Draws",
-					Flag = "Visuals/Zombies/Chase",
-				})
-			end
-
-			-- chams
-			do
-				local Section = Tab:Section({ Name = "Chams", Icon = "cube", Side = 1 })
-
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Zombie Chams",
-					Color = Color3.fromRGB(255, 170, 60),
-					Tooltip = "Colors every limb of a zombie.",
-					Flag = "Visuals/Zombies/Highlight",
-				})
-				Section:Toggle({
-					Name = "Through Walls",
-					Default = true,
-					Tooltip = "Drawn on top of everything. Off: hidden where a wall is in the way.",
-					Flag = "Visuals/Zombies/ChamsWalls",
-				})
-			end
-
-			-- range, for the ESP, chams and alerts
-			do
-				local Section = Tab:Section({ Name = "Range", Icon = "layout", Side = 1 })
-
-				Section:Dropdown({
-					Name = "Show Only",
-					Options = ZombieKinds.Options,
-					Default = {},
-					Multi = true,
-					MaxRows = 8,
-					Tooltip = "Shows only zombies of the kinds picked here, on the ESP, chams, map and radar. Nothing picked shows every zombie. The boss ranks are the ones the game's journal uses.",
-					Flag = "Visuals/Zombies/Only",
-				})
-
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 50,
-					Max = 1500,
-					Default = 300,
-					Suffix = "st",
-					Tooltip = "Zombies further away are ignored.",
-					Flag = "Visuals/Zombies/MaxDistance",
-				})
-				Section:Slider({
-					Name = "Max Drawn",
-					Min = 5,
-					Max = 100,
-					Default = 30,
-					Tooltip = "Only the nearest ones are drawn and highlighted.",
-					Flag = "Visuals/Zombies/MaxCount",
-				})
-			end
-
-			-- preview and editor
-			do
-				local Section = Tab:Section({ Name = "Preview", Icon = "user", Side = 2 })
-
-				local function Part(Name)
-					return Base.Flags["Visuals/Zombies/" .. Name]
-				end
-				local function Style(Name)
-					return Base.Flags["Visuals/Players/" .. Name]
-				end
-
-				-- the preview reads the lines under and beside the box as one list; here each is a toggle of its own
-				local Info = setmetatable({ Options = { "Distance", "Held Item" } }, {
-					__index = function(_, Key)
-						if Key == "Value" then
-							return {
-								Distance = Part("Distance").Value == true,
-								["Held Item"] = Part("Type").Value == true,
-							}
-						end
-						return nil
-					end,
-				})
-
-				-- one zombie near you is shown, the same one while it is there
-				local Shown = nil
-
-				local Preview = Section:EspPreview({
-					Flag = "Visuals/Zombies/Layout",
-					Subject = function()
-						if Shown and Shown.Parent then
-							return Shown
-						end
-
-						local Folder = workspace:FindFirstChild("Zombies")
-						for _, Model in if Folder then Folder:GetChildren() else {} do
-							if Model:FindFirstChild("HumanoidRootPart") then
-								Shown = Model
-								return Model
-							end
-						end
-
-						return nil
-					end,
-					Words = { Name = "Infected", Item = "Special Infected", Flags = "CHASING" },
-					Parts = {
-						Enabled = Part("Enabled"),
-						Box = Part("Boxes"),
-						BoxStyle = Part("BoxStyle"),
-						BoxFill = Part("BoxFill"),
-						Name = Part("Names"),
-						Skeleton = Part("Skeleton"),
-						Flags = Part("Chase"),
-						Info = Info,
-						Font = Style("Font"),
-						TextSize = Style("TextSize"),
-						Outline = Style("TextOutline"),
-					},
-				})
-
-				-- quick switches for the same settings as the ESP section
-				local Names = { "Box", "Name", "Skeleton", "Distance", "Type", "Chase" }
-				local Toggles = {
-					Box = "Boxes",
-					Name = "Names",
-					Skeleton = "Skeleton",
-					Distance = "Distance",
-					Type = "Type",
-					Chase = "Chase",
-				}
-
-				local Elements = Section:Chips({
-					Name = "Elements",
-					Options = Names,
-					Default = {},
-					Multi = true,
-					NoSave = true,
-					Callback = function(Value)
-						for _, Name in Names do
-							Part(Toggles[Name]):Set(Value[Name] == true)
-						end
-					end,
-				})
-
-				Preview.OnDraw = function()
-					local On, Same = {}, true
-
-					for _, Name in Names do
-						local Value = Part(Toggles[Name]).Value == true
-						if Value then
-							table.insert(On, Name)
-						end
-						Same = Same and (Elements.Value[Name] == true) == Value
-					end
-
-					if not Same then
-						Elements:Set(On, true)
-					end
-				end
-
-				Section:Button({
-					Name = "Reset Layout",
-					Tooltip = "Text can be dragged to any side of the box in the preview. This puts it back.",
-					Callback = function()
-						Preview:Set(nil)
-					end,
-				})
-			end
-
-			-- alerts
-			do
-				local Section = Tab:Section({ Name = "Alerts", Icon = "bomb", Side = 2 })
-
-				local Horde = Section:Toggle({
-					Name = "Horde Warning",
-					Default = false,
-					Tooltip = "Labels groups of zombies and notifies you when one appears.",
-					Flag = "Visuals/Zombies/Horde",
-				})
-
-				Horde:Settings():Slider({
-					Name = "Horde Size",
-					Min = 3,
-					Max = 30,
-					Default = 8,
-					Tooltip = "How many zombies close together count as a horde.",
-					Flag = "Visuals/Zombies/HordeSize",
-				})
-
-				Section:Toggle({
-					Name = "Special Zombie Alert",
-					Default = false,
-					Tooltip = "Notifies you when a Rare, Special, Legacy or Event zombie comes within Max Distance.",
-					Flag = "Visuals/Zombies/Special",
-				})
-			end
-		end
-	end
-	function OnyxBundle.ak()
-		local Base = OnyxBundle.load("aa")
-
-		-- Read by Features/Visuals/Loot.luau. Rarity and category come from the game's item data (RareItem, SpecialItem,
-		-- LegacyItem and EventItem marks, and the item Type). Containers are left out of the filters: the game only learns
-		-- what is inside one when it is opened, so they cannot be filtered or hidden when empty. Items have no worth in the
-		-- game's data, so there is no value option.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Loot",
-				Icon = "box",
-			})
-
-			-- loot esp
-			do
-				local Section = Tab:Section({ Name = "Loot ESP", Icon = "search", Side = 1, Needs = "Draws" })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Loot ESP",
-					Tooltip = "Marks lootable containers and items.",
-					Flag = "World/Loot/Enabled",
-				})
-				Section:Toggle({
-					Name = "Containers",
-					Default = true,
-					Color = Color3.fromRGB(255, 220, 90),
-					Tooltip = "Furniture you can search.",
-					Flag = "World/Loot/Containers",
-				})
-				Section:Toggle({
-					Name = "Items",
-					Default = true,
-					Color = Color3.fromRGB(120, 200, 255),
-					Tooltip = "Items lying in the world.",
-					Flag = "World/Loot/Items",
-				})
-				Section:Toggle({
-					Name = "Category Colors",
-					Default = true,
-					Tooltip = "Items take a color from their kind, and rare ones their own. Off: every item uses the Items color.",
-					Flag = "World/Loot/CategoryColors",
-				})
-				Section:Toggle({
-					Name = "Show Names",
-					Default = true,
-					Tooltip = "Off: loot shows as a dot only.",
-					Flag = "World/Loot/Names",
-				})
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 25,
-					Max = 1000,
-					Default = 250,
-					Suffix = "st",
-					Tooltip = "Loot, corpses and deployables further away are not marked.",
-					Flag = "World/Loot/MaxDistance",
-				})
-				Section:Textbox({
-					Name = "Watchlist",
-					Placeholder = "Watch for: m4a1, medkit",
-					Default = "",
-					Tooltip = "Item names or parts of names, split by commas. Matching items get their own color, show whatever the filters say, and head their list.",
-					Flag = "World/Loot/Watchlist",
-				})
-				Section:Colorpicker({
-					Name = "Watchlist Color",
-					Default = Color3.fromRGB(255, 60, 220),
-					Flag = "World/Loot/WatchColor",
-				})
-			end
-
-			-- item filters, for item marks and the alert
-			do
-				local Section = Tab:Section({ Name = "Item Filters", Icon = "layout", Side = 2 })
-
-				Section:Chips({
-					Name = "Rarity",
-					Options = { "Normal", "Rare", "Special", "Legacy", "Event" },
-					Default = { "Normal", "Rare", "Special", "Legacy", "Event" },
-					Multi = true,
-					Flag = "World/Loot/Rarity",
-					Tooltip = "The rarity marks the game gives items.",
-				})
-				Section:Chips({
-					Name = "Category",
-					Options = { "Weapons", "Ammo", "Attachments", "Medical", "Food", "Clothing", "Other" },
-					Default = { "Weapons", "Ammo", "Attachments", "Medical", "Food", "Clothing", "Other" },
-					Multi = true,
-					Flag = "World/Loot/Category",
-					Tooltip = "The kind of item, from its type in the game's item data.",
-				})
-			end
-
-			-- alert
-			do
-				local Section = Tab:Section({ Name = "Item Alert", Icon = "bomb", Side = 2 })
-
-				local Alert = Section:Toggle({
-					Name = "Item Alert",
-					Default = false,
-					Tooltip = "Notifies you once when an item that passes the filters comes in range. Works without the ESP.",
-					Flag = "World/Loot/Alert",
-				})
-				Section:Slider({
-					Name = "Alert Range",
-					Min = 25,
-					Max = 500,
-					Default = 100,
-					Suffix = "st",
-					Tooltip = "How close an item must be to notify you.",
-					Flag = "World/Loot/AlertRange",
-				})
-			end
 		end
 	end
 	function OnyxBundle.al()
-		local Base = OnyxBundle.load("aa")
-
-		-- Read by Features/Visuals/World.luau (lighting and the field of view) and Features/Misc/Movement.luau (third person).
-		-- No weather option: the client has no rain, snow or weather code. No foliage option: the map is built from parts and
-		-- nothing in the client tells bushes apart from loot, ladders and windows.
-		-- The vehicle ESP (Features/Visuals/Vehicles.luau) takes its text size and outline from the Players tab's Style box, and
-		-- has no fuel or health: the game only reads those from the server when you inspect a vehicle. Corpses, deployables and
-		-- events are read by Features/Visuals/Loot.luau.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "World",
-				Icon = "globe",
-			})
-
-			-- vehicle esp
-			do
-				local Section = Tab:Section({ Name = "Vehicle ESP", Icon = "cube", Side = 1 })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Vehicle ESP",
-					Tooltip = "Draws information over every vehicle in range, cars and boats.",
-					Flag = "Visuals/Vehicles/Enabled",
-				})
-
-				local Boxes = Section:Toggle({
-					Name = "Boxes",
-					Default = false,
-					Color = Color3.fromRGB(180, 140, 255),
-					Tooltip = "A box that turns with the vehicle.",
-					Needs = "Draws",
-					Flag = "Visuals/Vehicles/Boxes",
-				})
-				Boxes:Settings():Segmented({
-					Name = "Box Style",
-					Options = { "Full", "Corners" },
-					Default = "Full",
-					Tooltip = "The whole box or its corners.",
-					Flag = "Visuals/Vehicles/BoxStyle",
-				})
-				Boxes:Settings():Toggle({
-					Name = "Fill",
-					Default = true,
-					Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
-					Flag = "Visuals/Vehicles/BoxFill",
-				})
-
-				Section:Toggle({
-					Name = "Names",
-					Default = false,
-					Color = Color3.fromRGB(180, 140, 255),
-					Tooltip = "The vehicle's name, like Humvee or Speed Boat.",
-					Needs = "Draws",
-					Flag = "Visuals/Vehicles/Names",
-				})
-				Section:Toggle({
-					Name = "Distance",
-					Default = false,
-					Tooltip = "Studs from you, under the box.",
-					Needs = "Draws",
-					Flag = "Visuals/Vehicles/Distance",
-				})
-				Section:Toggle({
-					Name = "Tracers",
-					Default = false,
-					Color = Color3.fromRGB(180, 140, 255),
-					Tooltip = "A line from the bottom of the screen to each vehicle.",
-					Needs = "Draws",
-					Flag = "Visuals/Vehicles/Tracers",
-				})
-				Section:Toggle({
-					Name = "Highlight",
-					Default = false,
-					Color = Color3.fromRGB(180, 140, 255),
-					Tooltip = "Colors the vehicle through walls. Only the nearest 25 are highlighted: the game draws no more at once.",
-					Flag = "Visuals/Vehicles/Highlight",
-				})
-				Section:Toggle({
-					Name = "On Map",
-					Default = false,
-					Color = Color3.fromRGB(180, 140, 255),
-					Tooltip = "A square on the game's map for every vehicle. Rest the pointer on one for its name.",
-					Flag = "Visuals/Vehicles/Map",
-				})
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 100,
-					Max = 5000,
-					Default = 2000,
-					Suffix = " studs",
-					Tooltip = "Vehicles farther than this are not drawn.",
-					Flag = "Visuals/Vehicles/MaxDistance",
-				})
-			end
-
-			-- radar, filled in by Features/Visuals/Radar.luau
-			do
-				local Section = Tab:Section({ Name = "Radar", Icon = "target", Side = 1 })
-
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Radar",
-					Tooltip = "A small radar of what is around you, turning with your view. Drag it while the menu is open.",
-					Flag = "Visuals/Radar/Enabled",
-				})
-				Section:Toggle({
-					Name = "Players",
-					Default = true,
-					Color = Color3.fromRGB(255, 70, 70),
-					Tooltip = "Players your game has loaded. Your squad is green.",
-					Flag = "Visuals/Radar/Players",
-				})
-				Section:Toggle({
-					Name = "Zombies",
-					Default = true,
-					Color = Color3.fromRGB(255, 170, 60),
-					Tooltip = "Zombies your game has loaded. Show Only on the Zombies tab applies.",
-					Flag = "Visuals/Radar/Zombies",
-				})
-				Section:Toggle({
-					Name = "Vehicles",
-					Default = true,
-					Color = Color3.fromRGB(180, 140, 255),
-					Tooltip = "Cars and boats.",
-					Flag = "Visuals/Radar/Vehicles",
-				})
-				Section:Slider({
-					Name = "Range",
-					Min = 50,
-					Max = 1500,
-					Default = 300,
-					Suffix = " st",
-					Tooltip = "How far the edge of the radar is from you.",
-					Flag = "Visuals/Radar/Range",
-				})
-				Section:Slider({
-					Name = "Size",
-					Min = 120,
-					Max = 320,
-					Default = 180,
-					Suffix = " px",
-					Flag = "Visuals/Radar/Size",
-				})
-
-				-- made here, on the menu's own thread, like the event card below
-				Base.RadarPanel = Base.Window:Panel({ Name = "Radar", Size = 180, X = 14, Y = 60 })
-				Base.MapLayer = Base.Window:Layer("Map Markers")
-			end
-
-			-- world objects
-			do
-				local Section = Tab:Section({ Name = "World Objects", Icon = "cube", Side = 1 })
-
-				Section:Toggle({
-					Name = "Deployables",
-					Default = false,
-					Color = Color3.fromRGB(255, 140, 90),
-					Tooltip = "Tents, traps, barricades and storage.",
-					Needs = "Draws",
-					Flag = "World/Deployables",
-				})
-				Section:Toggle({
-					Name = "Corpses",
-					Default = false,
-					Color = Color3.fromRGB(200, 120, 255),
-					Tooltip = "Marks bodies, within Max Distance on the Loot tab.",
-					Needs = "Draws",
-					Flag = "World/Corpses",
-				})
-				Section:Toggle({
-					Name = "Reveal Map",
-					Default = false,
-					Tooltip = "Clears the fog on the map and shows every place name. Only does something on servers where the map has fog.",
-					Flag = "World/RevealMap",
-				})
-			end
-
-			-- event finder
-			do
-				local Section = Tab:Section({ Name = "Events", Icon = "globe", Side = 1 })
-
-				Section:Toggle({
-					Name = "Event Markers",
-					Default = false,
-					Color = Color3.fromRGB(255, 205, 80),
-					Tooltip = "Each event's name and distance, where it is.",
-					Needs = "Upvalues",
-					Flag = "World/Events/Markers",
-				})
-				Section:Toggle({
-					Name = "Event List",
-					Default = false,
-					Tooltip = "A panel of the events and how far off they are. Drag it while the menu is open.",
-					Needs = "Upvalues",
-					Flag = "World/Events/List",
-				})
-
-				-- made here, on the menu's own thread; Features/Visuals/Loot.luau only fills it in
-				Base.EventCard = Base.Window:Card({
-					Title = "Events",
-					Icon = "globe",
-					Rows = 8,
-					ValueWidth = 64,
-					Top = 0.12,
-					Empty = "No events announced",
-					Shown = function()
-						return Base.Flags["World/Events/List"].Value == true
-					end,
-				})
-			end
-
-			-- light
-			do
-				local Section = Tab:Section({ Name = "Lighting", Icon = "globe", Side = 2 })
-
-				local Full = Section:Toggle({
-					Name = "Fullbright",
-					Default = false,
-					Color = Color3.fromRGB(178, 178, 178),
-					Tooltip = "Lights everything, night included. The box beside it picks the colour of the light.",
-					Flag = "World/Fullbright",
-				})
-				Section:Slider({
-					Name = "Strength",
-					Min = 0,
-					Max = 100,
-					Default = 100,
-					Suffix = "%",
-					Tooltip = "How far from the game's own light toward yours. Lower keeps some of the night.",
-					Flag = "World/Fullbright/Strength",
-				})
-				Section:Toggle({
-					Name = "No Shadows",
-					Default = false,
-					Tooltip = "Turns off shadows everywhere.",
-					Flag = "World/NoShadows",
-				})
-
-				local Time = Section:Toggle({
-					Name = "Custom Time",
-					Default = false,
-					Tooltip = "Lights the world as it would be at this hour.",
-					Needs = "Upvalues",
-					Flag = "World/CustomTime",
-				})
-				Section:Slider({
-					Name = "Time of Day",
-					Min = 0,
-					Max = 24,
-					Default = 12,
-					Decimals = 1,
-					Suffix = "h",
-					Tooltip = "0 and 24 are midnight, 12 is noon.",
-					Needs = "Upvalues",
-					Flag = "World/TimeOfDay",
-				})
-			end
-
-			-- sky
-			do
-				local Section = Tab:Section({ Name = "Sky and Fog", Icon = "globe", Side = 2 })
-
-				Section:Toggle({
-					Name = "No Fog",
-					Default = false,
-					Tooltip = "Clears the haze and distance fog.",
-					Flag = "World/NoFog",
-				})
-
-				local Fog = Section:Toggle({
-					Name = "Custom Fog",
-					Default = false,
-					Tooltip = "Sets how thick the air is yourself.",
-					Flag = "World/Fog/Custom",
-					LockedWhen = "World/NoFog",
-					LockedReason = "Turn off No Fog first",
-				})
-				Section:Slider({
-					Name = "Fog Thickness",
-					Min = 0,
-					Max = 100,
-					Default = 30,
-					Suffix = "%",
-					Tooltip = "Higher hides things sooner.",
-					Flag = "World/Fog/Density",
-					LockedWhen = "World/NoFog",
-					LockedReason = "Turn off No Fog first",
-				})
-				Section:Slider({
-					Name = "Haze",
-					Min = 0,
-					Max = 10,
-					Default = 1,
-					Decimals = 1,
-					Tooltip = "Glow along the horizon.",
-					Flag = "World/Fog/Haze",
-					LockedWhen = "World/NoFog",
-					LockedReason = "Turn off No Fog first",
-				})
-
-				Section:Toggle({
-					Name = "Sky Tint",
-					Default = false,
-					Color = Color3.fromRGB(120, 170, 255),
-					Tooltip = "Tints the sky and haze.",
-					Flag = "World/SkyColor",
-					LockedWhen = "World/NoFog",
-					LockedReason = "Needs fog: turn off No Fog first",
-				})
-
-				Section:Toggle({
-					Name = "No Clouds",
-					Default = false,
-					Tooltip = "Removes the clouds from the sky.",
-					Flag = "World/NoClouds",
-				})
-
-				local Clouds = Section:Toggle({
-					Name = "Custom Clouds",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					Tooltip = "Sets the clouds yourself, in the colour beside it.",
-					Flag = "World/Clouds/Custom",
-					LockedWhen = "World/NoClouds",
-					LockedReason = "Turn off No Clouds first",
-				})
-				Section:Slider({
-					Name = "Cloud Cover",
-					Min = 0,
-					Max = 100,
-					Default = 50,
-					Suffix = "%",
-					Tooltip = "How much of the sky they fill.",
-					Flag = "World/Clouds/Cover",
-					LockedWhen = "World/NoClouds",
-					LockedReason = "Turn off No Clouds first",
-				})
-				Section:Slider({
-					Name = "Cloud Thickness",
-					Min = 0,
-					Max = 100,
-					Default = 50,
-					Suffix = "%",
-					Tooltip = "How solid they look.",
-					Flag = "World/Clouds/Density",
-					LockedWhen = "World/NoClouds",
-					LockedReason = "Turn off No Clouds first",
-				})
-
-				Section:Toggle({
-					Name = "No Sun or Moon",
-					Default = false,
-					Tooltip = "Hides the sun and the moon.",
-					Flag = "World/NoSunMoon",
-				})
-			end
-
-			-- color
-			do
-				local Section = Tab:Section({ Name = "Color", Icon = "smile", Side = 2 })
-
-				Section:Toggle({
-					Name = "Color Tint",
-					Default = false,
-					Color = Color3.fromRGB(255, 224, 196),
-					Tooltip = "Washes the whole screen in the colour beside it.",
-					Flag = "World/ColorTint",
-				})
-				Section:Slider({
-					Name = "Exposure",
-					Min = -2,
-					Max = 2,
-					Default = 0,
-					Decimals = 2,
-					Tooltip = "Brightens or darkens what the camera sees. 0 is the game's own.",
-					Flag = "World/Exposure",
-				})
-				Section:Slider({
-					Name = "Brightness",
-					Min = -0.5,
-					Max = 0.5,
-					Default = 0,
-					Decimals = 2,
-					Tooltip = "Added to the game's own brightness.",
-					Flag = "World/Brightness",
-				})
-				Section:Slider({
-					Name = "Contrast",
-					Min = -1,
-					Max = 1,
-					Default = 0,
-					Decimals = 2,
-					Tooltip = "Added to the game's own contrast. Higher makes people stand out.",
-					Flag = "World/Contrast",
-				})
-				Section:Slider({
-					Name = "Saturation",
-					Min = -1,
-					Max = 1,
-					Default = 0,
-					Decimals = 2,
-					Tooltip = "Added to the game's own saturation. -1 is grey, 1 is vivid.",
-					Flag = "World/Saturation",
-				})
-			end
-		end
-	end
-	function OnyxBundle.am()
-		local Base = OnyxBundle.load("aa")
-
-		-- What your camera shows and how you look to yourself: camera options, screen effects taken away, free cam, and your
-		-- body, costume and weapon colours. Read by Features/Visuals/World.luau, Cosmetics.luau and Features/Misc/Movement.luau.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "View",
-				Icon = "eye",
-			})
-
-			local Materials = {
-				"SmoothPlastic",
-				"Plastic",
-				"Neon",
-				"ForceField",
-				"Glass",
-				"Metal",
-				"DiamondPlate",
-				"Foil",
-				"Ice",
-				"Marble",
-				"Granite",
-				"Slate",
-				"Pebble",
-				"Wood",
-				"Concrete",
-				"Brick",
-			}
-
-			-- camera
-			do
-				local Section = Tab:Section({ Name = "Camera", Icon = "target", Side = 1 })
-
-				local Fov = Section:Toggle({
-					Name = "Field of View",
-					Default = false,
-					Tooltip = "Replaces the game's FoV setting, aiming still zooms from it.",
-					Flag = "World/FOV/Enabled",
-				})
-				Section:Slider({
-					Name = "FoV",
-					Min = 60,
-					Max = 120,
-					Default = 90,
-					Suffix = "°",
-					Tooltip = "Your field of view when not aiming.",
-					Flag = "World/FOV/Amount",
-				})
-				Section:Toggle({
-					Name = "Zoom",
-					Default = false,
-					KeybindMode = "Hold",
-					KeybindName = "Zoom",
-					Tooltip = "Zooms the view in. Click the box beside it to give it a key: it zooms while you hold the key. Right click the box to make the key switch it on and off instead.",
-					Needs = "Hooks",
-					Flag = "World/Zoom/Enabled",
-				})
-				Section:Slider({
-					Name = "Zoom Level",
-					Min = 1.5,
-					Max = 10,
-					Default = 3,
-					Decimals = 1,
-					Suffix = "x",
-					Tooltip = "How much closer things look. 3x shows a third as much of the view.",
-					Needs = "Hooks",
-					Flag = "World/Zoom/Amount",
-				})
-
-				Section:Segmented({
-					Name = "Zoom Transition",
-					Options = { "Smooth", "Instant" },
-					Default = "Smooth",
-					Tooltip = "Smooth eases in and out over about half a second. Instant jumps straight there.",
-					Needs = "Hooks",
-					Flag = "World/Zoom/Transition",
-				})
-				Section:Toggle({
-					Name = "Third Person Lock",
-					Default = false,
-					KeybindName = "Third Person",
-					Tooltip = "Keeps the camera out of first person, aiming included. Scopes still zoom in. The game still reports that you are out of first person, which Hardcore servers may notice.",
-					Needs = "Upvalues",
-					Flag = "Misc/ThirdPerson",
-				})
-			end
-
-			-- removals
-			do
-				local Section = Tab:Section({ Name = "Removals", Icon = "layout", Side = 1 })
-
-				Section:Toggle({
-					Name = "No Camera Shake",
-					Default = false,
-					Tooltip = "Removes the flinch from nearby shots and the jump and landing bob.",
-					Needs = "Upvalues",
-					Flag = "World/NoShake",
-				})
-
-				Section:Toggle({
-					Name = "No Flinch",
-					Default = false,
-					Tooltip = "Your view and arms no longer jolt from hits and nearby shots.",
-					Needs = "Hooks",
-					Flag = "Misc/Actions/NoFlinch",
-				})
-
-				Section:Toggle({
-					Name = "No Blur",
-					Default = false,
-					Tooltip = "Removes the damage, menu and radial menu blur.",
-					Flag = "World/NoBlur",
-				})
-				Section:Toggle({
-					Name = "No Bloom",
-					Default = false,
-					Tooltip = "Removes the glow around bright lights.",
-					Flag = "World/NoBloom",
-				})
-				Section:Toggle({
-					Name = "No Sun Rays",
-					Default = false,
-					Tooltip = "Removes the rays from the sun.",
-					Flag = "World/NoSunRays",
-				})
-				Section:Toggle({
-					Name = "No Damage Flash",
-					Default = false,
-					Tooltip = "Removes the washed out colour and blur when you are hit.",
-					Flag = "World/NoDamageFlash",
-				})
-				Section:Toggle({
-					Name = "No Water Blur",
-					Default = false,
-					Tooltip = "Removes the blur and tint when your camera is under water.",
-					Flag = "World/NoWater",
-				})
-			end
-
-			-- free cam
-			do
-				local Section = Tab:Section({ Name = "Free Cam", Icon = "globe", Side = 1 })
-
-				Section:Toggle({
-					Name = "Free Cam",
-					Default = false,
-					KeybindName = "Free Cam",
-					Tooltip = "Fly the camera with W A S D, Space and Left Control while your character stays where it is. Shift is faster.",
-					Flag = "Misc/FreeCam/Enabled",
-				})
-
-				Section:Slider({
-					Name = "Speed",
-					Min = 10,
-					Max = 200,
-					Default = 50,
-					Suffix = "st/s",
-					Flag = "Misc/FreeCam/Speed",
-				})
-
-				Section:Slider({
-					Name = "Shift Multiplier",
-					Min = 1.5,
-					Max = 20,
-					Default = 3,
-					Decimals = 1,
-					Suffix = "x",
-					Flag = "Misc/FreeCam/Boost",
-				})
-
-				Section:Slider({
-					Name = "Smoothing",
-					Min = 0,
-					Max = 1,
-					Default = 0.3,
-					Decimals = 2,
-					Flag = "Misc/FreeCam/Smoothing",
-				})
-			end
-
-			-- body
-			do
-				local Section = Tab:Section({ Name = "Character", Icon = "smile", Side = 2 })
-
-				local Body = Section:Toggle({
-					Name = "Recolor Body",
-					Default = false,
-					Color = Color3.fromRGB(255, 120, 200),
-					Tooltip = "Paints your character one color. A costume takes over from this.",
-					Flag = "Cosmetics/Body/Enabled",
-				})
-				Section:Toggle({
-					Name = "Rainbow",
-					Default = false,
-					Tooltip = "Cycles the color through the rainbow.",
-					Flag = "Cosmetics/Body/Rainbow",
-				})
-				Section:Toggle({
-					Name = "Clothes And Hair",
-					Default = true,
-					Tooltip = "Paints your clothes, gear and hair too, not only the skin.",
-					Flag = "Cosmetics/Body/Clothes",
-				})
-				Section:Dropdown({
-					Name = "Material",
-					Options = Materials,
-					Default = "SmoothPlastic",
-					Multi = false,
-					MaxRows = 8,
-					Tooltip = "Neon glows, ForceField shimmers, Glass is see-through.",
-					Flag = "Cosmetics/Body/Material",
-				})
-				Section:Slider({
-					Name = "Transparency",
-					Min = 0,
-					Max = 0.95,
-					Default = 0,
-					Decimals = 2,
-					Tooltip = "How see-through your body is.",
-					Flag = "Cosmetics/Body/Transparency",
-				})
-			end
-
-			-- costume
-			do
-				local Section = Tab:Section({ Name = "Costume", Icon = "smile", Side = 2 })
-
-				local Steve = Section:Toggle({
-					Name = "Steve",
-					Default = false,
-					Tooltip = "Hides your body and puts a Steve model over it. Your hitbox and what other players see do not change.",
-					Flag = "Cosmetics/Steve",
-				})
-				Section:Slider({
-					Name = "Size",
-					Min = 0.5,
-					Max = 2,
-					Default = 1,
-					Decimals = 2,
-					Suffix = "x",
-					Tooltip = "The model is fitted to your height first. This is on top of that.",
-					Flag = "Cosmetics/Steve/Size",
-				})
-				Section:Slider({
-					Name = "Height",
-					Min = -3,
-					Max = 3,
-					Default = 0,
-					Decimals = 1,
-					Suffix = " st",
-					Tooltip = "Moves the model up or down.",
-					Flag = "Cosmetics/Steve/Height",
-				})
-			end
-
-			-- gun
-			do
-				local Section = Tab:Section({ Name = "Weapon", Icon = "target", Side = 2 })
-
-				local Gun = Section:Toggle({
-					Name = "Recolor Weapon",
-					Default = false,
-					Color = Color3.fromRGB(80, 200, 255),
-					Tooltip = "Paints the weapon you are holding, guns and melee alike.",
-					Flag = "Cosmetics/Gun/Enabled",
-				})
-				Section:Toggle({
-					Name = "Rainbow",
-					Default = false,
-					Tooltip = "Cycles the color through the rainbow.",
-					Flag = "Cosmetics/Gun/Rainbow",
-				})
-				Section:Toggle({
-					Name = "Plain Color",
-					Default = true,
-					Tooltip = "Takes the weapon's textures off while this is on, so the color is the only thing you see. With it off the color only tints the textures.",
-					Flag = "Cosmetics/Gun/Plain",
-				})
-				Section:Dropdown({
-					Name = "Material",
-					Options = Materials,
-					Default = "Neon",
-					Multi = false,
-					MaxRows = 8,
-					Tooltip = "Neon glows, ForceField shimmers, Glass is see-through.",
-					Flag = "Cosmetics/Gun/Material",
-				})
-				Section:Slider({
-					Name = "Transparency",
-					Min = 0,
-					Max = 0.95,
-					Default = 0,
-					Decimals = 2,
-					Tooltip = "How see-through the weapon is.",
-					Flag = "Cosmetics/Gun/Transparency",
-				})
-			end
-		end
-	end
-	function OnyxBundle.an()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-
-		-- What is drawn around your shots: the crosshair and hit marker, bullet tracers, hit messages and hit sounds. Read by
-		-- Features/Visuals/Crosshair.luau and Features/Combat/Tracers.luau and HitNotify.luau.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Effects",
-				Icon = "burst",
-			})
-
-			local Enabled -- the crosshair's
-
-			-- tracers
-			do
-				local Section = Tab:Section({ Name = "Bullet Tracers", Icon = "bullet", Side = 2, Needs = "Drawing" })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					KeybindName = "Bullet Tracers",
-					Tooltip = "A beam from your gun to where each bullet lands.",
-					Flag = "Combat/Tracers/Enabled",
-				})
-
-				local Settings = Enabled:Settings()
-				Settings:Segmented({
-					Name = "Origin",
-					Options = { "Gun", "Camera" },
-					Default = "Gun",
-					Tooltip = "Where the tracer starts.",
-					Flag = "Combat/Tracers/Origin",
-				})
-				Settings:Toggle({
-					Name = "Hit Only",
-					Default = false,
-					Tooltip = "Only shots that hit someone.",
-					Flag = "Combat/Tracers/HitOnly",
-				})
-				Settings:Toggle({
-					Name = "Hit Color",
-					Default = false,
-					Color = Color3.fromRGB(255, 70, 70),
-					Tooltip = "Hits use this color instead.",
-					Flag = "Combat/Tracers/HitColor",
-				})
-
-				local Style = Section:Dropdown({
-					Name = "Style",
-					Options = {
-						"Plasma",
-						"DNA",
-						"Chain",
-						"Arrow Stream",
-						"Hearts",
-						"Stars",
-						"Skulls",
-						"Frost",
-						"Matrix",
-						"Equalizer",
-						"Flame",
-						"Galaxy",
-						"Solid",
-						"Beam",
-						"Rainbow",
-						"Pulse",
-						"Lightning",
-						"Dashed",
-						"Comet",
-						"Helix",
-						"Arc",
-						"Rings",
-					},
-					Default = "Beam",
-					Multi = false,
-					MaxRows = 10,
-					Tooltip = "Plasma through Galaxy are pictures that scroll toward the target (Flame and Galaxy keep their own colors). Solid is a plain line seen through walls. Beam, Rainbow and Pulse are glowing beams, Lightning crackles, Helix and Arc bend, Dashed and Rings march, Comet flies.",
-					Flag = "Combat/Tracers/Style",
-				})
-				-- these only show for the styles they change
-				local function WithTracers(Option, Wanted)
-					return function()
-						if Wanted then
-							return table.find(Wanted, Option.Value) ~= nil
-						end
-						return Option.Value == true
-					end
-				end
-
-				Section:Toggle({
-					Name = "Taper",
-					Default = true,
-					Tooltip = "The beam gets thinner toward the gun.",
-					Flag = "Combat/Tracers/Taper",
-					DependsOn = WithTracers(Style, { "Beam" }),
-				})
-				Section:Slider({
-					Name = "Comet Speed",
-					Min = 50,
-					Max = 1500,
-					Default = 500,
-					Suffix = " st/s",
-					Tooltip = "How fast the comet flies.",
-					Flag = "Combat/Tracers/Speed",
-					DependsOn = WithTracers(Style, { "Comet" }),
-				})
-				Section:Slider({
-					Name = "Motion Speed",
-					Min = 50,
-					Max = 1500,
-					Default = 500,
-					Suffix = " st/s",
-					Tooltip = "How fast the pattern moves or spins.",
-					Flag = "Combat/Tracers/DashSpeed",
-					DependsOn = WithTracers(Style, {
-						"Plasma",
-						"DNA",
-						"Chain",
-						"Arrow Stream",
-						"Hearts",
-						"Stars",
-						"Skulls",
-						"Frost",
-						"Matrix",
-						"Equalizer",
-						"Flame",
-						"Galaxy",
-						"Dashed",
-						"Pulse",
-						"Helix",
-						"Rings",
-					}),
-				})
-				Section:Slider({
-					Name = "Thickness",
-					Min = 1,
-					Max = 5,
-					Default = 2,
-					Suffix = "px",
-					Tooltip = "How thick the tracer is.",
-					Flag = "Combat/Tracers/Thickness",
-				})
-				Section:Slider({
-					Name = "Lifetime",
-					Min = 0.1,
-					Max = 5,
-					Default = 1.5,
-					Decimals = 1,
-					Suffix = "s",
-					Tooltip = "How long a tracer stays.",
-					Flag = "Combat/Tracers/Lifetime",
-				})
-				Section:Slider({
-					Name = "Fade",
-					Min = 0,
-					Max = 2,
-					Default = 0.5,
-					Decimals = 1,
-					Suffix = "s",
-					Tooltip = "How long it takes to fade out at the end.",
-					Flag = "Combat/Tracers/Fade",
-				})
-
-				local Impact = Section:Toggle({
-					Name = "Impact Marker",
-					Default = false,
-					Tooltip = "Marks the spot where the bullet landed.",
-					Flag = "Combat/Tracers/Impact",
-				})
-				Section:Slider({
-					Name = "Marker Size",
-					Min = 2,
-					Max = 20,
-					Default = 6,
-					Suffix = "px",
-					Tooltip = "Size of the impact mark.",
-					Flag = "Combat/Tracers/ImpactSize",
-				})
-			end
-
-			-- kill feed preview
-			do
-				local Section = Tab:Section({ Name = "Kill Feed Preview", Icon = "target", Side = 1 })
-
-				local Name
-
-				-- picking someone fills the name in
-				Section:PlayerList({
-					Name = "Players",
-					Actions = {},
-					Height = 4 * 30 + 4,
-					Empty = "No one else is here",
-					NoSave = true,
-					OnSelect = function(Player)
-						if Player then
-							Name:Set(Game.ShownName(Player))
-						end
-					end,
-				})
-
-				Name = Section:Textbox({
-					Name = "Name",
-					Placeholder = "Player",
-					Tooltip = "The other player in the line.",
-					Flag = "Visuals/KillFeed/Name",
-				})
-				local Distance = Section:Textbox({
-					Name = "Distance",
-					Placeholder = "100",
-					Tooltip = "In studs. Left blank or not a number, it is 100.",
-					Flag = "Visuals/KillFeed/Distance",
-				})
-				Section:Segmented({
-					Name = "Line",
-					Options = { "You Killed", "Killed You" },
-					Default = "You Killed",
-					Tooltip = "Whether you got them or they got you.",
-					Flag = "Visuals/KillFeed/Line",
-				})
-
-				-- Features/Visuals/KillFeed.luau writes the line. The boxes are read as they are, typed in or not yet confirmed.
-				Section:Button({
-					Name = "Show Kill",
-					Callback = function()
-						if Game.ShowFakeKill then
-							Game.ShowFakeKill(Name.Instance.Text, Distance.Instance.Text)
-						end
-					end,
-				})
-			end
-
-			-- hit notifications
-			do
-				local Section = Tab:Section({ Name = "Hits", Icon = "check", Side = 2 })
-				Section:Toggle({
-					Name = "Hit Notifications",
-					Default = false,
-					Tooltip = "Who you hit, the damage, their estimated health left and the distance.",
-					Needs = "Upvalues",
-					Flag = "Combat/Visuals/HitNotify",
-				})
-				Section:Toggle({
-					Name = "Rejected Shots",
-					Default = true,
-					Tooltip = "Tells you when a hit on a player got no answer from the server, so you know it did not count.",
-					Needs = { "Hooks", "Upvalues" },
-					Flag = "Combat/Visuals/RejectNotify",
-				})
-				Section:Toggle({
-					Name = "Shot Log",
-					Default = false,
-					Tooltip = "A panel of your last hits and rejected shots. Drag it while the menu is open.",
-					Needs = "Upvalues",
-					Flag = "Combat/Visuals/ShotLog",
-				})
-				-- made here, on the menu's own thread; Features/Combat/HitNotify.luau only adds to it
-				Base.ShotFeed = Base.Window:Feed({
-					Title = "Shot Log",
-					Icon = "target",
-					Empty = "No shots yet",
-					Shown = function()
-						return Base.Flags["Combat/Visuals/ShotLog"].Value == true
-					end,
-				})
-			end
-
-			-- hit sounds
-			do
-				local Section = Tab:Section({ Name = "Hit Sounds", Icon = "target", Side = 2 })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Hit Sounds",
-					Tooltip = "A sound whenever one of your bullets hits a player or a zombie.",
-					Flag = "Combat/HitSound/Enabled",
-				})
-				Section:Toggle({
-					Name = "Instant",
-					Default = true,
-					Tooltip = "Plays the moment your bullet lands, as soon as the game's own hit sound would. Off waits for the server to confirm the hit, which is later by your ping, but a hit the server rejects stays silent.",
-					Needs = "Upvalues",
-					Flag = "Combat/HitSound/Instant",
-				})
-				Section:Toggle({
-					Name = "Replace Game Sound",
-					Default = true,
-					Tooltip = "Silences the game's own hit sound so only yours plays.",
-					Needs = "Hooks",
-					Flag = "Combat/HitSound/Replace",
-				})
-
-				local Names = { table.unpack(Game.HitSounds.Names) }
-				table.insert(Names, "Custom")
-
-				local Others = { "Same As Body", table.unpack(Names) }
-
-				Section:Dropdown({
-					Name = "Sound",
-					Options = Names,
-					Default = "Neverlose",
-					Multi = false,
-					MaxRows = 10,
-					Tooltip = "The sound for a normal hit. Custom plays the asset id below.",
-					Flag = "Combat/HitSound/Body",
-				})
-				Section:Dropdown({
-					Name = "Head Sound",
-					Options = Others,
-					Default = "Same As Body",
-					Multi = false,
-					MaxRows = 10,
-					Tooltip = "A different sound for headshots.",
-					Flag = "Combat/HitSound/Head",
-				})
-				Section:Dropdown({
-					Name = "Limb Sound",
-					Options = Others,
-					Default = "Same As Body",
-					Multi = false,
-					MaxRows = 10,
-					Tooltip = "A different sound for hits on arms and legs.",
-					Flag = "Combat/HitSound/Limb",
-				})
-				Section:Textbox({
-					Name = "Custom Asset",
-					Placeholder = "Roblox sound asset id",
-					Default = "",
-					Tooltip = "Used by every slot set to Custom.",
-					Flag = "Combat/HitSound/Custom",
-				})
-				Section:Slider({
-					Name = "Volume",
-					Min = 0.1,
-					Max = 5,
-					Default = 1,
-					Decimals = 1,
-					Tooltip = "How loud it is.",
-					Flag = "Combat/HitSound/Volume",
-				})
-				Section:Slider({
-					Name = "Pitch",
-					Min = 0.5,
-					Max = 2,
-					Default = 1,
-					Decimals = 2,
-					Suffix = "x",
-					Tooltip = "Speeds the sound up or slows it down.",
-					Flag = "Combat/HitSound/Pitch",
-				})
-				Section:Button({
-					Name = "Preview",
-					Tooltip = "Plays the body sound once.",
-					Callback = function()
-						if Game.HitSoundPreview then
-							Game.HitSoundPreview("Body")
-						end
-					end,
-				})
-			end
-
-			-- shape
-			do
-				local Section = Tab:Section({ Name = "Crosshair", Icon = "target", Side = 1, Needs = "Draws" })
-
-				Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					Color = Color3.fromRGB(255, 255, 255),
-					KeybindName = "Crosshair",
-					Tooltip = "Draws your own crosshair on the screen.",
-					Flag = "Visuals/Crosshair/Enabled",
-				})
-
-				local Settings = Enabled:Settings()
-				Settings:Segmented({
-					Name = "Position",
-					Options = { "Center", "Mouse" },
-					Default = "Center",
-					Tooltip = "Screen centre or your mouse.",
-					Flag = "Visuals/Crosshair/Position",
-				})
-				Settings:Toggle({
-					Name = "Hide Game Crosshair",
-					Default = true,
-					Tooltip = "Hides the game's own crosshair while yours is on.",
-					Needs = "Hooks",
-					Flag = "Visuals/Crosshair/HideGame",
-				})
-				Settings:Toggle({
-					Name = "Outline",
-					Default = true,
-					Tooltip = "A dark border for any background.",
-					Flag = "Visuals/Crosshair/Outline",
-				})
-				Settings:Toggle({
-					Name = "Rainbow",
-					Default = false,
-					Tooltip = "Cycles colors instead of the swatch.",
-					Flag = "Visuals/Crosshair/Rainbow",
-				})
-
-				local Style = Section:Segmented({
-					Name = "Style",
-					Options = { "Cross", "Star", "Triangle", "Circle" },
-					Default = "Cross",
-					Tooltip = "The shape of the crosshair.",
-					Flag = "Visuals/Crosshair/Style",
-				})
-				Section:Slider({
-					Name = "Length",
-					Min = 2,
-					Max = 40,
-					Default = 8,
-					Suffix = "px",
-					Tooltip = "How long each line is.",
-					Flag = "Visuals/Crosshair/Length",
-				})
-				Section:Slider({
-					Name = "Gap",
-					Min = 0,
-					Max = 40,
-					Default = 4,
-					Suffix = "px",
-					Tooltip = "Space between the centre and the lines.",
-					Flag = "Visuals/Crosshair/Gap",
-				})
-				Section:Slider({
-					Name = "Thickness",
-					Min = 1,
-					Max = 6,
-					Default = 2,
-					Suffix = "px",
-					Tooltip = "How thick the lines are.",
-					Flag = "Visuals/Crosshair/Thickness",
-				})
-				Section:Toggle({
-					Name = "Center Dot",
-					Default = true,
-					Tooltip = "A dot in the middle.",
-					Flag = "Visuals/Crosshair/Dot",
-				})
-				Section:Toggle({
-					Name = "T Style",
-					Default = false,
-					Tooltip = "Leaves out the top line.",
-					Flag = "Visuals/Crosshair/TStyle",
-					DependsOn = Style,
-					DependsValue = "Cross",
-				})
-			end
-
-			-- motion
-			do
-				local Section = Tab:Section({ Name = "Crosshair Motion", Icon = "reset", Side = 1, Needs = "Draws" })
-
-				local Rotation = Section:Dropdown({
-					Name = "Rotation",
-					Options = { "Off", "Constant", "On Shoot", "Swing" },
-					Default = "Off",
-					Multi = false,
-					Tooltip = "Spins all the time, while you shoot, or swings back and forth.",
-					Flag = "Visuals/Crosshair/Rotation",
-				})
-				Section:Slider({
-					Name = "Rotation Speed",
-					Min = 10,
-					Max = 720,
-					Default = 120,
-					Suffix = "°/s",
-					Tooltip = "How fast it turns.",
-					Flag = "Visuals/Crosshair/Speed",
-					DependsOn = Rotation,
-					DependsValue = { "Constant", "On Shoot", "Swing" },
-				})
-				Section:Toggle({
-					Name = "Pulse",
-					Default = false,
-					Tooltip = "The gap breathes in and out.",
-					Flag = "Visuals/Crosshair/Pulse",
-				})
-
-				Section:Divider({ Text = "Dynamic" })
-				Section:Toggle({
-					Name = "Follow Spread",
-					Default = true,
-					Tooltip = "The gap grows with your gun's real spread.",
-					Flag = "Visuals/Crosshair/Spread",
-				})
-				Section:Toggle({
-					Name = "Kick When Firing",
-					Default = true,
-					Tooltip = "Opens up for a moment while you shoot.",
-					Flag = "Visuals/Crosshair/Kick",
-				})
-			end
-
-			-- hit effects
-			do
-				local Section = Tab:Section({ Name = "Hit Marker", Icon = "check", Side = 1, Needs = "Draws" })
-
-				local Marker = Section:Toggle({
-					Name = "Hit Marker",
-					Default = true,
-					Color = Color3.fromRGB(255, 70, 70),
-					Tooltip = "Four glowing marks snap out when a bullet hits someone.",
-					Flag = "Visuals/Crosshair/HitMarker",
-				})
-				Section:Toggle({
-					Name = "Flash On Hit",
-					Default = true,
-					Tooltip = "The crosshair takes the hit color for a moment.",
-					Flag = "Visuals/Crosshair/Flash",
-				})
-				Section:Slider({
-					Name = "Duration",
-					Min = 0.1,
-					Max = 1,
-					Default = 0.35,
-					Decimals = 2,
-					Suffix = "s",
-					Tooltip = "How long the hit effects last.",
-					Flag = "Visuals/Crosshair/HitTime",
-				})
-			end
-		end
-	end
-	function OnyxBundle.ao()
-		-- Skins: the game's weapon skins, put on any gun, and its clothing and gear, worn on your character
-		-- A skin is a module under ReplicatedStorage.WeaponSkins holding, per pattern, a texture and a tint for two channels.
-		-- The game paints a gun by the SkinId the server keeps on the item (Libraries/GunBuilder.lua applyFirearmSkin). The
-		-- same painting is done here to the model in your hands, so any skin shows on your screen. For a skin your account
-		-- owns the game is also asked to paint the item, which is what everyone else then sees.
-
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-
-		local Window = Base.Window
-		local Flag = "Skins/Choices"
-		local TextureName = "Skin Texture" -- the game's name for them, so its own cleanup takes these off too
-
-		local Skins = {
-			List = {}, -- { Id, Name, Data, Color, Chance, Packs }, by name
-			ById = {},
-			Packs = {}, -- the names of the shop's packs that have skins, by name
-			Weapons = {}, -- { Name, Label, Template }, by label
-			ByName = {},
-			Bared = {}, -- SpecialMesh -> the texture Plain Color took off it (Features/Visuals/Cosmetics.luau)
-		}
-
-		-- Calls into the game are made on a thread of their own: one that has run the game's code can come back with the game's
-		-- lower permissions, and those cannot make the menu's objects. None of these calls yield.
-		local function Aside(Callback)
-			local Results
-			task.spawn(function()
-				Results = table.pack(pcall(Callback))
-			end)
-
-			if Results and Results[1] then
-				return table.unpack(Results, 2, Results.n)
-			end
-			return nil
-		end
-
-		-- Your choices, a skin per weapon, kept with your configs
-		local Listeners = {}
-		local Choices = { Value = {}, ResetTo = { Value = {} } } -- ResetTo: what a shared config leaves out
-
-		function Choices:Set(Value)
-			self.Value = if type(Value) == "table" then table.clone(Value) else {}
-			for _, Listener in Listeners do
-				task.spawn(Listener)
-			end
-		end
-
-		Window.Flags[Flag] = Choices
-		if Window.UnclaimedValues and Window.UnclaimedValues[Flag] ~= nil then
-			Choices:Set(Window.UnclaimedValues[Flag])
-			Window.UnclaimedValues[Flag] = nil
-		end
-
-		-- Character skins: an item of the game's worn on your own screen over what you really wear, a choice per slot
-		-- Shirts and trousers that are only a texture are kept on the server, so of those slots only the 3D ones can be shown.
-		Skins.Slots = { "Hat", "Accessory", "Vest", "Backpack", "Belt", "Top", "Bottom" }
-
-		local OutfitFlag = "Skins/Outfit"
-		local OutfitListeners = {}
-		local Outfit = { Value = {}, ResetTo = { Value = {} } } -- slot -> item name
-
-		function Outfit:Set(Value)
-			self.Value = if type(Value) == "table" then table.clone(Value) else {}
-			for _, Listener in OutfitListeners do
-				task.spawn(Listener)
-			end
-		end
-
-		Window.Flags[OutfitFlag] = Outfit
-		if Window.UnclaimedValues and Window.UnclaimedValues[OutfitFlag] ~= nil then
-			Outfit:Set(Window.UnclaimedValues[OutfitFlag])
-			Window.UnclaimedValues[OutfitFlag] = nil
-		end
-
-		function Skins.Outfit(): { [string]: string }
-			return Outfit.Value
-		end
-
-		function Skins.Wear(Slot: string, Name: string?)
-			local New = table.clone(Outfit.Value)
-			New[Slot] = Name
-			Outfit:Set(New)
-		end
-
-		function Skins.Undress()
-			Outfit:Set({})
-		end
-
-		function Skins.OnOutfit(Listener)
-			table.insert(OutfitListeners, Listener)
-		end
-
-		-- slot -> { { Name, Model, Label, Template, Clothing } } by label, once the game's data is read. Hides: item name -> what
-		-- it hides of you besides limbs, which are marked on the models
-		local Worn = nil
-
-		function Skins.Wearables()
-			if Worn then
-				return Worn
-			end
-
-			local Items, ItemData = Aside(function()
-				return Game.Libraries.Resources:Find("ReplicatedStorage.Assets.Items"), Game.Configs.ItemData
-			end)
-			if not (Items and ItemData) then
-				return nil
-			end
-
-			local Found, Taken, Hides = {}, {}, {}
-			for _, Slot in Skins.Slots do
-				Found[Slot] = {}
-			end
-
-			for Name, Config in ItemData do
-				if Config.HidesHair or Config.HidesFaceDecal then
-					Hides[Name] = { Hair = Config.HidesHair and true, Face = Config.HidesFaceDecal and true }
-				end
-
-				local Slot = Config.EquipSlot
-				local List = Slot and Found[Slot]
-				if not List or ((Slot == "Top" or Slot == "Bottom") and not Config.Is3DClothing) then
-					continue
-				end
-
-				local Model = Config.RealName or Config.DisplayName
-				local Template = (Model and Items:FindFirstChild(Model)) or Items:FindFirstChild(Name)
-				if Template then
-					local Label = Config.DisplayName or Name
-					if Taken[Label] then
-						Label = `{Label} ({Name})`
-					end
-					Taken[Label] = true
-					table.insert(List, {
-						Name = Name,
-						Model = Model,
-						Label = Label,
-						Template = Template,
-						Clothing = Config.Is3DClothing == true,
-					})
-				end
-			end
-
-			for _, List in Found do
-				table.sort(List, function(A, B)
-					return A.Label < B.Label
-				end)
-			end
-
-			Found.Hides = Hides
-			Worn = Found
-			return Worn
-		end
-
-		function Skins.OnChanged(Listener)
-			table.insert(Listeners, Listener)
-		end
-
-		function Skins.Get(Weapon: string): string?
-			return Choices.Value[Weapon]
-		end
-
-		function Skins.Set(Weapon: string, Id: string?)
-			local New = table.clone(Choices.Value)
-			New[Weapon] = Id
-			Choices:Set(New)
-		end
-
-		function Skins.SetAll(Id: string?)
-			local New = {}
-			if Id then
-				for _, Weapon in Skins.Weapons do
-					New[Weapon.Name] = Id
-				end
-			end
-			Choices:Set(New)
-		end
-
-		-- What the game has
-		-- The shop's packs say which skins they hold (Configs/ShopConfig.lua reads the same folders). A rolled pack gives each
-		-- skin a weight, and its share of the pack's weights is its chance. A skin in several packs keeps its best chance.
-		local function ReadPacks()
-			local Shop = game:GetService("ReplicatedStorage"):FindFirstChild("ShopConfig")
-			if not Shop then
-				return
-			end
-
-			local Seen = {}
-			for _, FolderName in { "Skins", "ItemPacks", "Products", "Passes" } do
-				local Folder = Shop:FindFirstChild(FolderName)
-
-				for _, Module in if Folder then Folder:GetDescendants() else {} do
-					if not Module:IsA("ModuleScript") or string.sub(Module.Name, 1, 1) == "." then
-						continue
-					end
-
-					local Config = Aside(function()
-						return require(Module)
-					end)
-					if type(Config) ~= "table" then
-						continue
-					end
-
-					local Pack = Config.DisplayName or Module.Name
-					local function Holds(Id)
-						local Skin = Skins.ById[Id]
-						if Skin then
-							Skin.Packs[Pack] = true
-							Seen[Pack] = true
-						end
-						return Skin
-					end
-
-					if type(Config.RollsSkins) == "table" then
-						local Total = 0
-						for _, Weight in Config.RollsSkins do
-							Total += Weight
-						end
-
-						for Id, Weight in Config.RollsSkins do
-							local Skin = Holds(Id)
-							local Chance = Total > 0 and Weight / Total
-							if Skin and Chance and (not Skin.Chance or Chance > Skin.Chance) then
-								Skin.Chance = Chance
-							end
-						end
-					end
-
-					for _, Id in if type(Config.GivesSkins) == "table" then Config.GivesSkins else {} do
-						Holds(Id)
-					end
-				end
-			end
-
-			table.clear(Skins.Packs)
-			for Pack in Seen do
-				table.insert(Skins.Packs, Pack)
-			end
-			table.sort(Skins.Packs)
-		end
-
-		-- the game's own names for how likely a thing is (Interface/.../Journal/Records.lua), used for a skin's chance
-		function Skins.Rarity(Chance: number?): string
-			if not Chance then
-				return "No Drop Chance"
-			elseif Chance >= 0.25 then
-				return "Common"
-			elseif Chance >= 0.1 then
-				return "Uncommon"
-			elseif Chance >= 0.03 then
-				return "Rare"
-			end
-			return "Very Rare"
-		end
-
-		-- true once the skins and weapons are read, false while the game is not ready for it
-		function Skins.Load(): boolean
-			if #Skins.List > 0 then
-				return true
-			end
-
-			local SkinFolder, Items, ItemData = Aside(function()
-				local Resources = Game.Libraries.Resources
-				return Resources:Find("ReplicatedStorage.WeaponSkins"),
-					Resources:Find("ReplicatedStorage.Assets.Items"),
-					Game.Configs.ItemData
-			end)
-
-			if not (SkinFolder and Items and ItemData) then
-				return false
-			end
-
-			local List = {}
-			for _, Module in SkinFolder:GetDescendants() do
-				if Module:IsA("ModuleScript") then
-					local Data = Aside(function()
-						return require(Module)
-					end)
-
-					local First = type(Data) == "table" and type(Data.Patterns) == "table" and Data.Patterns["1"]
-					if First and First.Channel1 and First.Channel2 then
-						local Entry = {
-							Id = Module.Name,
-							Name = Data.DisplayName or Module.Name,
-							Data = Data,
-							Color = Color3.new(First.Channel1[2], First.Channel1[3], First.Channel1[4]),
-							Packs = {},
-						}
-						table.insert(List, Entry)
-						Skins.ById[Entry.Id] = Entry
-					end
-				end
-			end
-			table.sort(List, function(A, B)
-				return A.Name < B.Name
-			end)
-
-			local Weapons = {}
-			local Taken = {} -- two items can share a display name, the list is picked from by it
-			for Name, Config in ItemData do
-				local Template = Config.CanTakeCosmeticSkins and Items:FindFirstChild(Name)
-				if Template then
-					local Label = Config.DisplayName or Name
-					if Taken[Label] then
-						Label = `{Label} ({Name})`
-					end
-					Taken[Label] = true
-
-					local Weapon = { Name = Name, Label = Label, Template = Template }
-					table.insert(Weapons, Weapon)
-					Skins.ByName[Name] = Weapon
-				end
-			end
-			table.sort(Weapons, function(A, B)
-				return A.Label < B.Label
-			end)
-
-			ReadPacks()
-
-			Skins.List, Skins.Weapons = List, Weapons
-			return #List > 0
-		end
-
-		-- Painting (as the game does it, without calling its code)
-		function Skins.Strip(Model: Instance)
-			for _, Object in Model:GetDescendants() do
-				if Object:IsA("Texture") and Object.Name == TextureName then
-					Object:Destroy()
-				elseif Object:IsA("SpecialMesh") then
-					local Color = Object:GetAttribute("OriginalVertexColor")
-					local Texture = Object:GetAttribute("OriginalTextureId")
-
-					if Color then
-						Object.VertexColor = Color
-					end
-					if Texture then
-						Object.TextureId = Texture
-						Skins.Bared[Object] = nil
-					end
-				end
-			end
-		end
-
-		local function Tint(Channel)
-			return Color3.new(Channel[2], Channel[3], Channel[4])
-		end
-
-		local function NewTexture(Part, Image, Color, Layer, Face)
-			local Texture = Instance.new("Texture")
-			Texture.Name = TextureName
-			Texture.Texture = Image
-			Texture.Color3 = Color
-			Texture.Transparency = Part.Transparency
-			Texture.ZIndex = Layer
-			if Face then
-				Texture.Face = Face
-			end
-			Texture.Parent = Part
-			return Texture
-		end
-
-		-- paints the model and returns what was put on it, to see later whether the game has repainted it
-		function Skins.Paint(Model: Instance, Data)
-			Skins.Strip(Model)
-
-			-- one texture a part is enough to see later whether they were taken off: they all are, or none
-			local Record = { Textures = {}, Meshes = {}, Patterned = 0 }
-
-			for _, Part in Model:GetDescendants() do
-				local Key = Part:GetAttribute("SkinPattern")
-				if Key then
-					Record.Patterned += 1
-				end
-				if Key and not Data.Patterns[Key] then
-					Key = Part:GetAttribute("BackupPattern")
-				end
-
-				local Pattern = Key and Data.Patterns[Key]
-				if not Pattern then
-					continue
-				end
-
-				local First, Second = Pattern.Channel1, Pattern.Channel2
-
-				if Part:IsA("MeshPart") then
-					for _, Face in Enum.NormalId:GetEnumItems() do
-						NewTexture(Part, First[1], Tint(First), 1, Face)
-						NewTexture(Part, Second[1], Tint(Second), 2, Face)
-					end
-					table.insert(Record.Textures, Part:FindFirstChild(TextureName))
-				else
-					local Mesh = Part:FindFirstChildOfClass("SpecialMesh")
-					if Mesh then
-						if not Mesh:GetAttribute("OriginalVertexColor") then
-							Mesh:SetAttribute("OriginalVertexColor", Mesh.VertexColor)
-						end
-						if not Mesh:GetAttribute("OriginalTextureId") then
-							Mesh:SetAttribute("OriginalTextureId", Mesh.TextureId)
-						end
-
-						local Color = Tint(First)
-						Mesh.VertexColor = Vector3.new(Color.R, Color.G, Color.B)
-						Mesh.TextureId = First[1]
-						table.insert(Record.Meshes, { Mesh = Mesh, TextureId = Mesh.TextureId })
-
-						local Texture = Part:FindFirstChildOfClass("Texture")
-						if Texture then
-							Texture.Texture = Second[1]
-							Texture.Color3 = Tint(Second)
-							Texture.Transparency = Part.Transparency
-							table.insert(Record.Textures, Texture)
-						else
-							table.insert(Record.Textures, NewTexture(Part, Second[1], Tint(Second), 1))
-						end
-					end
-				end
-			end
-
-			Record.Count = #Model:GetDescendants()
-			return Record
-		end
-
-		-- the game repainted it, or something was attached to it since
-		local function Stale(Model, Record): boolean
-			local Inside = Model:GetDescendants()
-			if #Inside ~= Record.Count then
-				-- only a part a skin goes on counts: the game also puts its reload sounds in the gun
-				local Patterned = 0
-				for _, Object in Inside do
-					if Object:GetAttribute("SkinPattern") then
-						Patterned += 1
-					end
-				end
-
-				if Patterned ~= Record.Patterned then
-					return true
-				end
-				Record.Count = #Inside
-			end
-			for _, Texture in Record.Textures do
-				if not Texture.Parent then
-					return true
-				end
-			end
-			for _, Entry in Record.Meshes do
-				if (Skins.Bared[Entry.Mesh] or Entry.Mesh.TextureId) ~= Entry.TextureId then
-					return true
-				end
-			end
-			return false
-		end
-
-		-- Your own guns
-		local Painted = {} -- model -> what was put on it
-
-		local function Character()
-			return Aside(function()
-				local Current = Game.Classes.Players.get()
-				return Current and Current.Character
-			end)
-		end
-
-		-- the gun in your hands, as the item's name
-		function Skins.Held(): string?
-			local Own = Character()
-			local Item = Own and Own.EquippedItem
-			return Item and Item.Name
-		end
-
-		-- the skin the server has on what you hold, put back when yours is taken off
-		local function RealSkin(Own, Name)
-			local Item = Own.EquippedItem
-			if Item and Item.Name == Name then
-				return Skins.ById[Item.SkinId]
-			end
-
-			local Equipment = Own.Inventory and Own.Inventory.Equipment
-			for _, Slot in { "Primary", "Secondary" } do
-				local Gun = Equipment and Equipment[Slot]
-				if Gun and Gun.Name == Name then
-					return Skins.ById[Gun.SkinId]
-				end
-			end
-
-			return nil
-		end
-
-		function Skins.Apply()
-			if not next(Choices.Value) and not next(Painted) then
-				return
-			end
-
-			local Own = Character()
-			local Model = Own and Own.Instance
-			if not Model then
-				return
-			end
-
-			for _, FolderName in { "Equipped", "Equipment" } do
-				local Folder = Model:FindFirstChild(FolderName)
-
-				for _, Gun in if Folder then Folder:GetChildren() else {} do
-					local Skin = Skins.ById[Choices.Value[Gun.Name]]
-					local Record = Painted[Gun]
-
-					if Skin then
-						if not Record or Record.Id ~= Skin.Id or Stale(Gun, Record) then
-							Record = Skins.Paint(Gun, Skin.Data)
-							Record.Id = Skin.Id
-							Painted[Gun] = Record
-						end
-					elseif Record then
-						Skins.Strip(Gun)
-						local Real = RealSkin(Own, Gun.Name)
-						if Real then
-							Skins.Paint(Gun, Real.Data)
-						end
-						Painted[Gun] = nil
-					end
-				end
-			end
-
-			for Gun in Painted do
-				if not Gun.Parent then
-					Painted[Gun] = nil
-				end
-			end
-		end
-
-		-- The server's side
-		function Skins.Favorite(Id: string): boolean
-			return Aside(function()
-				return Game.Libraries.Purchases:IsSkinFavorited(Id)
-			end) == true
-		end
-
-		function Skins.Owned(Id: string): boolean
-			return Aside(function()
-				return Game.Libraries.Purchases:HasSkin(Id)
-			end) == true
-		end
-
-		-- asks the game to paint every one of this weapon you carry, as its own Skins page does. Only for a skin you own: the
-		-- server decides, and everyone sees what it accepts
-		function Skins.PaintReal(Weapon: string, Id: string): number
-			if not Skins.Owned(Id) then
-				return 0
-			end
-
-			local Own = Character()
-			local Inventory = Own and Own.Inventory
-			if not Inventory then
-				return 0
-			end
-
-			local Items = {}
-			local function Add(Item)
-				if Item and Item.Name == Weapon and Item.SkinId ~= Id then
-					table.insert(Items, Item)
-				end
-			end
-
-			for _, Item in Inventory.Equipment or {} do
-				Add(Item)
-			end
-			for _, Container in Inventory.Containers or {} do
-				if Container.IsCarried then
-					for _, Item in Container.Occupants do
-						Add(Item)
-					end
-				end
-			end
-
-			for _, Item in Items do
-				task.spawn(function()
-					Inventory:Request("Paint", Item.Id, Id)
-				end)
-			end
-			return #Items
-		end
-
-		-- Keeping them painted
-		local Running = task.spawn(function()
-			local Told = nil
-
-			while true do
-				if #Skins.List == 0 then
-					if next(Choices.Value) then
-						Skins.Load()
-					end
-				else
-					local Ok, Problem = pcall(Skins.Apply)
-					if not Ok and Problem ~= Told then
-						Told = Problem
-						warn("[Onyx] skins:", Problem)
-					end
-				end
-				task.wait(0.1)
-			end
-		end)
-
-		Base.OnCleanup(function()
-			task.cancel(Running)
-
-			for Gun in Painted do
-				pcall(Skins.Strip, Gun)
-
-				local Own = Character()
-				local Real = Own and RealSkin(Own, Gun.Name)
-				if Real then
-					pcall(Skins.Paint, Gun, Real.Data)
-				end
-			end
-			table.clear(Painted)
-		end)
-
-		return Skins
-	end
-	function OnyxBundle.ap()
-		local Base = OnyxBundle.load("aa")
-		local Skins = OnyxBundle.load("ao")
-
-		local States = Base.Flags
-
-		local RarityColors = {
-			["Very Rare"] = Color3.fromRGB(235, 75, 75),
-			["Rare"] = Color3.fromRGB(170, 85, 240),
-			["Uncommon"] = Color3.fromRGB(75, 140, 255),
-			["Common"] = Color3.fromRGB(150, 165, 185),
-			["No Drop Chance"] = Color3.fromRGB(230, 185, 60),
-		}
-
-		-- 0.025 -> "2.5%"
-		local function Percent(Chance)
-			local Number = Chance * 100
-			return if Number >= 10 then `{math.round(Number)}%` else `{math.round(Number * 10) / 10}%`
-		end
-
-		-- true when A goes before B. Ties, and the plain name sort, go by name
-		local function ByName(A, B)
-			return A.Name < B.Name
-		end
-
-		local function ByChance(A, B, RarestFirst)
-			-- skins with no chance go last either way: there is nothing to rank them by
-			if (A.Chance == nil) ~= (B.Chance == nil) then
-				return A.Chance ~= nil
-			end
-			if A.Chance ~= B.Chance then
-				if RarestFirst then
-					return A.Chance < B.Chance
-				end
-				return A.Chance > B.Chance
-			end
-			return ByName(A, B)
-		end
-
-		local Sorts = {
-			["Rarest First"] = function(A, B)
-				return ByChance(A, B, true)
-			end,
-			["Most Common First"] = function(A, B)
-				return ByChance(A, B, false)
-			end,
-			["Name A to Z"] = ByName,
-			["Name Z to A"] = function(A, B)
-				return ByName(B, A)
-			end,
-			["Color"] = function(A, B)
-				local HueA, SaturationA = A.Color:ToHSV()
-				local HueB, SaturationB = B.Color:ToHSV()
-				-- greys have no real hue, they go after the colors
-				local GreyA, GreyB = SaturationA < 0.15, SaturationB < 0.15
-				if GreyA ~= GreyB then
-					return GreyB
-				end
-				if not GreyA and HueA ~= HueB then
-					return HueA < HueB
-				end
-				return ByName(A, B)
-			end,
-			["Owned First"] = function(A, B)
-				if A.Owned ~= B.Owned then
-					return A.Owned
-				end
-				return ByName(A, B)
-			end,
-		}
-
-		-- The skin changer's page. Painting your guns is Skins.luau's work, this only picks.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Skins",
-				Icon = "brush",
-				Wide = true,
-			})
-
-			-- the weapon and the cards first, so a whole page of them is in view, the rest under
-			local Section = Tab:Section({ Name = "Weapon Skins", Icon = "cube" })
-
-			local First = Section:Row()
-			local Weapon = First:Dropdown({
-				Name = "Weapon",
-				Options = {},
-				Multi = false,
-				MaxRows = 8,
-				Tooltip = "The gun the cards below are for.",
-				Flag = "Skins/Weapon",
-			})
-			local Sort = First:Dropdown({
-				Name = "Sort By",
-				Options = { "Rarest First", "Most Common First", "Name A to Z", "Name Z to A", "Color", "Owned First" },
-				Default = "Rarest First",
-				Multi = false,
-				Flag = "Skins/Sort",
-			})
-			local Second = Section:Row()
-			local Rarity = Second:Dropdown({
-				Name = "Rarity",
-				Options = { "All", "Very Rare", "Rare", "Uncommon", "Common", "No Drop Chance" },
-				Default = "All",
-				Multi = false,
-				Tooltip = "By the skin's chance in its shop pack. No Drop Chance: not rolled by any pack.",
-				Flag = "Skins/Rarity",
-			})
-			local Pack = Second:Dropdown({
-				Name = "Pack",
-				Options = { "All Packs" },
-				Default = "All Packs",
-				Multi = false,
-				MaxRows = 8,
-				Flag = "Skins/Pack",
-			})
-			local Third = Section:Row()
-			local Show = Third:Dropdown({
-				Name = "Show",
-				Options = { "Everything", "Owned", "Not Owned", "Favorites" },
-				Default = "Everything",
-				Multi = false,
-				Flag = "Skins/Show",
-			})
-			local Search = Third:Textbox({ Name = "Search", Placeholder = "Search skins", NoSave = true })
-
-			local Gallery
-			local Chosen = nil -- the weapon's item name
-
-			-- Previews
-			local Clean = {} -- item name -> a copy of the gun made ready to be looked at
-
-			local function Prepared(Entry)
-				local Model = Clean[Entry.Name]
-				if Model then
-					return Model
-				end
-
-				Model = Entry.Template:Clone()
-
-				-- what the game hides when it shows a gun: the handle and the spare magazine its reload moves
-				local Animation = Model:FindFirstChild("AmmoAnimation")
-				for _, Part in if Animation then Animation:GetDescendants() else {} do
-					if Part:IsA("BasePart") then
-						Part.Transparency = 1
-					end
-				end
-				if Model.PrimaryPart then
-					Model.PrimaryPart.Transparency = 1
-				end
-
-				Clean[Entry.Name] = Model
-				return Model
-			end
-
-			-- the gun side on, filling the card
-			local function Frame(Viewport, Model)
-				local Box, Size = Model:GetBoundingBox()
-				local Side = if Size.X <= Size.Z then Box.RightVector else Box.LookVector
-				local Long, Thick = math.max(Size.X, Size.Z), math.min(Size.X, Size.Z)
-
-				local Camera = Instance.new("Camera")
-				Camera.FieldOfView = 30
-				local Half = math.tan(math.rad(Camera.FieldOfView / 2))
-				local Aspect = 1.6 -- the cards are wider than tall
-				local Distance = math.max(Long / 2 / (Half * Aspect), Size.Y / 2 / Half) * 1.08 + Thick / 2
-
-				Camera.CFrame = CFrame.lookAt(Box.Position + Side * Distance, Box.Position)
-				Camera.Parent = Viewport
-				Viewport.CurrentCamera = Camera
-			end
-
-			local function Draw(Entry, Skin)
-				return function(Viewport)
-					local Model = Prepared(Entry):Clone()
-					if Skin then
-						Skins.Paint(Model, Skin.Data)
-					end
-					Viewport.Ambient = Color3.fromRGB(200, 200, 200)
-					Viewport.LightColor = Color3.fromRGB(255, 255, 255)
-					Viewport.LightDirection = Vector3.new(-1, -2, -1)
-					Model.Parent = Viewport
-					Frame(Viewport, Model)
-				end
-			end
-
-			-- Cards
-			-- every card is a painted 3D model, so a list is only built while the page can be seen (the gun you hold changes
-			-- it, menu open or not). One left over is built when the page is next looked at
-			local CardsDue, WardrobeDue = false, false
-
-			local function Shown()
-				return Base.Window.Visible and Base.Window.CurrentTab == Tab
-			end
-
-			local function Cards()
-				CardsDue = not Shown()
-				if CardsDue then
-					return
-				end
-
-				local Entry = Chosen and Skins.ByName[Chosen]
-				if not Entry then
-					Gallery:SetItems({})
-					return
-				end
-
-				local Filter = string.lower(Search.Value or "")
-				local Wanted, Kind, From = Show.Value, Rarity.Value, Pack.Value
-				local Found = {}
-
-				for _, Skin in Skins.List do
-					local Owned = Skins.Owned(Skin.Id)
-
-					if Filter ~= "" and not string.find(string.lower(Skin.Name), Filter, 1, true) then
-						continue
-					end
-					if Kind ~= "All" and Skins.Rarity(Skin.Chance) ~= Kind then
-						continue
-					end
-					if From ~= "All Packs" and not Skin.Packs[From] then
-						continue
-					end
-					if (Wanted == "Owned" and not Owned) or (Wanted == "Not Owned" and Owned) then
-						continue
-					end
-					if Wanted == "Favorites" and not Skins.Favorite(Skin.Id) then
-						continue
-					end
-
-					table.insert(
-						Found,
-						{ Skin = Skin, Name = Skin.Name, Chance = Skin.Chance, Color = Skin.Color, Owned = Owned }
-					)
-				end
-				table.sort(Found, Sorts[Sort.Value] or Sorts["Rarest First"])
-
-				local Items = {}
-				-- Default takes the skin off, it is there whatever is filtered out
-				if Filter == "" then
-					table.insert(Items, { Key = false, Name = "Default", Draw = Draw(Entry, nil) })
-				end
-
-				for _, One in Found do
-					local Skin = One.Skin
-					table.insert(Items, {
-						Key = Skin.Id,
-						Name = Skin.Name,
-						Color = RarityColors[Skins.Rarity(Skin.Chance)],
-						Tag = if One.Owned then "OWNED" else nil,
-						Note = Skin.Chance and Percent(Skin.Chance),
-						Draw = Draw(Entry, Skin),
-					})
-				end
-
-				Gallery:SetItems(Items)
-				Gallery:SetSelected(Skins.Get(Chosen) or false)
-			end
-
-			Gallery = Section:Gallery({
-				Name = "Skin Cards",
-				Columns = 4,
-				CellHeight = 78,
-				Height = 246,
-				Empty = "Waiting for the game to load its skins",
-				Callback = function(Id)
-					if not Chosen then
-						return
-					end
-
-					Skins.Set(Chosen, Id or nil)
-					if Id and States["Skins/Real"].Value then
-						Skins.PaintReal(Chosen, Id)
-					end
-				end,
-			})
-
-			-- character skins
-			local Character = Tab:Section({ Name = "Character Skins", Icon = "smile" })
-
-			local Top = Character:Row()
-			local Slot = Top:Dropdown({
-				Name = "Slot",
-				Options = table.clone(Skins.Slots),
-				Default = "Hat",
-				Multi = false,
-				MaxRows = 8,
-				Tooltip = "Where it is worn. Top and Bottom list the 3D pieces: plain shirts and trousers cannot be shown.",
-				Flag = "Skins/Slot",
-			})
-			local Find = Top:Textbox({ Name = "Search", Placeholder = "Search items", NoSave = true })
-
-			local Outfit
-			local Items = nil -- what can be worn, once read
-
-			-- the item seen from the front, filling the card
-			local function Wear(Template)
-				return function(Viewport)
-					local Model = Template:Clone()
-					Viewport.Ambient = Color3.fromRGB(200, 200, 200)
-					Viewport.LightColor = Color3.fromRGB(255, 255, 255)
-					Viewport.LightDirection = Vector3.new(-1, -2, 1)
-					Model.Parent = Viewport
-
-					-- the primary parts are only what the rest hangs on, and the game hides them
-					for _, Part in Model:GetDescendants() do
-						if Part:IsA("BasePart") and Part.Parent:IsA("Model") and Part.Parent.PrimaryPart == Part then
-							Part.Transparency = 1
-						end
-					end
-
-					local Box, Size = Model:GetBoundingBox()
-					local Camera = Instance.new("Camera")
-					Camera.FieldOfView = 30
-					local Half = math.tan(math.rad(Camera.FieldOfView / 2))
-					local Distance = math.max(Size.X / 2 / (Half * 1.6), Size.Y / 2 / Half) * 1.15 + Size.Z / 2
-					Camera.CFrame =
-						CFrame.lookAt(Box.Position + Vector3.new(0.35, 0.15, -1).Unit * Distance, Box.Position)
-					Camera.Parent = Viewport
-					Viewport.CurrentCamera = Camera
-				end
-			end
-
-			local function Wardrobe()
-				WardrobeDue = Items ~= nil and not Shown()
-				if not Items or WardrobeDue then
-					return
-				end
-
-				local Wanted = string.lower(Find.Value or "")
-				local List = {}
-				if Wanted == "" then
-					table.insert(List, { Key = false, Name = "Your Own" })
-				end
-				for _, Item in Items[Slot.Value] or {} do
-					if Wanted == "" or string.find(string.lower(Item.Label), Wanted, 1, true) then
-						table.insert(List, { Key = Item.Name, Name = Item.Label, Draw = Wear(Item.Template) })
-					end
-				end
-
-				Outfit:SetItems(List)
-				Outfit:SetSelected(Skins.Outfit()[Slot.Value] or false)
-			end
-
-			Outfit = Character:Gallery({
-				Name = "Outfit Cards",
-				Columns = 4,
-				CellHeight = 78,
-				Height = 246,
-				Empty = "Waiting for the game to load its items",
-				Callback = function(Name)
-					Skins.Wear(Slot.Value, Name or nil)
-				end,
-			})
-			Character:Button({
-				Name = "Take Everything Off",
-				Tooltip = "Back to what you really wear. Character skins only change what you see.",
-				Callback = function()
-					Skins.Undress()
-				end,
-			})
-
-			Slot:OnChanged(Wardrobe)
-			Find:OnChanged(Wardrobe)
-			Skins.OnOutfit(function()
-				Outfit:SetSelected(Skins.Outfit()[Slot.Value] or false)
-			end)
-
-			local Loader = task.spawn(function()
-				repeat
-					Items = Skins.Wearables()
-					if not Items then
-						task.wait(1)
-					end
-				until Items
-				Wardrobe()
-			end)
-
-			-- options
-			local Options = Tab:Section({ Name = "Options", Icon = "gear" })
-
-			Options:Toggle({
-				Name = "Follow Held Weapon",
-				Default = true,
-				Tooltip = "Picks the gun you are holding in the list above.",
-				Flag = "Skins/Follow",
-			})
-			Options:Toggle({
-				Name = "Real Skin When Owned",
-				Default = true,
-				Tooltip = "For skins marked OWNED the game is asked to paint your gun, so everyone sees it. Any other skin shows on your screen only.",
-				Flag = "Skins/Real",
-			})
-			Options:Button({
-				Name = "Use This Skin On Every Gun",
-				Callback = function()
-					local Id = Chosen and Skins.Get(Chosen)
-					if not Id then
-						Base.Notify({ Text = "Pick a skin first.", Icon = "cube" })
-						return
-					end
-					Skins.SetAll(Id)
-				end,
-			})
-			Options:Button({
-				Name = "Clear All Skins",
-				Confirm = true,
-				Callback = function()
-					Skins.SetAll(nil)
-				end,
-			})
-
-			-- Keeping the page in step
-			local NameOf = {} -- label in the list -> item name
-
-			local function Pick(Name)
-				if Name == Chosen or not Skins.ByName[Name] then
-					return
-				end
-
-				Chosen = Name
-				Cards()
-			end
-
-			Weapon:OnChanged(function(Label)
-				if NameOf[Label] then
-					Pick(NameOf[Label])
-				end
-			end)
-			for _, Control in { Search, Sort, Rarity, Pack, Show } do
-				Control:OnChanged(Cards)
-			end
-			Skins.OnChanged(function()
-				if Chosen then
-					Gallery:SetSelected(Skins.Get(Chosen) or false)
-				end
-			end)
-
-			local Follower = task.spawn(function()
-				while not Skins.Load() do
-					task.wait(1)
-				end
-
-				local Labels = {}
-				for _, Entry in Skins.Weapons do
-					table.insert(Labels, Entry.Label)
-					NameOf[Entry.Label] = Entry.Name
-				end
-				Weapon:SetOptions(Labels)
-
-				local Packs = table.clone(Skins.Packs)
-				table.insert(Packs, 1, "All Packs")
-				Pack:SetOptions(Packs)
-
-				local Held = nil
-				local First = NameOf[Weapon.Value] or (Skins.Weapons[1] and Skins.Weapons[1].Name)
-				if First then
-					Pick(First)
-					Weapon:Set(Skins.ByName[First].Label)
-				end
-
-				while true do
-					-- only when what you hold changes, so another gun can be picked from the list while you hold one
-					local Now = Skins.Held()
-					if States["Skins/Follow"].Value and Now ~= Held and Skins.ByName[Now] then
-						Weapon:Set(Skins.ByName[Now].Label)
-						Pick(Now)
-					end
-					Held = Now
-					task.wait(0.25)
-				end
-			end)
-
-			local Builder = task.spawn(function()
-				while true do
-					task.wait(0.1)
-
-					if (CardsDue or WardrobeDue) and Shown() then
-						if CardsDue then
-							Cards()
-						end
-						if WardrobeDue then
-							Wardrobe()
-						end
-					end
-				end
-			end)
-
-			Base.OnCleanup(function()
-				task.cancel(Follower)
-				task.cancel(Loader)
-				task.cancel(Builder)
-			end)
-		end
-	end
-	function OnyxBundle.aq()
-		local Base = OnyxBundle.load("aa")
-
-		-- Read by Features/Visuals/Extras.luau. Nothing here needs AR2's own modules, so the Test build shows it in any game.
-		return function()
-			local Tab = Base.Window:Tab({
-				Name = "Extras",
-				Icon = "plus",
-			})
-
-			do
-				local Section = Tab:Section({ Name = "Aspect Ratio", Icon = "layout", Side = 1 })
-
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Aspect Ratio",
-					Tooltip = "Stretches the picture.",
-					Flag = "Extras/Aspect/Enabled",
-				})
-				Section:Slider({
-					Name = "Width",
-					Min = 50,
-					Max = 150,
-					Default = 100,
-					Suffix = "%",
-					Flag = "Extras/Aspect/Width",
-				})
-				Section:Slider({
-					Name = "Height",
-					Min = 50,
-					Max = 150,
-					Default = 75,
-					Suffix = "%",
-					Flag = "Extras/Aspect/Height",
-				})
-			end
-
-			do
-				local Section = Tab:Section({ Name = "Server", Icon = "user", Side = 2 })
-
-				Section:Toggle({
-					Name = "Join/Leave Logs",
-					Default = false,
-					Tooltip = "Says when a player joins or leaves.",
-					Flag = "Extras/JoinLeave",
-				})
-			end
-		end
-	end
-	function OnyxBundle.ar()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Movement",
-				Icon = "forward",
-			})
-
-			-- sprinting and aiming
-			do
-				local Section = Tab:Section({ Name = "Sprint and Aim", Icon = "target", Side = 1 })
-
-				Section:Toggle({
-					Name = "Always Sprint",
-					Default = false,
-					KeybindName = "Always Sprint",
-					Tooltip = "Sprints whenever you move, unless you are crouching or aiming.",
-					Warning = true,
-					Flag = "Misc/Actions/AlwaysSprint",
-				})
-				Section:Toggle({
-					Name = "Shoot While Sprinting",
-					Default = false,
-					Tooltip = "Using a weapon no longer stops your sprint.",
-					Warning = true,
-					Flag = "Misc/Actions/ShootSprint",
-				})
-				Section:Toggle({
-					Name = "Aim While Sprinting",
-					Default = false,
-					Tooltip = "Aiming keeps sprint speed, if you were sprinting or hold the sprint key. The server may check the speed.",
-					Warning = true,
-					Needs = "Hooks",
-					Flag = "Misc/Actions/AimSprint",
-				})
-				Section:Toggle({
-					Name = "Aim While Jumping",
-					Default = false,
-					Tooltip = "Jumping and falling no longer take you out of aim. The server may notice aiming in the air.",
-					Warning = true,
-					Flag = "Misc/Actions/JumpAim",
-				})
-				Section:Toggle({
-					Name = "Instant Aim",
-					Default = false,
-					Tooltip = "The gun and the view snap into aim. Applies to a weapon from the moment you hold it with this on.",
-					Needs = "Readonly",
-					Flag = "Misc/Actions/InstantAim",
-				})
-			end
-
-			-- limits
-			do
-				local Section = Tab:Section({ Name = "No Limits", Icon = "gear", Side = 1 })
-
-				Section:Toggle({
-					Name = "No Stagger",
-					Default = false,
-					Tooltip = "Being staggered no longer stops you.",
-					Warning = true,
-					Needs = "Hooks",
-					Flag = "Misc/Actions/NoStagger",
-				})
-				Section:Toggle({
-					Name = "No Fall Stun",
-					Default = false,
-					Tooltip = "No landing animation, so no stop after a long drop. Fall damage is unchanged.",
-					Warning = true,
-					Needs = "Hooks",
-					Flag = "Misc/Actions/NoFallStun",
-				})
-				Section:Toggle({
-					Name = "Bunny Hop",
-					Default = false,
-					KeybindName = "Bunny Hop",
-					Tooltip = "Hold jump to keep jumping, with no pause between jumps. The server may count them.",
-					Warning = true,
-					Flag = "Misc/Actions/BunnyHop",
-				})
-				Section:Toggle({
-					Name = "Air Jump",
-					Default = false,
-					KeybindName = "Air Jump",
-					Tooltip = "Press jump again while you are in the air for a second jump. Once until you land. The server may put you back, and counts a fall as it always does.",
-					Warning = true,
-					Flag = "Misc/Actions/AirJump",
-				})
-				Section:Toggle({
-					Name = "No Jump Cooldown",
-					Default = false,
-					Tooltip = "No pause between jumps, also not the longer one in a fight. The server may count them.",
-					Warning = true,
-					Flag = "Misc/Actions/NoJumpCooldown",
-				})
-				Section:Toggle({
-					Name = "Inventory Move",
-					Default = false,
-					Tooltip = "Walk, sprint and jump with the inventory open. The server may notice movement while a menu is up.",
-					Warning = true,
-					Flag = "Misc/Actions/InventoryMove",
-				})
-				Section:Toggle({
-					Name = "Instant Vault",
-					Default = false,
-					Tooltip = "Vaults and ledge climbs finish much faster.",
-					Warning = true,
-					Flag = "Misc/Actions/InstantVault",
-				})
-				Section:Toggle({
-					Name = "Ladder And Seat Equip",
-					Default = false,
-					Tooltip = "Keeps what you hold when you get on a ladder or into a vehicle, and lets you take out, use, aim and reload there. The server may refuse what you take out or reload there; a gun already in your hands is the safest.",
-					Warning = true,
-					Flag = "Misc/Actions/LadderEquip",
-				})
-				Section:Toggle({
-					Name = "Use While Falling",
-					Default = false,
-					Tooltip = "Falling no longer cancels reloads and consumables.",
-					Flag = "Misc/Actions/UseFalling",
-				})
-				Section:Toggle({
-					Name = "No Swim Limits",
-					Default = false,
-					Tooltip = "Water is treated as ground: shoot, aim and use items in it. Others see you walk, and the server may refuse.",
-					Warning = true,
-					Flag = "Misc/Actions/NoSwim",
-				})
-
-				local Water = Section:Toggle({
-					Name = "Walk On Water",
-					Default = false,
-					KeybindName = "Walk On Water",
-					Tooltip = "Puts a floor only you have on the water, so you walk, shoot and use items on it. The server has no floor there and may put you back: it then stops until you have been on land.",
-					Warning = true,
-					Flag = "Misc/WaterWalk/Enabled",
-				})
-				Water:Settings():Slider({
-					Name = "Sink",
-					Min = 0,
-					Max = 5,
-					Default = 0,
-					Decimals = 1,
-					Suffix = " st",
-					Tooltip = "How far under the surface you walk. 0 is on top. The server judges your height over the floor under the water, so sink more if it puts you back.",
-					Flag = "Misc/WaterWalk/Sink",
-				})
-			end
-
-			-- fly
-			do
-				local Section = Tab:Section({ Name = "Fly", Icon = "globe", Side = 2 })
-
-				local Fly = Section:Toggle({
-					Name = "Fly",
-					Default = false,
-					KeybindName = "Fly",
-					Tooltip = "Move where you look. Jump goes up, Left Ctrl goes down, Shift is faster. Turning it off in the air sets you down slowly.",
-					Warning = true,
-					Flag = "Misc/Fly/Enabled",
-				})
-
-				Section:Toggle({
-					Name = "Safe Takeoff",
-					Default = true,
-					Tooltip = "Taking off from the ground, vaults and holds your flight to Takeoff Speed until you have been 50 studs up, falling, for Takeoff Wait. Switched on in the air it is full speed at once. A fall of 2 seconds starts fly by itself. Off: no takeoff, which can get you put back, and that fall kills.",
-					Flag = "Misc/Fly/SafeTakeoff",
-				})
-
-				Section:Slider({
-					Name = "Takeoff Speed",
-					Min = 16,
-					Max = 24,
-					Default = 24,
-					Suffix = " st/s",
-					Tooltip = "The fastest you can fly while taking off.",
-					Flag = "Misc/Fly/TakeoffSpeed",
-				})
-
-				Section:Slider({
-					Name = "Takeoff Wait",
-					Min = 1,
-					Max = 20,
-					Default = 3,
-					Suffix = " s",
-					Tooltip = "How long you have to be up before the takeoff limit ends.",
-					Flag = "Misc/Fly/TakeoffWait",
-				})
-
-				Section:Slider({
-					Name = "Speed",
-					Min = 10,
-					Max = 2000,
-					Default = 16,
-					Suffix = " st/s",
-					Flag = "Misc/Fly/Speed",
-				})
-
-				Section:Slider({
-					Name = "Shift Multiplier",
-					Min = 1.5,
-					Max = 20,
-					Default = 3,
-					Decimals = 1,
-					Suffix = "x",
-					Flag = "Misc/Fly/Boost",
-				})
-
-				local Spider = Section:Toggle({
-					Name = "Spider",
-					Default = false,
-					KeybindName = "Spider",
-					Tooltip = "Hold forwards against a wall to climb it.",
-					Warning = true,
-					Flag = "Misc/Spider/Enabled",
-				})
-
-				Section:Slider({
-					Name = "Climb Speed",
-					Min = 6,
-					Max = 30,
-					Default = 14,
-					Suffix = "st/s",
-					Flag = "Misc/Spider/Speed",
-				})
-			end
-
-			-- spin bot
-			do
-				local Section = Tab:Section({ Name = "Spin Bot", Icon = "reset", Side = 2, Needs = "Hooks" })
-
-				local Spin = Section:Toggle({
-					Name = "Spin Bot",
-					Default = false,
-					KeybindName = "Spin Bot",
-					Tooltip = "Spins your character on the spot, and turns the look direction your client reports. Whether the server shows it to others is its call, and it may notice.",
-					Warning = true,
-					Flag = "Misc/Spin/Enabled",
-				})
-
-				Section:Slider({
-					Name = "Spin Speed",
-					Min = 60,
-					Max = 3600,
-					Default = 720,
-					Suffix = " deg/s",
-					Tooltip = "How fast it turns. 360 is one turn a second.",
-					Flag = "Misc/Spin/Speed",
-				})
-			end
-
-			local Teleport = Base.Window:Tab({
-				Name = "Teleport",
-				Icon = "pin",
-			})
-
-			-- teleport
-			do
-				local Section = Teleport:Section({ Name = "To Player", Icon = "globe", Side = 1, Needs = "Upvalues" })
-
-				-- the list's own button: kill you, and take you to the selected player once you have respawned, with the game's
-				-- own teleport. A jump right after a spawn is the one the server does not fight. Asked about every time, as it kills.
-				Section:PlayerList({
-					Name = "Teleport Players",
-					NoSave = true,
-					Actions = { "Teleport" },
-					Momentary = { "Teleport" },
-					Callback = function(Player)
-						Base.Window:Dialog({
-							Title = "Teleport",
-							Text = "To get you there, this kills you first (it keeps trying until the fall counts), and you lose what you carry. "
-								.. "Once you have respawned you are taken to where the player is. Respawn yourself if you are not on Instant Respawn.",
-							Confirm = "Kill And Teleport",
-							Cancel = "Cancel",
-							Callback = function(Accepted)
-								if Accepted and Game.Teleport then
-									Game.Teleport.Visit(Player)
-								end
-							end,
-						})
-					end,
-				})
-			end
-
-			-- map teleport
-			do
-				local Section = Teleport:Section({ Name = "To Map Spot", Icon = "globe", Side = 1, Needs = "Upvalues" })
-
-				Section:Toggle({
-					Name = "Click Map Teleport",
-					Default = false,
-					Tooltip = "Right click a spot or an event on the game's map (with this menu closed) to go there. It asks first, then kills you, and you lose what you carry. If your ping key is the right mouse button, hold Left Ctrl too.",
-					Warning = true,
-					Flag = "Misc/MapTeleport",
-				})
-			end
-
-			-- vehicle teleport
-			do
-				local Section = Teleport:Section({ Name = "To Vehicle", Icon = "globe", Side = 2, Needs = "Upvalues" })
-
-				local Names = {}
-				for _, Entry in (if Game.Teleport then Game.Teleport.Vehicles() else {}) do
-					table.insert(Names, Entry.Label)
-				end
-
-				local Chosen = Section:Dropdown({
-					Name = "Vehicle",
-					Options = Names,
-					Default = Names[1],
-					Empty = "No vehicles found",
-					Multi = false,
-					NoSave = true,
-					MaxRows = 8,
-					Tooltip = "Every vehicle in the world. The list refreshes while the menu is open.",
-				})
-				Game.VehicleDropdown = Chosen
-
-				local function Pick()
-					if not Game.Teleport then
-						return nil
-					end
-
-					for _, Entry in Game.Teleport.Vehicles() do
-						if Entry.Label == Chosen.Value then
-							return Entry.Model
-						end
-					end
-
-					Base.Notify("Pick a vehicle first.", "info")
-					return nil
-				end
-
-				Section:Button({
-					Name = "Kill And Teleport To Vehicle",
-					Tooltip = "Kills you first, then you spawn at the vehicle. A jump right after a spawn is the one the server does not fight. You lose what you carry.",
-					Callback = function()
-						local Model = Pick()
-						if not Model then
-							return
-						end
-
-						Base.Window:Dialog({
-							Title = "Teleport To Vehicle",
-							Text = "This kills you first (it keeps trying until the fall counts), and you lose what you carry. "
-								.. "Once you have respawned you are taken to the vehicle.",
-							Confirm = "Kill And Teleport",
-							Cancel = "Cancel",
-							Callback = function(Accepted)
-								if Accepted and Game.Teleport then
-									Game.Teleport.VisitVehicle(Model)
-								end
-							end,
-						})
-					end,
-				})
-
-				Base.OnCleanup(function()
-					Game.VehicleDropdown = nil
-				end)
-			end
-
-			-- respawn
-			do
-				local Section = Teleport:Section({ Name = "Respawn", Icon = "reset", Side = 2 })
-
-				local Fast = Section:Toggle({
-					Name = "Instant Respawn",
-					Default = false,
-					Description = "Replaces the death screen: you respawn as soon as you die, looking at your body until you are back. You do not see who killed you, and how soon you return is up to the server.",
-					Flag = "Misc/FastRespawn",
-				})
-				Fast:Settings():Slider({
-					Name = "Death Camera",
-					Min = 0.5,
-					Max = 5,
-					Default = 0.5,
-					Decimals = 1,
-					Suffix = " s",
-					Tooltip = "How long you stay on your body before the respawn is asked for.",
-					Flag = "Misc/FastRespawn/Delay",
-				})
-
-				Section:Toggle({
-					Name = "Auto Fix Loading Screen",
-					Default = true,
-					Description = "If the loading screen stays up after you spawn, clears it. With no character for a while it opens the Play menu.",
-					Flag = "Misc/AutoFixLoading",
-				})
-				Section:Button({
-					Name = "Fix Respawn Screen",
-					Tooltip = "For when you are stuck on the loading screen after dying. Clears it, and if you have no character, opens the Play menu so you can spawn again.",
-					Callback = function()
-						if Game.FixRespawn then
-							Game.FixRespawn()
-						end
-					end,
-				})
-
-				Section:Toggle({
-					Name = "Respawn Teleport",
-					Default = false,
-					Tooltip = "After you die and respawn, moves you back to where you died. The server may refuse a jump that far.",
-					Warning = true,
-					Needs = "Upvalues",
-					Flag = "Misc/Respawn/Enabled",
-				})
-				Section:Slider({
-					Name = "Fall Height",
-					Min = 100,
-					Max = 1500,
-					Default = 300,
-					Suffix = " st",
-					Tooltip = "How high you are thrown. A smaller jump is less likely to be rubberbanded, a bigger fall hurts more.",
-					Flag = "Misc/Kill/Height",
-				})
-				Section:Slider({
-					Name = "Fall Speed",
-					Min = 100,
-					Max = 800,
-					Default = 400,
-					Suffix = " st/s",
-					Tooltip = "How fast you are thrown down, and the least speed you keep until you land. Faster kills sooner and in fewer tries, a speed the server will not accept is rubberbanded.",
-					Flag = "Misc/Kill/Speed",
-				})
-				Section:Button({
-					Name = "Force Kill",
-					Tooltip = "Throws you far up and lets you fall, trying again when the server puts you back. The game has no way to die on request.",
-					Callback = function()
-						Base.Window:Dialog({
-							Title = "Force Kill",
-							Text = "You will be thrown into the air and fall, again and again (up to 10 times) until it counts and you die. "
-								.. "You lose what you carry. Get out of any vehicle first.",
-							Confirm = "Kill Me",
-							Cancel = "Cancel",
-							Callback = function(Accepted)
-								if Accepted and Game.Teleport then
-									Game.Teleport.Kill()
-								end
-							end,
-						})
-					end,
-				})
-			end
-		end
-	end
-	function OnyxBundle.as()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-
-		-- Everything here works only from the driver's seat: that is when the game gives you control of the vehicle's physics.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Vehicle",
-				Icon = "car",
-			})
-
-			-- fly
-			do
-				local Section = Tab:Section({ Name = "Vehicle Fly", Icon = "globe", Side = 1 })
-
-				local Fly = Section:Toggle({
-					Name = "Vehicle Fly",
-					Default = false,
-					KeybindName = "Vehicle Fly",
-					Tooltip = "W and S fly where you look, A and D sideways, Space up, Left Control down. The server may notice a flying vehicle.",
-					Warning = true,
-					Flag = "Misc/Vehicle/Fly/Enabled",
-				})
-				Section:Slider({
-					Name = "Fly Speed",
-					Min = 10,
-					Max = 1000,
-					Default = 80,
-					Suffix = " st/s",
-					Tooltip = "How fast the vehicle flies.",
-					Flag = "Misc/Vehicle/Fly/Speed",
-				})
-				Section:Slider({
-					Name = "Ramp Time",
-					Min = 0.1,
-					Max = 5,
-					Default = 1.5,
-					Decimals = 1,
-					Suffix = " s",
-					Tooltip = "How long going from standing still to full speed takes, and the same to stop. Applies with Safe Flight off too. The server hurt the engine when the vehicle stopped dead from a very high speed, so a longer time is gentler.",
-					Flag = "Misc/Vehicle/Fly/Ramp",
-				})
-
-				local Limit = Section:Toggle({
-					Name = "Height Limit",
-					Default = true,
-					Tooltip = "Keeps the vehicle from rising more than this far above the ground, and brings it back down if it is higher. In case the server cannot take a vehicle that high.",
-					Flag = "Misc/Vehicle/Fly/Limit",
-				})
-				Section:Slider({
-					Name = "Max Height",
-					Min = 5,
-					Max = 300,
-					Default = 20,
-					Suffix = " st",
-					Tooltip = "How far above the ground the vehicle may go.",
-					Flag = "Misc/Vehicle/Fly/Height",
-				})
-				Section:Toggle({
-					Name = "Lower On Damage",
-					Default = true,
-					Tooltip = "When the vehicle is hurt while flying, lowers Max Height by a third (down to 5), at most every few seconds, and brings it down to that height. Keeps lowering until the hits stop.",
-					Flag = "Misc/Vehicle/Fly/LowerOnHit",
-				})
-				Section:Toggle({
-					Name = "Safe Flight",
-					Default = false,
-					Tooltip = "Stops in front of walls and the ground instead of hitting them, turns gently and lands softly when you turn fly off. Hard impacts and sudden stops are what wreck a vehicle.",
-					Flag = "Misc/Vehicle/Fly/Safe",
-				})
-				Section:Toggle({
-					Name = "Suppress Vehicle Step",
-					Default = false,
-					Tooltip = "Stops the game's own driving step while you fly. The game moves the wheels, steers and adds drag to your vehicle every frame. Off for the length of the flight, the wheels stand still and nothing drags on it. It is switched back on when you land or leave the seat.",
-					Flag = "Misc/Vehicle/Fly/NoStep",
-				})
-			end
-
-			-- handling
-			do
-				local Section = Tab:Section({ Name = "Handling", Icon = "gear", Side = 2 })
-
-				Section:Slider({
-					Name = "Top Speed",
-					Min = 0.5,
-					Max = 5,
-					Default = 1,
-					Decimals = 1,
-					Suffix = "x",
-					Tooltip = "Multiplies the top speed, forwards and in reverse. The server may notice speeds the vehicle cannot reach.",
-					Warning = true,
-					Flag = "Misc/Vehicle/Speed",
-				})
-				Section:Slider({
-					Name = "Acceleration",
-					Min = 0.5,
-					Max = 5,
-					Default = 1,
-					Decimals = 1,
-					Suffix = "x",
-					Tooltip = "Motor strength: how fast it gets up to speed and climbs hills.",
-					Warning = true,
-					Flag = "Misc/Vehicle/Torque",
-				})
-				Section:Slider({
-					Name = "Grip",
-					Min = 0.5,
-					Max = 3,
-					Default = 1,
-					Decimals = 1,
-					Suffix = "x",
-					Tooltip = "Tyre friction. Higher slides less in turns.",
-					Warning = true,
-					Flag = "Misc/Vehicle/Grip",
-				})
-				Section:Toggle({
-					Name = "All Terrain",
-					Default = false,
-					Tooltip = "Sand, mud and grass drive like a road.",
-					Warning = true,
-					Flag = "Misc/Vehicle/AllTerrain",
-				})
-				Section:Toggle({
-					Name = "Full Steering",
-					Default = false,
-					Tooltip = "Keeps the full turning angle at high speed.",
-					Warning = true,
-					Flag = "Misc/Vehicle/FullSteering",
-				})
-			end
-
-			-- utility
-			do
-				local Section = Tab:Section({ Name = "Driving Aids", Icon = "reset", Side = 2 })
-
-				Section:Toggle({
-					Name = "Keep Upright",
-					Default = false,
-					Tooltip = "Turns the vehicle back onto its wheels when it tips over.",
-					Warning = true,
-					Flag = "Misc/Vehicle/Upright",
-				})
-				Section:Toggle({
-					Name = "Always Drivable",
-					Default = false,
-					Tooltip = "Keeps the throttle working when the server says the vehicle can't drive, most likely no fuel or a broken engine. The server may notice.",
-					Warning = true,
-					Flag = "Misc/Vehicle/AlwaysDrivable",
-				})
-				Section:Toggle({
-					Name = "Ignore Tire Damage",
-					Default = false,
-					Tooltip = "Damaged wheels drive at full speed. Only the slowdown your own game applies is removed.",
-					Warning = true,
-					Needs = { "Hooks", "Upvalues" },
-					Flag = "Misc/Vehicle/NoTireDamage",
-				})
-				Section:Button({
-					Name = "Flip Upright",
-					Callback = function()
-						if Game.Vehicle then
-							Game.Vehicle.FlipUpright()
-						end
-					end,
-				})
-			end
-		end
-	end
-	function OnyxBundle.at()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Inventory",
-				Icon = "bag",
-			})
-
-			-- auto loot
-			do
-				local Section = Tab:Section({ Name = "Auto Loot", Icon = "cube", Side = 1 })
-
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Auto Loot",
-					Tooltip = "Takes what you are short of from the ground and from searched containers in the inventory's list. Turn on Auto Search and Instant Interact to have them searched for you. The server decides what you get.",
-					Flag = "Misc/Loot/Enabled",
-				})
-				Section:Toggle({
-					Name = "Floor Loot",
-					Default = true,
-					Tooltip = "Also takes what lies on the ground nearby.",
-					Flag = "Misc/Loot/Ground",
-				})
-				local Upgrade = Section:Toggle({
-					Name = "Upgrade Weapons",
-					Default = true,
-					Tooltip = "Swaps a held gun for one that scores at least 10% higher.",
-					Flag = "Misc/Loot/Upgrade",
-				})
-				Section:Dropdown({
-					Name = "Rank By",
-					Options = { "Damage Per Second", "Damage Per Shot", "Muzzle Velocity" },
-					Default = "Damage Per Second",
-					Flag = "Misc/Loot/RankBy",
-				})
-				Section:Toggle({
-					Name = "Gear And Clothing",
-					Default = true,
-					Tooltip = "Fills empty clothing and bag slots, and takes perk gear you don't have.",
-					Flag = "Misc/Loot/Gear",
-				})
-				Section:Slider({ Name = "Magazines Per Gun", Min = 0, Max = 10, Default = 3, Flag = "Misc/Loot/Mags" })
-				Section:Slider({ Name = "Loose Rounds", Min = 0, Max = 500, Default = 90, Flag = "Misc/Loot/Rounds" })
-				Section:Slider({ Name = "Medical Items", Min = 0, Max = 20, Default = 3, Flag = "Misc/Loot/Meds" })
-				Section:Slider({ Name = "Food", Min = 0, Max = 10, Default = 2, Flag = "Misc/Loot/Food" })
-				Section:Slider({ Name = "Drinks", Min = 0, Max = 10, Default = 2, Flag = "Misc/Loot/Drinks" })
-				Section:Slider({
-					Name = "Spare Guns",
-					Min = 0,
-					Max = 5,
-					Default = 0,
-					Tooltip = "Extra guns to carry in your bags, to sell or hand out.",
-					Flag = "Misc/Loot/SpareGuns",
-				})
-				Section:Slider({
-					Name = "Grab Delay",
-					Min = 0.2,
-					Max = 3,
-					Default = 0.6,
-					Decimals = 1,
-					Suffix = "s",
-					Flag = "Misc/Loot/Delay",
-				})
-			end
-
-			-- interact
-			do
-				local Section = Tab:Section({ Name = "Interact", Icon = "key", Side = 1 })
-
-				local Instant = Section:Toggle({
-					Name = "Instant Interact",
-					Default = false,
-					Tooltip = "No hold time on interaction prompts. Containers in the inventory's list start searching with a click, with no need to hold, and keep searching if you let go. The server times the search itself, so it can still take a moment.",
-					Needs = "Hooks",
-					Flag = "Misc/InstantUse",
-				})
-				Section:Toggle({
-					Name = "Auto Search",
-					Default = false,
-					Tooltip = "Starts searching each container in the inventory's list by itself while the inventory is open, one after another. Needs Instant Interact on.",
-					Needs = { "Hooks", "Modules" },
-					Flag = "Misc/Interact/AutoSearch",
-				})
-
-				Section:Toggle({
-					Name = "Interact Through Walls",
-					Default = false,
-					Tooltip = "Prompts stay available behind walls.",
-					Flag = "Misc/Interact/Walls",
-				})
-				Section:Toggle({
-					Name = "No Inventory Blur",
-					Default = false,
-					Tooltip = "Keeps the world sharp behind the inventory.",
-					Flag = "Misc/Interact/NoBlur",
-				})
-
-				Section:Button({
-					Name = "Organize Inventory",
-					Callback = function()
-						Game.Inventory.Organize()
-					end,
-				})
-
-				Section:Button({
-					Name = "Drop Everything",
-					Confirm = "Drop all items?",
-					Callback = function()
-						Game.Inventory.DumpAll()
-					end,
-				})
-			end
-
-			-- auto consume
-			do
-				local Section = Tab:Section({ Name = "Auto Consume", Icon = "check", Side = 2 })
-
-				local Enabled = Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Auto Consume",
-					Tooltip = "Eats, drinks and heals for you when a bar drops low enough.",
-					Flag = "Misc/Consume/Enabled",
-				})
-				Enabled:Settings():Toggle({
-					Name = "Notify On Use",
-					Default = true,
-					Tooltip = "A notification each time something is used.",
-					Flag = "Misc/Consume/Notify",
-				})
-
-				Section:Slider({
-					Name = "Drink Below",
-					Min = 5,
-					Max = 95,
-					Default = 40,
-					Suffix = "%",
-					Tooltip = "Drinks when hydration drops under this.",
-					Flag = "Misc/Consume/Drink",
-				})
-				Section:Slider({
-					Name = "Eat Below",
-					Min = 5,
-					Max = 95,
-					Default = 40,
-					Suffix = "%",
-					Tooltip = "Eats when energy drops under this.",
-					Flag = "Misc/Consume/Eat",
-				})
-				Section:Slider({
-					Name = "Heal Below",
-					Min = 5,
-					Max = 95,
-					Default = 50,
-					Suffix = "%",
-					Tooltip = "Heals when health drops under this.",
-					Flag = "Misc/Consume/Heal",
-				})
-				Section:Toggle({
-					Name = "Use Medical Too",
-					Default = false,
-					Tooltip = "Heals with bandages and medical items, not only food and drink.",
-					Flag = "Misc/Consume/Medical",
-				})
-			end
-		end
-	end
-	function OnyxBundle.au()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-
-		-- Read by Features/Misc/Utility.luau.
-		-- The menu's own watermark and hotkey list are switched in Settings > Menu, so they are not repeated here.
-		-- Rejoin and server hop are left out: AR2 servers are reserved servers, which a client cannot teleport into, and the
-		-- game's own "Return To Lobby" request is checked for who called it.
-		return function(self)
-			local Tab = Base.Window:Tab({
-				Name = "Utility",
-				Icon = "sliders",
-			})
-
-			-- session
-			do
-				local Section = Tab:Section({ Name = "Alerts", Icon = "gear", Side = 1 })
-				Section:Toggle({
-					Name = "Shot At Warning",
-					Default = false,
-					Color = Color3.fromRGB(255, 90, 60),
-					Tooltip = "An arrow and a notice when someone's shot passes close to your head. Squad mates and whitelisted players are left out.",
-					Needs = { "Upvalues", "Drawing" },
-					Flag = "Misc/ShotWarning",
-				})
-
-				Section:Toggle({
-					Name = "Join Alerts",
-					Default = false,
-					Tooltip = "A notification when someone joins or leaves.",
-					Flag = "Misc/JoinAlerts",
-				})
-				local Staff = Section:Toggle({
-					Name = "Staff Alert",
-					Default = true,
-					Tooltip = "A notification when a moderator, administrator, developer or tester is in your server, with their rank.",
-					Flag = "Misc/Staff/Alert",
-					Callback = function(Value)
-						-- switched on: look at everyone again and announce the staff who are here now
-						if Value and Game.StaffCheck then
-							Game.StaffCheck()
-						end
-					end,
-				})
-				local StaffSettings = Staff:Settings()
-				StaffSettings:Toggle({
-					Name = "Leave Server",
-					Default = false,
-					Tooltip = "Leaves the game as soon as one is found. Testers count too.",
-					Flag = "Misc/Staff/Leave",
-				})
-				StaffSettings:Toggle({
-					Name = "Unload On Detection",
-					Default = false,
-					Tooltip = "Unloads the script when one is found or already here. Testers count too.",
-					Flag = "Misc/Staff/Unload",
-				})
-
-				local Nearby = Section:Toggle({
-					Name = "Nearby Player Alert",
-					Default = true,
-					Tooltip = "A notification when a player comes within range. Squad mates are left out.",
-					Flag = "Misc/NearbyPlayer",
-				})
-				Nearby:Settings():Slider({
-					Name = "Range",
-					Min = 20,
-					Max = 500,
-					Default = 120,
-					Suffix = " st",
-					Tooltip = "How close a player has to get.",
-					Flag = "Misc/NearbyPlayer/Range",
-				})
-
-				local Low = Section:Toggle({
-					Name = "Low Health Alert",
-					Default = true,
-					Tooltip = "A notification when your health drops under the set share.",
-					Flag = "Misc/LowHealth",
-				})
-				Low:Settings():Slider({
-					Name = "Threshold",
-					Min = 5,
-					Max = 80,
-					Default = 35,
-					Suffix = "%",
-					Tooltip = "The share of full health.",
-					Flag = "Misc/LowHealth/Threshold",
-				})
-			end
-
-			-- auto ping
-			do
-				local Section = Tab:Section({ Name = "Auto Ping", Icon = "search", Side = 1 })
-				Section:Toggle({
-					Name = "Enabled",
-					Default = false,
-					KeybindName = "Auto Ping",
-					Tooltip = "Pings silent aim's target for your squad when you can see them, with the ping type you last used.",
-					Flag = "Combat/Ping/Enabled",
-				})
-				Section:Slider({
-					Name = "Max Distance",
-					Min = 50,
-					Max = 1000,
-					Default = 300,
-					Suffix = "st",
-					Flag = "Combat/Ping/Distance",
-				})
-				Section:Slider({
-					Name = "Interval",
-					Min = 1,
-					Max = 15,
-					Default = 4,
-					Suffix = "s",
-					Flag = "Combat/Ping/Interval",
-				})
-			end
-
-			-- privacy
-			do
-				local Section = Tab:Section({ Name = "Privacy", Icon = "user", Side = 1 })
-
-				local Hide = Section:Toggle({
-					Name = "Hide Name",
-					Default = false,
-					Tooltip = "Swaps your name in the game's and Roblox's menus, chat and player list. Only on your screen: everyone else still sees the real one.",
-					Flag = "Misc/Privacy",
-				})
-				Hide:Settings():Toggle({
-					Name = "Hide Avatar",
-					Default = true,
-					Tooltip = "Blanks your profile picture in the menus too. Your character looks the same.",
-					Flag = "Misc/Privacy/Avatar",
-				})
-				Section:Textbox({
-					Name = "Shown As",
-					Placeholder = "Player",
-					Default = "Player",
-					Tooltip = "The name shown in place of yours.",
-					Flag = "Misc/Privacy/Name",
-				})
-
-				local Others = Section:Toggle({
-					Name = "Hide Other Names",
-					Default = false,
-					Tooltip = "Everyone else shows as Player 1, Player 2 and so on, on your screen only. ESP and this menu too.",
-					Flag = "Misc/Privacy/Others",
-				})
-				Others:Settings():Toggle({
-					Name = "Hide Their Avatars",
-					Default = true,
-					Tooltip = "Blanks their profile pictures in the menus too.",
-					Flag = "Misc/Privacy/Faces",
-				})
-				Section:Toggle({
-					Name = "Hide Server Name",
-					Default = false,
-					Tooltip = "Hides this server's name, ID and location on your screen, so a video or stream does not give it away.",
-					Flag = "Misc/Privacy/Server",
-				})
-				Section:Toggle({
-					Name = "Invite Blocker",
-					Default = false,
-					Tooltip = "Declines squad invites as they arrive: no invite card, no sound, and the squad list stays closed.",
-					Needs = "Upvalues",
-					Flag = "Misc/InviteBlocker",
-				})
-			end
-
-			-- staff
-			do
-				local Section = Tab:Section({ Name = "Staff", Icon = "user", Side = 1 })
-
-				-- shows only players the lookup in Features/Misc/Utility found a staff rank for, with the rank on their row. Not
-				-- saved in configs: it is who is here right now.
-				Game.StaffList = Section:PlayerList({
-					Name = "Staff",
-					Actions = {},
-					Search = false,
-					Height = 4 * 30 + 4,
-					Empty = "No staff in the server",
-					NoSave = true,
-					Filter = function(Player)
-						return Game.StaffRanks ~= nil and Game.StaffRanks[Player] ~= nil
-					end,
-					TagColors = {
-						Contractor = Color3.fromRGB(120, 170, 220),
-						Tester = Color3.fromRGB(120, 170, 220),
-						Moderator = Color3.fromRGB(240, 170, 80),
-						["Senior Moderator"] = Color3.fromRGB(240, 170, 80),
-						Administrator = Color3.fromRGB(230, 88, 88),
-						["Chief Administrator"] = Color3.fromRGB(230, 88, 88),
-						Developer = Color3.fromRGB(230, 88, 88),
-					},
-				})
-			end
-
-			-- spectate
-			do
-				local Section = Tab:Section({ Name = "Spectate", Icon = "user", Side = 2, Needs = "Hooks" })
-
-				-- spectating is on while Game.SpectateTarget is set: the Spectate button sets it and Stop clears it
-				Section:PlayerList({
-					Name = "Players",
-					Actions = { "Spectate" },
-					Momentary = { "Spectate" },
-					Callback = function(Player)
-						-- already watching someone: switching players needs no new warning
-						if Game.SpectateTarget then
-							Game.SpectateTarget = Player
-							return
-						end
-
-						Base.Window:Dialog({
-							Title = "Spectate",
-							Text = "Spectating loads the map around the other player while your own character stays where it is. "
-								.. "This can cause lag, missing or late rendering and brief frame drops, especially when they are far away. "
-								.. "Press Stop Spectating to bring your view back.",
-							Confirm = "Continue",
-							Cancel = "Cancel",
-							Callback = function(Accepted)
-								if Accepted then
-									Game.SpectateTarget = Player
-								end
-							end,
-						})
-					end,
-				})
-
-				Section:Segmented({
-					Name = "View",
-					Options = { "Third Person", "First Person" },
-					Default = "Third Person",
-					Tooltip = "Watch from behind them or through their eyes.",
-					Flag = "Misc/Spectate/View",
-				})
-				Section:Slider({
-					Name = "Distance",
-					Min = 4,
-					Max = 40,
-					Default = 12,
-					Suffix = "st",
-					Tooltip = "How far behind them the camera sits.",
-					Flag = "Misc/Spectate/Distance",
-					DependsOn = "Misc/Spectate/View",
-					DependsValue = "Third Person",
-				})
-
-				Section:Toggle({
-					Name = "Info Panel",
-					Default = true,
-					Tooltip = "Everything the server sends about them, on screen while you watch. Their inventory is not asked for.",
-					Flag = "Misc/Spectate/Info",
-				})
-
-				Base.SpectateCard = Base.Window:Card({
-					Title = "Spectating",
-					Icon = "user",
-					Width = 260,
-					Rows = 48,
-					LabelWidth = 104,
-					Top = 0.08,
-					Empty = "Not spectating anyone",
-					Shown = function()
-						return Base.Flags["Misc/Spectate/Info"].Value == true
-					end,
-				})
-
-				-- the list's own buttons only work with someone selected, this one always does
-				Section:Button({
-					Name = "Stop Spectating",
-					Callback = function()
-						Game.SpectateTarget = nil
-					end,
-				})
-			end
-		end
-	end
-	function OnyxBundle.av()
-		-- tracks threads, connections and drawings so they are all released on cleanup
-
-		local Tracker = { Threads = {}, Drawings = {}, Connections = {} }
-
-		local Base = OnyxBundle.load("aa")
-
-		function Tracker.NewThread(Callback, ...)
-			local Thread = task.spawn(Callback, ...)
-			table.insert(Tracker.Threads, Thread)
-			return Thread
-		end
-
-		function Tracker.Drawing(Type: string, Properties: {})
-			local Object = Drawing.new(Type)
-			for Property, Value in Properties do
-				Object[Property] = Value
-			end
-
-			table.insert(Tracker.Drawings, Object)
-			return Object
-		end
-
-		function Tracker.Connection(Connection)
-			table.insert(Tracker.Connections, Connection)
-			return Connection
-		end
-
-		function Tracker.Cleanup()
-			for _, Thread in Tracker.Threads do
-				if coroutine.status(Thread) ~= "dead" then
-					-- a thread that cannot be stopped is an error, and everything after it has to be released all the same
-					pcall(task.cancel, Thread)
-				end
-			end
-
-			for _, Connection in Tracker.Connections do
-				pcall(Connection.Disconnect, Connection)
-			end
-
-			for _, Draw in Tracker.Drawings do
-				pcall(function()
-					Draw:Remove()
-				end)
-			end
-
-			table.clear(Tracker.Threads)
-			table.clear(Tracker.Drawings)
-			table.clear(Tracker.Connections)
-		end
-
-		Base.OnCleanup(function()
-			Tracker.Cleanup()
-		end)
-
-		return Tracker
-	end
-	function OnyxBundle.aw()
 		--[[
 	The executor's immediate drawing (DrawingImmediate), or for an executor without it the same calls done with drawing
 	objects (Drawing.new). Nil when the executor can draw neither way.
@@ -21092,16 +17287,16 @@ do
 
 		return Immediate
 	end
-	function OnyxBundle.ax()
+	function OnyxBundle.am()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local GuiService = game:GetService("GuiService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Targeting = OnyxBundle.load("ab")
-		local Ballistics = OnyxBundle.load("ad")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Targeting = OnyxBundle.load("ad")
+		local Ballistics = OnyxBundle.load("af")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -21110,7 +17305,7 @@ do
 		local MaxPitch = math.rad(80) -- the game clamps its pitch to this
 		local AimPriority = 9 -- the game's camera steps at render priority 10, the angles are changed just before it
 
-		local Immediate = OnyxBundle.load("aw")
+		local Immediate = OnyxBundle.load("al")
 		local PaintLayer = 3
 
 		-- The game's character camera is a module that writes Camera.CFrame itself every frame, from a table { Pitch, Yaw }
@@ -21129,6 +17324,9 @@ do
 				local Camera = Cameras:GetCamera("Character")
 				if not Camera or Cameras:GetCurrent() ~= Camera then
 					return nil, nil
+				end
+				if Game.Missing then
+					return Camera, Camera.Angles
 				end
 
 				local Step = Camera.Step
@@ -21197,7 +17395,7 @@ do
 				local Priority = States["Combat/Selection/Target"].Value
 				-- the same parts as silent aim; "Mixed" is a roll per shot, so the camera takes the head
 				local HitPart = Game.HitParts[States["Combat/Silent/Part"].Value] or Game.HitParts.Head
-				local Zombies = workspace:FindFirstChild("Zombies")
+				local Zombies = Game.Folder("Zombies")
 
 				return Targeting.GetClosest({
 					Radius = States["Combat/Selection/Distance"].Value,
@@ -21369,8 +17567,8 @@ do
 				local View = workspace.CurrentCamera.CFrame
 				local Range = States["Combat/Selection/Distance"].Value
 				local Enabled = States["Combat/Selection/Checks"].Value
-				local Characters = workspace:FindFirstChild("Characters")
-				local Zombies = Enabled["Include Zombies"] and workspace:FindFirstChild("Zombies") or nil
+				local Characters = Game.Folder("Characters")
+				local Zombies = Enabled["Include Zombies"] and Game.Folder("Zombies") or nil
 
 				local Params = RaycastParams.new()
 				local List = {}
@@ -21382,8 +17580,13 @@ do
 				else
 					-- walls are not in the cast, only characters (and zombies)
 					Params.FilterType = Enum.RaycastFilterType.Include
-					table.insert(List, Characters)
-					table.insert(List, Zombies)
+					for _, Folder in { Characters, Zombies } do
+						if Game.Missing then
+							table.move(Folder:GetChildren(), 1, #Folder:GetChildren(), #List + 1, List)
+						else
+							table.insert(List, Folder)
+						end
+					end
 				end
 				Params.FilterDescendantsInstances = List
 
@@ -21393,7 +17596,7 @@ do
 				end
 
 				local Model = Result.Instance
-				while Model and Model.Parent ~= Characters and (not Zombies or Model.Parent ~= Zombies) do
+				while Model and not Game.InFolder(Characters, Model) and not Game.InFolder(Zombies, Model) do
 					Model = Model.Parent
 				end
 
@@ -21402,7 +17605,7 @@ do
 				end
 
 				local Player = Players:GetPlayerFromCharacter(Model)
-				if Model.Parent == Characters and (not Player or Player == LocalPlayer) then
+				if Game.InFolder(Characters, Model) and (not Player or Player == LocalPlayer) then
 					return nil
 				end
 
@@ -21817,336 +18020,315 @@ do
 			end
 		end
 	end
-	function OnyxBundle.ay()
-		local RunService = game:GetService("RunService")
-		local UserInputService = game:GetService("UserInputService")
+	function OnyxBundle.an()
 		local Base = OnyxBundle.load("aa")
-		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
-		local Targeting = OnyxBundle.load("ab")
-		local States = Base.Flags
-
-		return function(self)
-			-- A drawing object redraws on every property write, even one that changes nothing, so each is only written when
-			-- the value differs from what was written before.
-			local function Write(Object, Cache, Property, Value)
-				if Cache[Property] ~= Value then
-					Cache[Property] = Value
-					Object[Property] = Value
-				end
-			end
-
-			do -- auto ping
-				-- A world ping is a position and the type from your ping wheel, sent as the game sends it ("Set World Ping",
-				-- Classes/Characters.lua tryWorldPing). Your squad sees it. It goes out through pcall so that the caller the
-				-- game's tamper check notes is a C function, like the other packets sent from here.
-				local LastPing = 0
-
-				local function Ping()
-					local Now = os.clock()
-					if Now - LastPing < States["Combat/Ping/Interval"].Value then
-						return
-					end
-
-					local Current = Game.Classes.Players.get()
-					local Character = Current and Current.Character
-					if not Character or Character.Destroyed then
-						return
-					end
-
-					-- silent aim's target: the same field of view, checks and priority
-					local Target, Part = Game.GetTarget()
-					local Zombies = workspace:FindFirstChild("Zombies")
-					if not Part or not Part.Parent or (Zombies and Part:IsDescendantOf(Zombies)) then
-						return
-					end
-
-					local Model = Part:FindFirstAncestorOfClass("Model")
-					local Root = Model and Model:FindFirstChild("HumanoidRootPart")
-					if
-						not Root
-						or (Root.Position - Character.RootPart.Position).Magnitude
-							> States["Combat/Ping/Distance"].Value
-					then
-						return
-					end
-
-					if not Targeting.IsVisible(Target, Model, Part) then
-						return
-					end
-
-					local Index = Character.LastPingIndex or Character.DefaultPingIndex
-					if not Index then
-						return
-					end
-
-					LastPing = Now
-					local Network = Game.Libraries.Network
-					pcall(Network.Send, Network, "Set World Ping", Index, Root.Position)
-				end
-
-				Tracker.NewThread(function()
-					while true do
-						task.wait(0.2)
-
-						if States["Combat/Ping/Enabled"].Value then
-							local Ok, Problem = pcall(Ping)
-							if not Ok then
-								warn("[Onyx] auto ping: " .. tostring(Problem))
-								task.wait(5)
-							end
-						end
-					end
-				end)
-			end
-
-			if Support.Drawing then -- target line
-				local Line = Tracker.Drawing("Line", {
-					Visible = false,
-					Thickness = 1,
-					Color = States["Combat/Silent/Line/Visible"].Color.Value,
-					Transparency = 1 - States["Combat/Silent/Line/Visible"].Color.Alpha,
-				})
-				local Cache = { Visible = false }
-
-				Tracker.Connection(RunService.RenderStepped:Connect(function()
-					local Toggle = States["Combat/Silent/Line/Visible"]
-					local Target, Part
-					if Toggle.Value and States["Combat/Silent/Enabled"].Value then
-						Target, Part = Game.GetTarget()
-					end
-
-					if not Part then
-						Write(Line, Cache, "Visible", false)
-						return
-					end
-
-					local Camera = workspace.CurrentCamera
-					local Size = Camera.ViewportSize
-					local Origin = States["Combat/Silent/Line/Origin"].Value
-					local From = if Origin == "Mouse"
-						then UserInputService:GetMouseLocation()
-						elseif Origin == "Center" then Size / 2
-						else Vector2.new(Size.X / 2, Size.Y)
-
-					local Point, OnScreen = Camera:WorldToViewportPoint(Part.Position)
-
-					Write(Line, Cache, "From", From)
-					Write(Line, Cache, "To", Vector2.new(Point.X, Point.Y))
-					Write(Line, Cache, "Color", Toggle.Color.Value)
-					Write(Line, Cache, "Transparency", 1 - Toggle.Color.Alpha)
-					Write(Line, Cache, "Visible", OnScreen)
-				end))
-			end
-
-			if Support.Drawing then -- fov circle
-				local Circle = Tracker.Drawing("Circle", {
-					Visible = States["Combat/Silent/FOV/Visible"].Value and States["Combat/Silent/FOV/Enabled"].Value,
-					Radius = States["Combat/Silent/FOV/Radius"].Value,
-					Thickness = 1,
-					NumSides = 64,
-					Color = States["Combat/Silent/FOV/Visible"].Color.Value,
-					Transparency = 1 - States["Combat/Silent/FOV/Visible"].Color.Alpha,
-					Filled = false,
-				}) :: DrawingCircle
-				local Cache = {}
-
-				Tracker.Connection(RunService.RenderStepped:Connect(function()
-					-- the circle only means something while the FOV limit is on
-					local Visible = States["Combat/Silent/FOV/Visible"].Value
-						and States["Combat/Silent/FOV/Enabled"].Value
-					Write(Circle, Cache, "Visible", Visible)
-
-					-- nothing about a hidden circle is kept up to date
-					if not Visible then
-						return
-					end
-
-					-- with the mouse locked (first person) it stays where it is, and the circle is left alone
-					Write(Circle, Cache, "Position", UserInputService:GetMouseLocation())
-					Write(Circle, Cache, "Radius", States["Combat/Silent/FOV/Radius"].Value)
-					Write(Circle, Cache, "Color", States["Combat/Silent/FOV/Visible"].Color.Value)
-					Write(Circle, Cache, "Transparency", 1 - States["Combat/Silent/FOV/Visible"].Color.Alpha)
-				end))
-			end
-		end
-	end
-	function OnyxBundle.az()
-		local RunService = game:GetService("RunService")
-		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-		local Targeting = OnyxBundle.load("ab")
-		local Motion = OnyxBundle.load("ac")
-		local Ballistics = OnyxBundle.load("ad")
-		local States = Base.Flags
 
 		return function()
-			if typeof(mousemoverel) ~= "function" then
-				Base.Notify("Aimbot needs mousemoverel, which your executor does not have.", "info")
-				return
+			local Tab = Base.Window:Tab({
+				Name = "Weapons",
+				Icon = "bullet",
+			})
+
+			-- gun mods
+			do
+				local Section = Tab:Section({ Name = "Gun Mods", Icon = "bullet", Side = 1 })
+
+				local NoRecoil = Section:Toggle({
+					Name = "No Recoil",
+					Default = false,
+					Tooltip = "Removes the kick your gun and camera get when you fire.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/NoRecoil",
+				})
+
+				-- a partial cut, only meaningful while No Recoil is off
+				Section:Slider({
+					Name = "Recoil Reduction",
+					Min = 0,
+					Max = 100,
+					Default = 0,
+					Suffix = "%",
+					Tooltip = "Cuts the kick by this share instead of removing it.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/RecoilReduction",
+				})
+
+				Section:Toggle({
+					Name = "No Sway",
+					Default = false,
+					Tooltip = "Holds the gun still: no bob from walking, no lag behind your mouse, no dip on crouching. This is where a scoped shot points. Recoil is its own option.",
+					Flag = "Combat/Guns/NoSway",
+				})
+
+				Section:Toggle({
+					Name = "All Fire Modes",
+					Default = false,
+					Tooltip = "Every gun can switch between semi, burst and automatic. The server may not agree with modes a gun does not have.",
+					Flag = "Combat/Guns/AllFireModes",
+				})
+
+				Section:Toggle({
+					Name = "Always Suppressed",
+					Default = false,
+					Tooltip = "No tracer and a quieter sound on your screen.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/Suppressed",
+				})
 			end
 
-			local Step = "Onyx Aim"
-			local Locked = nil
-			local Focused = true
-			local Rest = Vector2.zero -- sub-pixel movement carried to the next frame
-			local Warned = false
+			-- bullet mods
+			do
+				local Section = Tab:Section({ Name = "Bullet Mods", Icon = "bomb", Side = 1 })
 
-			local Circle = nil
-			if typeof(Drawing) == "table" then
-				Circle = Drawing.new("Circle")
-				Circle.Thickness = 1
-				Circle.NumSides = 64
-				Circle.Filled = false
-				Circle.Color = Color3.fromRGB(255, 255, 255)
-				Circle.Visible = false
+				local Wallbang = Section:Toggle({
+					Name = "Wallbang",
+					Default = false,
+					Tooltip = "Shots go through walls when a player or zombie is behind them. Missed shots still hit walls. The server may reject hits through walls.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/Wallbang",
+				})
+
+				Wallbang:Settings():Slider({
+					Name = "Max Walls",
+					Min = 1,
+					Max = 20,
+					Default = 8,
+					Tooltip = "The most walls one shot goes through. A path with more is left as a normal shot.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/Wallbang/Max",
+				})
+
+				local Manipulation = Section:Toggle({
+					Name = "Manipulation",
+					Default = false,
+					Tooltip = "When a shot is blocked, aims at a part or edge of the target that is not, and if need be starts it from around your head where the way is clear. Targets it can reach behind cover are picked too. The server may refuse it.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/Manipulation",
+				})
+
+				Section:Slider({
+					Name = "Shift Distance",
+					Min = 1.5,
+					Max = 10.5,
+					Default = 4.5,
+					Decimals = 1,
+					Suffix = "st",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/ManipulationRange",
+				})
+
+				local LoadTargets = Section:Toggle({
+					Name = "Load Far Targets",
+					Default = false,
+					Tooltip = "Shooting at someone far away builds the map around them and draws their character as if near, for a while. How often the server updates where they are is up to it.",
+					Needs = { "Hooks", "Upvalues" },
+					Flag = "Combat/Guns/LoadTargets",
+				})
+
+				LoadTargets:Settings():Slider({
+					Name = "Keep Loaded",
+					Min = 5,
+					Max = 60,
+					Default = 15,
+					Suffix = " s",
+					Tooltip = "How long after your last shot at them.",
+					Needs = { "Hooks", "Upvalues" },
+					Flag = "Combat/Guns/LoadTargets/Time",
+				})
+
+				Section:Toggle({
+					Name = "Shoot From Inventory",
+					Default = false,
+					KeybindName = "Shoot From Inventory",
+					Tooltip = "Shoot a gun you carry without taking it out, while your hands hold no gun. The ragebot does it too, and Auto Reload reloads it where it is.",
+					Warning = true,
+					Needs = "Hooks",
+					Flag = "Combat/Guns/FromInventory",
+				})
+
+				Section:Toggle({
+					Name = "Always Head",
+					Default = false,
+					Tooltip = "Shots on a player or zombie count as headshots.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/AlwaysHead",
+				})
 			end
 
-			local function Pick()
-				local Filters = { Targeting.Allowed }
-				if States["Aim/Squad"].Value then
-					table.insert(Filters, Game.Checks["Team Check"])
-				end
-				if States["Aim/Visible"].Value then
-					table.insert(Filters, Game.Checks["Visible Only"])
-				end
+			-- reloading and ammo
+			do
+				local Section = Tab:Section({ Name = "Reloading and Ammo", Icon = "cube", Side = 2 })
 
-				local Options = {
-					Radius = States["Aim/Distance"].Value,
-					FOV = States["Aim/FOV"].Value,
-					Filters = Filters,
-					Mode = "Mouse",
-					Parts = if States["Aim/Head"].Value then { "Head" } else { "UpperTorso", "Torso" },
-				}
+				Section:Toggle({
+					Name = "Instant Reload",
+					Default = false,
+					Tooltip = "Finishes a reload straight away.",
+					Needs = "Hooks",
+					Flag = "Combat/Guns/InstantReload",
+				})
 
-				-- stay on the current target while it still passes every check
-				if Locked then
-					local Only = table.clone(Options)
-					Only.Filters = table.clone(Filters)
-					table.insert(Only.Filters, 1, function(_, Character)
-						return Character == Locked
-					end)
+				Section:Toggle({
+					Name = "Switch When Empty",
+					Default = false,
+					Tooltip = "When your gun runs dry, takes out your other primary or secondary that still has rounds, instead of reloading.",
+					Flag = "Combat/Guns/AutoSwitch",
+				})
 
-					local Character, Part = Targeting.GetClosest(Only)
-					if Character then
-						return Character, Part
-					end
-				end
+				Section:Toggle({
+					Name = "Auto Reload",
+					Default = false,
+					Tooltip = "Reloads by itself when your gun runs empty.",
+					Flag = "Combat/Guns/AutoReload",
+				})
 
-				return Targeting.GetClosest(Options)
+				Section:Toggle({
+					Name = "Keep Firing",
+					Default = true,
+					Tooltip = "Holding the fire button on an automatic gun keeps shooting after a reload, without letting go.",
+					Flag = "Combat/Guns/KeepFiring",
+				})
+
+				local Fill = Section:Toggle({
+					Name = "Auto Fill Mags",
+					Default = false,
+					Tooltip = "Fills empty magazines from the ammo you carry.",
+					Flag = "Combat/Guns/AutoFillMags",
+				})
+
+				Section:Slider({
+					Name = "Minimum Rounds",
+					Min = 1,
+					Max = 60,
+					Default = 10,
+					Tooltip = "A magazine is only filled when at least this many rounds would go into it.",
+					Flag = "Combat/Guns/MinFillRounds",
+				})
+
+				Section:Toggle({
+					Name = "Grab Ground Ammo",
+					Default = false,
+					Tooltip = "Picks up ammo within reach when you have room for it.",
+					Needs = "Upvalues",
+					Flag = "Combat/Guns/GrabAmmo",
+				})
 			end
 
-			local function AimPoint(Character, Part)
-				local Root = Character:FindFirstChild("HumanoidRootPart")
-				if not Root or Game.Missing or not States["Aim/Prediction"].Value then
-					return Part.Position
-				end
+			-- hitbox expander
+			do
+				local Section = Tab:Section({ Name = "Hitbox Expander", Icon = "cube", Side = 2, Needs = "Hooks" })
 
-				Motion.Record(Character, Root.Position)
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					Keybind = Enum.KeyCode.H,
+					KeybindName = "Hitbox Expander",
+					Color = Color3.fromRGB(255, 90, 90),
+					ColorAlpha = 0.6,
+					Tooltip = "Makes enemy heads bigger so shots land more easily.",
+					Flag = "Combat/Hitbox/Enabled",
+				})
 
-				local Current = Game.Classes.Players.get()
-				local Gun = Game.ActiveGun(Current and Current.Character)
-				if not Gun or not Gun.FireConfig then
-					return Part.Position
-				end
+				local Settings = Enabled:Settings()
+				Settings:Toggle({
+					Name = "Visualize",
+					Default = true,
+					Tooltip = "Shows the enlarged heads.",
+					Flag = "Combat/Hitbox/Visualize",
+				})
+				Settings:Segmented({
+					Name = "Material",
+					Options = { "Neon", "Glass", "Flat" },
+					Default = "Glass",
+					Tooltip = "How the shown heads look.",
+					Flag = "Combat/Hitbox/Material",
+				})
+				Settings:Slider({
+					Name = "Update Every",
+					Min = 0,
+					Max = 1000,
+					Default = 100,
+					Suffix = "ms",
+					Tooltip = "Higher is lighter on FPS.",
+					Flag = "Combat/Hitbox/Rate",
+				})
 
-				local Velocity = Motion.GetVelocity(Character)
-				local Flat = Vector3.new(Velocity.X, 0, Velocity.Z)
-				local _, _, Point = Ballistics.Solve(
-					workspace.CurrentCamera.CFrame.Position,
-					Part.Position,
-					function(Time)
-						return Flat * Time
-					end,
-					Game.MuzzleSpeed(Gun),
-					Vector3.new(0, Game.Configs.Globals.ProjectileGravity, 0)
-				)
-
-				return Point or Part.Position
+				Section:Slider({
+					Name = "Head Size",
+					Min = 0,
+					Max = 100,
+					Default = 0,
+					Suffix = "st",
+					Tooltip = "Edge length of the enlarged head. Anything smaller than the real head leaves it alone.",
+					Flag = "Combat/Hitbox/Multiplier",
+				})
+				Section:Chips({
+					Name = "Apply To",
+					Options = { "Players", "Zombies", "Teammates" },
+					Default = { "Players" },
+					Multi = true,
+					Flag = "Combat/Hitbox/Targets",
+					Tooltip = "Whose heads are enlarged.",
+				})
+				Section:Slider({
+					Name = "Range",
+					Min = 50,
+					Max = 2000,
+					Default = 500,
+					Suffix = "st",
+					Tooltip = "Only heads this close are enlarged.",
+					Flag = "Combat/Hitbox/Range",
+				})
 			end
 
-			local function Update(Delta)
-				local Camera = workspace.CurrentCamera
-				local Mouse = UserInputService:GetMouseLocation()
-				local Enabled = States["Aim/Enabled"].Value
+			-- grenades
+			do
+				local Section = Tab:Section({ Name = "Grenades", Icon = "bomb", Side = 2 })
 
-				if Circle then
-					Circle.Visible = Enabled and States["Aim/ShowFOV"].Value
-					Circle.Position = Mouse
-					Circle.Radius = States["Aim/FOV"].Value
-				end
-
-				if
-					not Enabled
-					or not Camera
-					or not Focused
-					or UserInputService:GetFocusedTextBox()
-					or not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-				then
-					Locked, Rest = nil, Vector2.zero
-					return
-				end
-
-				local Character, Part = Pick()
-				Locked = Character
-				if not Character or not Part then
-					Rest = Vector2.zero
-					return
-				end
-
-				local Screen, OnScreen = Camera:WorldToViewportPoint(AimPoint(Character, Part))
-				if not OnScreen then
-					return
-				end
-
-				local Alpha = 1 - math.exp(-States["Aim/Speed"].Value * Delta)
-				local Move = (Vector2.new(Screen.X, Screen.Y) - Mouse) * Alpha + Rest
-				if Move.X ~= Move.X or Move.Y ~= Move.Y then
-					return
-				end
-
-				local X, Y = math.round(Move.X), math.round(Move.Y)
-				Rest = Move - Vector2.new(X, Y)
-				if X ~= 0 or Y ~= 0 then
-					mousemoverel(X, Y)
-				end
+				local Throw = Section:Toggle({
+					Name = "Grenade Aim",
+					Default = false,
+					Tooltip = "Lands grenades on the selected target, leading it while it runs. With Silent Aim's Use FOV on, only targets inside that circle.",
+					Flag = "Combat/Grenades/ThrowAim",
+				})
+				Throw:Settings():Slider({
+					Name = "Aim Hold Tail",
+					Min = 0,
+					Max = 1,
+					Default = 0.4,
+					Decimals = 2,
+					Suffix = "s",
+					Tooltip = "How long the aim is kept after you let go.",
+					Flag = "Combat/Grenades/HoldTail",
+				})
+				Section:Slider({
+					Name = "Range",
+					Min = 10,
+					Max = 150,
+					Default = 60,
+					Suffix = "st",
+					Tooltip = "Only targets this close are aimed at.",
+					Flag = "Combat/Grenades/Range",
+				})
+				Section:Slider({
+					Name = "Tolerance",
+					Min = 1,
+					Max = 10,
+					Default = 2,
+					Suffix = "st",
+					Tooltip = "Only aimed when the simulated landing is this close to the target.",
+					Flag = "Combat/Grenades/Tolerance",
+				})
 			end
-
-			RunService:BindToRenderStep(Step, Enum.RenderPriority.Camera.Value + 1, function(Delta)
-				local Ok, Error = pcall(Update, Delta)
-				if not Ok and not Warned then
-					Warned = true
-					warn(`[Onyx] aimbot: {Error}`)
-				end
-			end)
-
-			local Gained = UserInputService.WindowFocused:Connect(function()
-				Focused = true
-			end)
-			local Lost = UserInputService.WindowFocusReleased:Connect(function()
-				Focused = false
-			end)
-
-			Base.OnCleanup(function()
-				RunService:UnbindFromRenderStep(Step)
-				Gained:Disconnect()
-				Lost:Disconnect()
-				if Circle then
-					Circle:Remove()
-				end
-			end)
 		end
 	end
-	function OnyxBundle.aA()
+	function OnyxBundle.ao()
 		local RunService = game:GetService("RunService")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Targeting = OnyxBundle.load("ab")
-		local Ballistics = OnyxBundle.load("ad")
-		local Motion = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Targeting = OnyxBundle.load("ad")
+		local Ballistics = OnyxBundle.load("af")
+		local Motion = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local BindName = "Onyx Throw Aim"
@@ -22329,15 +18511,15 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.aB()
+	function OnyxBundle.ap()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local GuiService = game:GetService("GuiService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local AllModes = { "Semiautomatic", "Burst", "Automatic" }
@@ -23326,7 +19508,7 @@ do
 				Shooter(Trigger)
 			end))
 
-			-- what the ragebot (Features/Combat/Ragebot.luau) and the aim features use
+			-- what the ragebot (Tabs/Ragebot/Ragebot.luau) and the aim features use
 			Game.Holster = {
 				-- the gun that would be fired from the inventory, nil while your hands hold one or this is off
 				Gun = function(Character)
@@ -23598,608 +19780,14 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aC()
-		local Base = OnyxBundle.load("aa")
-		local Support = OnyxBundle.load("b")
-		local Hooks = { Live = {} }
-		Hooks.__index = Hooks
-
-		function Hooks.new(Target, Hook)
-			assert(typeof(Target) == "function", "function_to_hook must be a function.")
-			assert(typeof(Hook) == "function", "hook must be a function.")
-
-			local self = setmetatable({
-				Function = Target,
-				Hook = Hook,
-				Reference = nil,
-			}, Hooks)
-
-			-- without hookfunction nothing is replaced, and the game's function is the only one there is
-			if not Support.Hooks then
-				self.Reference = Target
-				return self
-			end
-
-			self:Enable()
-			return self
-		end
-
-		function Hooks:IsActive()
-			return Hooks.Live[self.Function] == self
-		end
-
-		function Hooks:Enable()
-			if self:IsActive() or not Support.Hooks then
-				return
-			end
-
-			if typeof(isfunctionhooked) == "function" and isfunctionhooked(self.Function) then
-				restorefunction(self.Function)
-			end
-
-			self.Reference = hookfunction(self.Function, self.Hook)
-			Hooks.Live[self.Function] = self
-		end
-
-		function Hooks:Disable()
-			if not self:IsActive() then
-				return
-			end
-
-			Hooks.Live[self.Function] = nil
-
-			if typeof(restorefunction) == "function" then
-				restorefunction(self.Function)
-			else
-				hookfunction(self.Function, self.Reference)
-			end
-		end
-
-		function Hooks.Cleanup()
-			local Active = {}
-			for _, Hook in pairs(Hooks.Live) do
-				table.insert(Active, Hook)
-			end
-
-			local Restored, Failed = 0, {}
-			for _, Hook in ipairs(Active) do
-				local Ok, Problem = pcall(Hook.Disable, Hook)
-				if Ok then
-					Restored += 1
-				else
-					table.insert(Failed, string.format("%s: %s", tostring(Hook.Function), tostring(Problem)))
-				end
-			end
-
-			if #Failed > 0 then
-				warn(
-					string.format(
-						"Hooks.Cleanup: %d hook(s) failed to restore:\n%s",
-						#Failed,
-						table.concat(Failed, "\n")
-					)
-				)
-			end
-
-			return Restored, Failed
-		end
-
-		-- finds the index of an upvalue that is a function with the given name
-		function Hooks.FetchUpvalue(Function, Name)
-			if not Support.Upvalues then
-				return nil
-			end
-
-			for Index, Value in debug.getupvalues(Function) do
-				if typeof(Value) == "function" and debug.getinfo(Value).name == Name then
-					return Index
-				end
-			end
-
-			return nil
-		end
-
-		Base.OnCleanup(function()
-			Hooks.Cleanup()
-		end)
-
-		return Hooks
-	end
-	function OnyxBundle.aD()
-		local Players = game:GetService("Players")
-		local Base = OnyxBundle.load("aa")
-		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Hooks = OnyxBundle.load("aC")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
-
-		local LocalPlayer = Players.LocalPlayer
-
-		local Stats = game:GetService("Stats")
-		local SoundService = game:GetService("SoundService")
-
-		local DefaultMax = 100 -- the game's health bar is a Stats object, 0 to 100
-		local ForgetAfter = 30 -- seconds without a hit before a player is counted as healed
-		local MaxDistance = 10 -- how close a player has to be to the hit position to be the one who was hit
-
-		-- When one of your bullets hurts something, the server sends "Bullet Damage" with where it happened and how much. The
-		-- game keeps its handlers for network events in a table (an upvalue of Network.Add) and calls them by name, so the
-		-- entry is wrapped here instead of hooking any function: the game's own handler still runs first.
-		return function(self)
-			-- Hit sounds
-			-- A sound for every hit the server confirms ("Bullet Damage"). That message only says where and how much, so the part
-			-- that was hit comes from your own bullets: the impact kept here that landed nearest to it, a head, a limb or the body.
-			local Landed = {} -- { Time, Position, Kind }
-			local LastSound = 0
-
-			-- on the server's answer takes its handlers, which takes upvalues: without them the sound is always the instant one
-			local function AtImpact(): boolean
-				return States["Combat/HitSound/Instant"].Value or not Support.Upvalues
-			end
-
-			local function KindOf(Part)
-				local Name = Part.Name
-
-				if Name == "Head" then
-					return "Head"
-				elseif Name:find("Arm") or Name:find("Leg") or Name:find("Hand") or Name:find("Foot") then
-					return "Limb"
-				end
-
-				return "Body"
-			end
-
-			local function SoundId(Kind)
-				local Name = States["Combat/HitSound/Body"].Value
-				if Kind ~= "Body" then
-					local Chosen = States["Combat/HitSound/" .. Kind].Value
-					if Chosen and Chosen ~= "Same As Body" then
-						Name = Chosen
-					end
-				end
-
-				if Name == "Custom" then
-					return tostring(States["Combat/HitSound/Custom"].Value or ""):match("%d+")
-				end
-
-				return Game.HitSounds.Ids[Name]
-			end
-
-			local function PlaySound(Kind)
-				local Id = SoundId(Kind)
-				if not Id then
-					return
-				end
-
-				local Sound = Instance.new("Sound")
-				Sound.SoundId = "rbxassetid://" .. Id
-				Sound.Volume = States["Combat/HitSound/Volume"].Value
-				Sound.PlaybackSpeed = States["Combat/HitSound/Pitch"].Value
-				Sound.Parent = SoundService
-				Sound.Ended:Connect(function()
-					Sound:Destroy()
-				end)
-				Sound:Play()
-
-				-- one that never loads or never ends is not left behind
-				task.delay(10, function()
-					Sound:Destroy()
-				end)
-			end
-
-			Game.HitSoundPreview = function(Kind)
-				PlaySound(Kind or "Body")
-			end
-
-			-- The game's own hit sound is a clone of a sound under ReplicatedStorage.Assets.Sounds.Impact, made by Resources:Get
-			-- in the middle of impactEffects (Bullets.lua), for your bullets and everyone else's alike. Yours is told apart by
-			-- LocalHit, which fires right after: what was made just then is muted. The clone is the game's to play.
-			local Made = {} -- { Sound, os.clock() }
-
-			local function MuteOwn()
-				for _, Entry in Made do
-					if os.clock() - Entry[2] < 0.05 then
-						Entry[1].Volume = 0
-					end
-				end
-				table.clear(Made)
-			end
-
-			do
-				local Resources = Game.Libraries.Resources
-				local Get
-				Get = Hooks.new(Resources.Get, function(Class, Path, ...)
-					local Result = Get(Class, Path, ...)
-
-					if
-						type(Path) == "string"
-						and Path:find("^ReplicatedStorage%.Assets%.Sounds%.Impact%.")
-						and typeof(Result) == "Instance"
-						and Result:IsA("Sound")
-						and States["Combat/HitSound/Enabled"]
-						and States["Combat/HitSound/Enabled"].Value
-						and States["Combat/HitSound/Replace"]
-						and States["Combat/HitSound/Replace"].Value
-					then
-						if #Made >= 24 then
-							table.remove(Made, 1)
-						end
-						table.insert(Made, { Result, os.clock() })
-					end
-
-					return Result
-				end).Reference
-			end
-
-			-- one sound for a burst, a shotgun lands every pellet in the same frame
-			local function Ping(Kind)
-				local Now = os.clock()
-				if Now - LastSound < 0.04 then
-					return
-				end
-
-				LastSound = Now
-				PlaySound(Kind)
-			end
-
-			Tracker.Connection(Game.Libraries.Bullets.LocalHit:Connect(function(Part, _, _, Landing)
-				local Raycasting = Game.Libraries.Raycasting
-				MuteOwn()
-
-				if typeof(Part) ~= "Instance" or not Part:IsA("BasePart") then
-					return
-				end
-
-				-- only bullets that hit a player or a zombie
-				if not (Raycasting:IsHitCharacter(Part) or Raycasting:IsHitZombie(Part)) then
-					return
-				end
-
-				local Kind = KindOf(Part)
-
-				-- the game's own sound plays now (a frame later at most), so this does too, without waiting on the server
-				if States["Combat/HitSound/Enabled"].Value and AtImpact() then
-					Ping(Kind)
-				end
-
-				table.insert(Landed, {
-					Time = os.clock(),
-					Position = if typeof(Landing) == "Vector3" then Landing else Part.Position,
-					Kind = Kind,
-				})
-				if #Landed > 16 then
-					table.remove(Landed, 1)
-				end
-			end))
-
-			local function Hurt(Position, Damage)
-				-- Instant has already played it when the bullet landed
-				if
-					not States["Combat/HitSound/Enabled"].Value
-					or AtImpact()
-					or type(Damage) ~= "number"
-					or Damage <= 0
-				then
-					return
-				end
-
-				local Now = os.clock()
-				-- a shotgun answers once per pellet, one sound is enough
-				if Now - LastSound < 0.04 then
-					return
-				end
-				LastSound = Now
-
-				local Kind, Best = "Body", 25
-				if typeof(Position) == "Vector3" then
-					for _, Entry in Landed do
-						local Distance = (Entry.Position - Position).Magnitude
-						if Now - Entry.Time < 2 and Distance < Best then
-							Kind, Best = Entry.Kind, Distance
-						end
-					end
-				end
-
-				PlaySound(Kind)
-			end
-
-			local Handlers
-
-			for _, Value in Support.GetUpvalues(Game.Libraries.Network.Add) do
-				if type(Value) == "table" and rawget(Value, "Bullet Damage") then
-					Handlers = Value
-					break
-				end
-			end
-
-			if not Handlers then
-				warn("[Onyx] hit notifications: could not find the network handlers")
-				return
-			end
-
-			local Totals = {}
-
-			-- the player a hit position belongs to, nothing for zombies and everything else
-			local function Victim(Position)
-				local Closest, Best = nil, MaxDistance
-
-				for _, Player in Players:GetPlayers() do
-					local Root = Player ~= LocalPlayer
-						and Player.Character
-						and Player.Character:FindFirstChild("HumanoidRootPart")
-
-					if Root then
-						local Distance = (Root.Position - Position).Magnitude
-
-						if Distance < Best then
-							Closest, Best = Player, Distance
-						end
-					end
-				end
-
-				-- a zombie nearer to it than any player is what was hit
-				local Zombies = Closest and workspace:FindFirstChild("Zombies")
-				for _, Model in if Zombies then Zombies:GetChildren() else {} do
-					local Root = Model:FindFirstChild("HumanoidRootPart")
-					if Root and (Root.Position - Position).Magnitude < Best then
-						return nil
-					end
-				end
-
-				return Closest
-			end
-
-			-- the most health a character can have, from your own character
-			local function MaxHealth()
-				local Current = Game.Classes.Players.get()
-				local Health = Current and Current.Character and Current.Character.Health
-				return Health and Health.Max or DefaultMax
-			end
-
-			-- the damage you have done to Player lately, started again after a quiet spell (they have likely healed) or
-			-- once they have a new character (they died and spawned again)
-			local function Recent(Player)
-				local Total = Totals[Player]
-				if Total and (os.clock() - Total.Time > ForgetAfter or Total.Character ~= Player.Character) then
-					Totals[Player] = nil
-					return nil
-				end
-				return Total
-			end
-
-			-- Estimated health of another player, as a share of full, for the ESP. The server only sends health for your own
-			-- squad, so this is the maximum minus what your bullets did: other people's damage, bleeding and healing are not seen.
-			Game.EstimateHealth = function(Player)
-				local Total = Recent(Player)
-				return math.clamp(1 - (if Total then Total.Damage else 0) / MaxHealth(), 0, 1)
-			end
-
-			local function Report(Position, Damage)
-				if type(Damage) ~= "number" or Damage <= 0 then
-					return
-				end
-
-				local Player = Victim(Position)
-				if not Player then
-					return
-				end
-
-				-- counted whether or not notifications are on, the ESP health bar reads it too
-				local Total = Recent(Player)
-				if not Total then
-					Total = { Damage = 0, Time = os.clock(), Character = Player.Character }
-					Totals[Player] = Total
-				end
-
-				Total.Damage += Damage
-				Total.Time = os.clock()
-
-				local Mine = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-				local Theirs = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
-				local Distance = Mine and Theirs and (Mine.Position - Theirs.Position).Magnitude or 0
-
-				Game.ShotLog(Player.Name, Damage, Distance)
-
-				if not States["Combat/Visuals/HitNotify"].Value then
-					return
-				end
-
-				Base.Notify({
-					Text = string.format(
-						"Hit %s for %d  |  %d left  |  %d studs",
-						Player.Name,
-						math.round(Damage),
-						math.max(math.round(MaxHealth() - Total.Damage), 0),
-						math.round(Distance)
-					),
-					Icon = "target",
-				})
-			end
-
-			-- Shot log
-			-- The last hits and rejected shots, in the panel the Aim tab makes (Window:Feed)
-			local HitColor = Color3.fromRGB(140, 230, 140)
-			local RejectColor = Color3.fromRGB(240, 120, 110)
-
-			local function Log(Tag, Color, Text, Distance)
-				if Base.ShotFeed and States["Combat/Visuals/ShotLog"].Value then
-					Base.ShotFeed:Add({ Tag = Tag, Color = Color, Text = Text, Detail = `{math.round(Distance)} st` })
-				end
-			end
-
-			Game.ShotLog = function(Name, Damage, Distance)
-				Log("HIT", HitColor, `{Name}  {math.round(Damage)} dmg`, Distance)
-			end
-
-			-- Rejected shots
-			-- Every impact the game reports is sent to the server, which works out whether it was a real hit and, if it was,
-			-- answers with "Bullet Damage" for the shooter. A rejection has no message of its own: the answer just never comes.
-			-- So each impact on a player is kept here until a damage answer lands near it, and one that is still unanswered after
-			-- the ping and a second or so is reported as rejected. It cannot tell a rejected hit from one that did no damage (a
-			-- squad mate, someone already down), so those two read the same.
-			local Pending = {}
-			local Rejected = {} -- Player = { Count, Distance }
-			local NextRejectNotice = {}
-			local AnswerReach = 15 -- the damage answer is sent for where the hit landed; this far from the shot still counts
-			local PlayerReach = 7 -- an impact this close to a player's body was a shot at them
-			local NoticeEvery = 2 -- seconds between notices about the same player, the count in them adds up meanwhile
-
-			Game.ShotSent = function(Position)
-				if
-					typeof(Position) ~= "Vector3"
-					or not (States["Combat/Visuals/RejectNotify"].Value or States["Combat/Visuals/ShotLog"].Value)
-				then
-					return
-				end
-
-				local Target, Best = nil, PlayerReach
-
-				for _, Player in Players:GetPlayers() do
-					local Root = Player ~= LocalPlayer
-						and Player.Character
-						and Player.Character:FindFirstChild("HumanoidRootPart")
-					local Distance = Root and (Root.Position - Position).Magnitude
-
-					if Distance and Distance < Best then
-						Target, Best = Player, Distance
-					end
-				end
-
-				if not Target then
-					return
-				end
-
-				local Squad = false
-				pcall(function()
-					Squad = Game.Interface.PlayerList:IsSquadCharacter(Target.Character)
-				end)
-
-				if Squad then
-					return
-				end
-
-				local Mine = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-				table.insert(Pending, {
-					Time = os.clock(),
-					Position = Position,
-					Player = Target,
-					Distance = Mine and (Mine.Position - Position).Magnitude or 0,
-				})
-
-				if #Pending > 60 then
-					table.remove(Pending, 1)
-				end
-			end
-
-			-- a damage answer: the shot it belongs to is the nearest unanswered one
-			local function Answered(Position)
-				local Nearest, Best = nil, AnswerReach
-
-				for Index, Entry in Pending do
-					local Distance = (Entry.Position - Position).Magnitude
-
-					if Distance < Best then
-						Nearest, Best = Index, Distance
-					end
-				end
-
-				if Nearest then
-					table.remove(Pending, Nearest)
-				end
-			end
-
-			Tracker.NewThread(function()
-				while true do
-					task.wait(0.25)
-
-					local Ok, Ping = pcall(function()
-						return Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
-					end)
-					local Wait = 1 + (Ok and Ping or 100) * 2 / 1000
-					local Now = os.clock()
-
-					for Index = #Pending, 1, -1 do
-						local Entry = Pending[Index]
-
-						if Now - Entry.Time > Wait then
-							table.remove(Pending, Index)
-
-							local Total = Rejected[Entry.Player]
-							if not Total then
-								Total = { Count = 0, Distance = 0 }
-								Rejected[Entry.Player] = Total
-							end
-
-							Total.Count += 1
-							Total.Distance = Entry.Distance
-							Log("REJECT", RejectColor, Entry.Player.Name, Entry.Distance)
-						end
-					end
-
-					for Player, Total in Rejected do
-						if not Player.Parent then
-							Rejected[Player] = nil
-						elseif Now >= (NextRejectNotice[Player] or 0) then
-							NextRejectNotice[Player] = Now + NoticeEvery
-							Rejected[Player] = nil
-
-							if States["Combat/Visuals/RejectNotify"].Value then
-								Base.Notify({
-									Text = string.format(
-										"Server rejected %s on %s  |  %d studs",
-										if Total.Count > 1 then `{Total.Count} hits` else "your hit",
-										Player.Name,
-										math.round(Total.Distance)
-									),
-									Icon = "bullet",
-								})
-							end
-						end
-					end
-				end
-			end)
-
-			local Original = Handlers["Bullet Damage"]
-
-			local function Wrapped(Key, Position, Damage, Color)
-				-- the game's own handler first, a failure here must never get in its way
-				local Results = table.pack(Original(Key, Position, Damage, Color))
-				if typeof(Position) == "Vector3" then
-					pcall(Answered, Position)
-				end
-				pcall(Hurt, Position, Damage)
-				pcall(Report, Position, Damage)
-
-				return table.unpack(Results, 1, Results.n)
-			end
-
-			Handlers["Bullet Damage"] = Wrapped
-
-			Tracker.Connection(Players.PlayerRemoving:Connect(function(Player)
-				Totals[Player] = nil
-				NextRejectNotice[Player] = nil
-			end))
-
-			Base.OnCleanup(function()
-				Game.ShotSent = nil
-				Game.ShotLog = nil
-				Game.EstimateHealth = nil
-				Game.HitSoundPreview = nil
-				if Handlers["Bullet Damage"] == Wrapped then
-					Handlers["Bullet Damage"] = Original
-				end
-			end)
-		end
-	end
-	function OnyxBundle.aE()
+	function OnyxBundle.aq()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
-		local Targeting = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
+		local Targeting = OnyxBundle.load("ad")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -24494,7 +20082,7 @@ do
 					local Baseline = nil
 
 					-- a player's head is only touched once its animator has bound and its size table was found
-					if Head and Kind == "Player" then
+					if Head and Kind == "Player" and not Game.Missing then
 						Baseline = FindBaseline(Model, Head)
 
 						if Baseline == false and not Warned then
@@ -24568,8 +20156,8 @@ do
 			end))
 
 			Tracker.NewThread(function()
-				Watch(workspace:WaitForChild("Characters"), "Player")
-				Watch(workspace:WaitForChild("Zombies"), "Zombie")
+				Watch(Game.Folder("Characters") or workspace:WaitForChild("Characters"), "Player")
+				Watch(Game.Folder("Zombies") or workspace:WaitForChild("Zombies"), "Zombie")
 
 				while true do
 					task.wait(math.max(States["Combat/Hitbox/Rate"].Value, 0) / 1000)
@@ -24592,1823 +20180,952 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aF()
-		local Players = game:GetService("Players")
-		local RunService = game:GetService("RunService")
-		local GuiService = game:GetService("GuiService")
+	function OnyxBundle.ar()
+		local HttpService = game:GetService("HttpService")
+
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Targeting = OnyxBundle.load("ab")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
+		local Targeting = OnyxBundle.load("ad")
 
-		local LocalPlayer = Players.LocalPlayer
+		-- the player list's marks are kept on their own, so that loading a config never changes who is on the list
+		local Marked = "Onyx/players.json"
 
-		-- the bones each Hitboxes chip stands for
-		local Groups = {
-			Head = { "Head" },
-			Torso = { "UpperTorso", "LowerTorso" },
-			Arms = { "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand" },
-			Legs = { "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" },
-		}
+		return function()
+			local Tab = Base.Window:Tab({
+				Name = "Targets",
+				Icon = "user",
+			})
 
-		-- the order bones are tried in: what a hit there is worth, then how big a mark it is
-		local Order = {
-			"Head",
-			"UpperTorso",
-			"LowerTorso",
-			"LeftUpperArm",
-			"RightUpperArm",
-			"LeftUpperLeg",
-			"RightUpperLeg",
-			"LeftLowerArm",
-			"RightLowerArm",
-			"LeftLowerLeg",
-			"RightLowerLeg",
-			"LeftHand",
-			"RightHand",
-			"LeftFoot",
-			"RightFoot",
-		}
+			-- selection
+			do
+				local Section = Tab:Section({ Name = "Selection", Icon = "search", Side = 1 })
 
-		-- bones big enough that an edge of one can show while its middle is covered
-		local Edged = { Head = true, UpperTorso = true, LowerTorso = true }
+				Section:Chips({
+					Name = "Checks",
+					Options = { "Visible Only", "Team Check", "Include Zombies", "Armed Only", "Aiming At Me" },
+					Default = { "Visible Only", "Team Check" },
+					Multi = true,
+					Flag = "Combat/Selection/Checks",
+					Tooltip = "Visible Only skips targets behind walls, Team Check skips your squad, Include Zombies also targets zombies, Armed Only skips players without a gun out, Aiming At Me takes only players scoped in on you.",
+				})
 
-		local EdgePlace = 76 -- how far from the middle towards the edge Game.Edges puts its points, in percent
-		local Keep = 0.03 -- seconds an answer is kept: the fire loop asks every frame and a shot asks again for itself
-		local Budget = 150 -- shot paths traced for one answer; whoever is left over is looked at next time
-		local Rest = 0.1 -- seconds someone with nothing showing is left out, so the budget goes round everyone
-		local HurtBelow = 0.5 -- share of health under which Body First: When Hurt goes for the body
-		local Better = 1.2 -- Best Gun changes gun only for one this much better, so it does not flick between two
+				local Priority = Section:Dropdown({
+					Name = "Priority",
+					Options = { "Hit Chance", "Near Crosshair", "Nearest", "Threat", "Most Hurt", "Retaliate" },
+					Default = "Hit Chance",
+					Multi = false,
+					Tooltip = "Hit Chance mixes near crosshair and near you with a chance roll. Near Crosshair is closest to your mouse, Nearest is closest to you. Threat: who aims at you, then who holds a gun. Most Hurt: who you have damaged most. Retaliate: who shot at you last.",
+					Flag = "Combat/Selection/Target",
+				})
 
-		-- The ragebot: picks its own target from everyone in range, on screen or not, aims every shot at it and fires by itself.
-		-- It only ever takes a bone a bullet can fly to from you with nothing to go through: never through a wall, whatever
-		-- Wallbang is set to. (Manipulation, when you switch it on, may start the shot from beside you to get round cover.)
-		-- The shot itself is changed in Hooks.luau (the silent aim hook, which asks Game.Rage for the target while this is on),
-		-- and the auto reload in Features/Combat/Guns.luau reads the same switch. Range, the team check and zombies come from
-		-- the Targets section.
-		-- Whether the server accepts a hit on someone who is not where your camera looks is its call: the shot is sent the way
-		-- the game sends any shot, only aimed elsewhere.
-		return function(self)
-			local function GetCharacter()
-				local Current = Game.Classes.Players.get()
-				return Current and Current.Character
+				Section:RangeSlider({
+					Name = "Hit Chance",
+					Min = 0,
+					Max = 100,
+					Default = { 20, 80 },
+					Suffix = "%",
+					Tooltip = "Each shot's chance to be redirected is picked between these two.",
+					Needs = "Hooks",
+					Flag = "Combat/Selection/Chance",
+					DependsOn = Priority,
+					DependsValue = "Hit Chance",
+				})
+
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 50,
+					Max = 10000,
+					Default = 800,
+					Suffix = "st",
+					Tooltip = "Targets further away are ignored.",
+					Flag = "Combat/Selection/Distance",
+				})
+				Section:Slider({
+					Name = "Prediction Strength",
+					Min = 0,
+					Max = 150,
+					Default = 100,
+					Suffix = "%",
+					Tooltip = "How far moving targets are led, by silent aim, the ragebot and camera aim alike. Lower it if you overshoot them, raise it if you trail them.",
+					Flag = "Combat/Silent/Strength",
+				})
 			end
 
-			local function Alive(Model)
-				local Humanoid = Model:FindFirstChildOfClass("Humanoid")
-				return Model.Parent ~= nil and (not Humanoid or Humanoid.Health > 0)
+			-- indicators
+			do
+				local Section = Tab:Section({ Name = "Indicators", Icon = "layout", Side = 1 })
+
+				Section:Toggle({
+					Name = "Highlight Target",
+					Default = false,
+					Color = Color3.fromRGB(255, 80, 80),
+					Tooltip = "Locks four glowing corners onto the selected target.",
+					Flag = "Combat/Aim/Highlight",
+				})
+				Section:Toggle({
+					Name = "Prediction Point",
+					Default = false,
+					Color = Color3.fromRGB(80, 200, 255),
+					Tooltip = "Marks where shots are aimed after prediction.",
+					Needs = "Draws",
+					Flag = "Combat/Aim/PredictionPoint",
+				})
+
+				Section:Toggle({
+					Name = "Target Card",
+					Default = false,
+					Tooltip = "A panel on the current target: distance, what they hold and wear. Drag it while the menu is open.",
+					Flag = "Combat/Card/Enabled",
+				})
+				-- made here, on the menu's own thread; Tabs/Legitbot/Aim.luau only fills it in
+				Base.TargetCard = Base.Window:Card({
+					Title = "Target",
+					Icon = "user",
+					Rows = 14,
+					Top = 0.45,
+					Empty = "No target",
+					Shown = function()
+						return Base.Flags["Combat/Card/Enabled"].Value == true
+					end,
+				})
 			end
 
-			-- A nearer target has to be this much nearer to take over from the one being shot, so shots are not split between two
-			-- people at about the same distance. A zombie this close counts as much as a player.
-			local Stick = 0.6
-			local CloseZombie = 15
+			-- players
+			do
+				local Section = Tab:Section({ Name = "Players", Icon = "user", Side = 2 })
 
-			-- the bones the Hitboxes chips allow, best first. None picked means all of them. Force Body leaves the head out
-			local function Wanted(): { string }
-				local Picked = States["Combat/Rage/Bones"].Value
-				local Allowed, Any = {}, false
+				local List
+				local function Keep()
+					pcall(function()
+						writefile(Marked, HttpService:JSONEncode(List.Value))
+					end)
+				end
 
-				for Group, Bones in Groups do
-					if type(Picked) == "table" and Picked[Group] then
-						Any = true
-						for _, Name in Bones do
-							Allowed[Name] = true
+				List = Section:PlayerList({
+					Name = "Players",
+					Tooltip = "Whitelisted players are never targeted. Targets are picked first.",
+					Height = 5 * 30 + 4,
+					Actions = { "Whitelist", "Target" },
+					NoSave = true,
+					Callback = function(Player, Action)
+						-- one or the other, not both
+						local Other = if Action == "Target" then "Whitelist" else "Target"
+						local Tags = List.Tags[Player.UserId]
+						if Tags and Tags[Action] and Tags[Other] then
+							List:SetTag(Player, Other, false, true)
 						end
+						Keep()
+					end,
+				})
+
+				Section:Button({
+					Name = "Clear All Marks",
+					Tooltip = "Removes everyone from the whitelist and the targets, including people who have left.",
+					Callback = function()
+						List:Set({}, true)
+						Keep()
+					end,
+				})
+
+				pcall(function()
+					if isfile(Marked) then
+						List:Set(HttpService:JSONDecode(readfile(Marked)), true)
 					end
-				end
-
-				local Names = {}
-				for _, Name in Order do
-					if not Any or Allowed[Name] then
-						table.insert(Names, Name)
-					end
-				end
-
-				if States["Combat/Rage/ForceBody"].Value and #Names > 1 and Names[1] == "Head" then
-					table.remove(Names, 1)
-				end
-
-				return Names
-			end
-
-			-- the same bones with the torso moved to the front, when Body First says so for this player
-			local function ForPlayer(Names: { string }, Player): { string }
-				local Mode = States["Combat/Rage/BodyFirst"].Value
-				local Body = Mode == "Always"
-					or Mode == "When Hurt"
-						and Player ~= nil
-						and Game.EstimateHealth ~= nil
-						and Game.EstimateHealth(Player) <= HurtBelow
-
-				if not Body then
-					return Names
-				end
-
-				local First, Others = {}, {}
-				for _, Name in Names do
-					table.insert(if Name == "UpperTorso" or Name == "LowerTorso" then First else Others, Name)
-				end
-
-				return table.move(Others, 1, #Others, #First + 1, First)
-			end
-
-			-- the angle of the cone Gun's next bullet leaves in, as the game works it out (nothing with No Spread on)
-			local function Cone(Character, Gun): number
-				local Ok, Angle = pcall(function()
-					return Game.Spread(Character, Gun)
 				end)
 
-				return if Ok and type(Angle) == "number" then Angle else 0
-			end
-
-			-- The share of shots that would land. The game turns each bullet off your aim by an angle picked evenly between none
-			-- and the cone's (getSpreadVector), so for one bullet it is the bone's own angle against the cone's.
-			local function HitChance(From: Vector3, Part, Margin: number, Angle: number, Pellets: number): number
-				if Angle <= 0 then
-					return 1
-				end
-
-				-- a head the hitbox expander made bigger counts only as far as the real one goes
-				local Size = Game.HitboxRealSizes and Game.HitboxRealSizes[Part] or Part.Size
-				local Radius = math.min(Size.X, Size.Y) / 2 * Margin
-				local Distance = math.max((Part.Position - From).Magnitude, 0.1)
-				local One = math.min(math.atan(Radius / Distance) / Angle, 1)
-
-				return 1 - (1 - One) ^ Pellets
-			end
-
-			-- Game.Arrives looks past every body, so whether one stands in front of the bone is asked here: a squad mate or a
-			-- zombie in the way takes the bullet. A straight line is close enough at the range bodies get between you.
-			local Bodies = nil
-
-			local function IsBehindSomeone(Shot, Point, Model): boolean
-				if not Bodies then
-					Bodies = RaycastParams.new()
-					Bodies.FilterType = Enum.RaycastFilterType.Include
-				end
-				-- once for a whole answer, not for every path traced
-				if not Shot.Listed then
-					Shot.Listed = true
-					Bodies.FilterDescendantsInstances =
-						{ workspace:FindFirstChild("Characters"), workspace:FindFirstChild("Zombies") }
-				end
-
-				local From = Shot.From
-				local Direction = (Point - From).Unit
-
-				for _ = 1, 4 do
-					local Hit = workspace:Raycast(From, Point - From, Bodies)
-					if not Hit or Hit.Instance:IsDescendantOf(Model) then
-						return false
-					end
-					if not Hit.Instance:IsDescendantOf(Shot.Own) then
-						return true
-					end
-
-					-- your own arm or gun: carry on from past it
-					From = Hit.Position + Direction * 0.05
-				end
-
-				return false
-			end
-
-			-- The bone of Model to shoot and where on it: the first, in the order given, that a bullet gets to with nothing in the
-			-- way and that is likely enough to be hit; failing that the likeliest one showing. Nil when nothing shows.
-			local function Resolve(Shot, Model, Names): (BasePart?, Vector3?, number?)
-				local Best, BestOffset, BestChance = nil, nil, nil
-				local Lead = nil
-
-				for _, Name in Names do
-					local Part = Model:FindFirstChild(Name)
-					if not Part or not Part:IsA("BasePart") then
-						continue
-					end
-
-					-- the middle first; the edges are only worked out when it is covered
-					local Edges = nil
-					local Last = 1
-					local Index = 0
-
-					while Index < Last do
-						Index += 1
-						local Point = Part.Position
-
-						if Index == 1 then
-							if Edged[Name] and Shot.Multipoint > 0 then
-								Last = 2
-							end
-						else
-							if not Edges then
-								Edges = Game.Edges(Part, Shot.From)
-								Last = #Edges + 1
-								if #Edges == 0 then
-									break
-								end
-							end
-							Point += (Edges[Index - 1] - Part.Position) * (Shot.Multipoint / EdgePlace)
-						end
-
-						if Shot.Traces >= Budget then
-							return Best, BestOffset, BestChance
-						end
-						Shot.Traces += 1
-
-						if
-							not Game.Arrives(Shot.From, Point, nil, Shot.Speed, 0)
-							or IsBehindSomeone(Shot, Point, Model)
-						then
-							continue
-						end
-
-						-- showing now; where they will be when the bullet gets there has to be open too
-						if not Shot.Instant then
-							Lead = Lead or Game.GetLead(Model, Shot.Own)
-							if not Game.Arrives(Shot.From, Point, Lead, Shot.Speed, 0) then
-								continue
-							end
-						end
-
-						local Margin = if Index == 1 then 1 else math.max(1 - Shot.Multipoint / 100, 0.05)
-						local Chance = HitChance(Shot.From, Part, Margin, Shot.Cone, Shot.Pellets)
-
-						if Chance >= Shot.Need then
-							return Part, Point - Part.Position, Chance
-						end
-						if not BestChance or Chance > BestChance then
-							Best, BestOffset, BestChance = Part, Point - Part.Position, Chance
-						end
-
-						-- the rest of this bone's points are edges, which are no likelier
-						break
-					end
-				end
-
-				return Best, BestOffset, BestChance
-			end
-
-			local Answer = { At = -math.huge }
-			local Hidden = {} -- model -> when it last showed nothing
-
-			-- the player (nil for a zombie), model, bone, where on the bone as an offset from its middle, and the chance
-			local function Search()
-				local Character = GetCharacter()
-				local Root = Character and Character.Instance and Character.Instance:FindFirstChild("HumanoidRootPart")
-				if not Root then
-					return nil
-				end
-
-				local Camera = workspace.CurrentCamera
-				local Range = States["Combat/Selection/Distance"].Value
-				local Checks = States["Combat/Selection/Checks"].Value
-				local Priority = States["Combat/Rage/Priority"].Value
-				local Closest = Priority == "Crosshair"
-				local Scorer = Game.PriorityScore(Priority)
-				local ReloadFirst = States["Combat/Rage/ReloadingFirst"].Value
-				local View = Camera.CFrame.LookVector
-				-- half the field of view the ragebot picks in, all around at 360
-				local Half = math.rad(States["Combat/Rage/FOV"].Value / 2)
-
-				-- the selection's own checks, except line of sight: that is what resolving a bone does
-				local Filters = { Targeting.Allowed }
-				for Name, Check in Game.Checks do
-					if Checks[Name] and Name ~= "Visible Only" then
-						table.insert(Filters, Check)
-					end
-				end
-
-				-- shots start at your head, not at the camera, which in third person can see over things the shot cannot
-				local Head = Character.Instance:FindFirstChild("Head") or Root
-				local Item = Game.ActiveGun(Character)
-				local Gun = Item and Item.FireConfig
-
-				local Shot = {
-					From = Head.Position,
-					Own = Character.Instance,
-					Speed = if Gun then Game.MuzzleSpeed(Item) else 2000,
-					Pellets = math.max(Gun and Gun.PelletCount or 1, 1),
-					Cone = if Gun then Cone(Character, Item) else 0,
-					Need = States["Combat/Rage/HitChance"].Value / 100,
-					Multipoint = States["Combat/Rage/Multipoint"].Value,
-					Instant = Game.InstantHitActive ~= nil and Game.InstantHitActive() == true,
-					Traces = 0,
-				}
-
-				local Names = Wanted()
-				local Candidates = {}
-
-				-- read once for every candidate: nothing moves you or the view while they are looked through
-				local Stand, Eye = Root.Position, Camera.CFrame.Position
-				-- all around (FOV 360) with another priority than the crosshair, the angle decides nothing
-				local Angled = Closest or Half + 1e-3 < math.pi
-
-				local function Consider(Player, Model)
-					if not Model or Model == Character.Instance then
-						return
-					end
-
-					local Body = Model:FindFirstChild("HumanoidRootPart")
-					if not Body then
-						return
-					end
-
-					-- range before health: there can be hundreds of zombies and most are far out of it
-					local Position = Body.Position
-					local Away = (Position - Stand).Magnitude
-					if Away > Range or not Alive(Model) then
-						return
-					end
-
-					-- how far off your view it is
-					local Angle = Angled and math.acos(math.clamp(View:Dot((Position - Eye).Unit), -1, 1))
-					if Angled and Angle > Half + 1e-3 then
-						return
-					end
-
-					-- how bad this candidate is: studs from you, the angle, or what the priority says of them
-					local Score = if Closest then Angle elseif Scorer then Scorer(Player, Model, 0, Away) else Away
-
-					if not Closest and not Scorer and Model == Answer.Target then
-						Score *= Stick
-					end
-
-					table.insert(Candidates, {
-						Player = Player,
-						Model = Model,
-						Score = Score,
-						Marked = Targeting.IsPreferred(Player, Model),
-						Reloading = ReloadFirst and Player ~= nil and Game.IsReloading ~= nil and Game.IsReloading(
-							Model
-						),
-						-- players, and zombies about to reach you, before the other zombies
-						Later = Player == nil and Away > CloseZombie,
-					})
-				end
-
-				for _, Player in Players:GetPlayers() do
-					if Player ~= LocalPlayer then
-						Consider(Player, Player.Character)
-					end
-				end
-
-				if Checks["Include Zombies"] then
-					local Folder = workspace:FindFirstChild("Zombies")
-
-					if Folder then
-						for _, Model in Folder:GetChildren() do
-							Consider(nil, Model)
-						end
-					end
-				end
-
-				table.sort(Candidates, function(A, B)
-					if A.Marked ~= B.Marked then
-						return A.Marked
-					end
-					if A.Reloading ~= B.Reloading then
-						return A.Reloading
-					end
-					if A.Later ~= B.Later then
-						return B.Later
-					end
-					return A.Score < B.Score
+				-- the aim features and the ESP read the list's own table
+				Targeting.Marks = List.Tags
+				Base.OnCleanup(function()
+					Targeting.Marks = {}
 				end)
-
-				local Now = os.clock()
-				local Rank = 0
-				local Unsure = nil -- the best one showing something too unlikely to be hit
-
-				for _, Candidate in Candidates do
-					local Model = Candidate.Model
-
-					if Shot.Traces >= Budget then
-						break
-					end
-					if Model ~= Answer.Target and Now - (Hidden[Model] or -math.huge) < Rest then
-						continue
-					end
-
-					local Passed = true
-					for _, Filter in Filters do
-						if not Filter(Candidate.Player, Model, Model:FindFirstChild("HumanoidRootPart")) then
-							Passed = false
-							break
-						end
-					end
-
-					if not Passed then
-						continue
-					end
-
-					Rank += 1
-					local Bones = ForPlayer(Names, Candidate.Player)
-					local Part, Offset, Chance = Resolve(Shot, Model, Bones)
-
-					-- Manipulation can go round cover, still through nothing. Asked for the best few only, each one is a search
-					if not Part and Rank <= 4 then
-						local First = nil
-						for _, Name in Bones do
-							First = Model:FindFirstChild(Name)
-							if First then
-								break
-							end
-						end
-
-						Part = First and Game.Reachable(Game.PartsOf(Model, First, Bones), 0)
-						if Part then
-							Offset = Vector3.zero
-							Chance = HitChance(Shot.From, Part, 1, Shot.Cone, Shot.Pellets)
-						end
-					end
-
-					if Part then
-						Hidden[Model] = nil
-						if Chance >= Shot.Need then
-							return Candidate.Player, Model, Part, Offset, Chance
-						end
-						Unsure = Unsure or { Candidate.Player, Model, Part, Offset, Chance }
-					elseif Shot.Traces < Budget then
-						Hidden[Model] = Now
-					end
-				end
-
-				if Unsure then
-					return table.unpack(Unsure, 1, 5)
-				end
-
-				return nil
 			end
-
-			local function Refresh()
-				Answer.Player, Answer.Target, Answer.Part, Answer.Offset, Answer.Chance = Search()
-				Answer.At = os.clock()
-
-				for Model, At in Hidden do
-					if Answer.At - At > 1 then
-						Hidden[Model] = nil
-					end
-				end
-			end
-
-			-- what the silent aim hook asks for: the target, the bone, where on it to send the shot and the chance of hitting
-			Game.Rage = {
-				-- the bones the Hitboxes chips allow, for a shot that has to go round cover
-				Names = Wanted,
-
-				Select = function(Fresh)
-					if Fresh or os.clock() - Answer.At > Keep then
-						Refresh()
-					end
-
-					if
-						Answer.Target
-						and (not Answer.Part or Answer.Part.Parent ~= Answer.Target or not Alive(Answer.Target))
-					then
-						Refresh()
-					end
-
-					if not Answer.Target then
-						return nil
-					end
-
-					return Answer.Target, Answer.Part, Answer.Part.Position + Answer.Offset, Answer.Chance
-				end,
-			}
-
-			Base.OnCleanup(function()
-				Game.Rage = nil
-				table.clear(Hidden)
-			end)
-
-			-- Status panel: what it is doing, and why it is not firing
-			local ShownAt = 0
-
-			local function Show(State: string, Character, Gun)
-				local Card = Base.RageCard
-				if not Card or not States["Combat/Rage/Panel"].Value or os.clock() - ShownAt < 0.1 then
-					return
-				end
-				ShownAt = os.clock()
-
-				local Data = { Rows = { { "State", State } } }
-
-				if Character and Answer.Target then
-					local Player = Answer.Player
-					Data.Name = if Player then Game.ShownName(Player, true) else "Zombie"
-					Data.Sub = if Player then "@" .. Game.ShownName(Player) else ""
-					-- no picture while other players' names are hidden
-					if Player and Game.ShownName(Player) == Player.Name then
-						Data.UserId = Player.UserId
-					end
-
-					local Head = Character.Instance:FindFirstChild("Head")
-					table.insert(Data.Rows, { "Bone", Answer.Part.Name })
-					table.insert(
-						Data.Rows,
-						{ "Chance", `{math.floor(Answer.Chance * 100)}% of {States["Combat/Rage/HitChance"].Value}%` }
-					)
-					if Head then
-						table.insert(
-							Data.Rows,
-							{ "Distance", `{math.round((Answer.Part.Position - Head.Position).Magnitude)} st` }
-						)
-					end
-				end
-
-				if Gun then
-					table.insert(Data.Rows, { "Gun", tostring(Gun.DisplayName or Gun.Name) })
-				end
-
-				Card:Set(Data)
-			end
-
-			-- Best Gun: from the inventory, the carried gun that does the most to this target from here
-			local function Worth(Character, Gun, Head, Part): number
-				local Config = Gun.FireConfig
-				local Pellets = math.max(Config.PelletCount or 1, 1)
-				local Rate = Config.AutoFireRate
-					or Config.SemiFireRate
-					or Config.BurstFireRate
-					or Config.FireRate
-					or 100
-				local Chance = HitChance(Head, Part, 1, Cone(Character, Gun), Pellets)
-
-				return Chance * (Config.Damage or 1) * Pellets * Rate / 60
-			end
-
-			local function PickGun(Character, Part, Current)
-				if not States["Combat/Rage/BestGun"].Value then
-					Game.Holster.Prefer(nil)
-					return
-				end
-
-				local Head = Character.Instance:FindFirstChild("Head")
-				if not Head then
-					return
-				end
-
-				local Best, Score = Current, Current and Worth(Character, Current, Head.Position, Part) * Better or 0
-
-				for _, Gun in Game.Holster.Guns(Character) do
-					local Value = Worth(Character, Gun, Head.Position, Part)
-					if Value > Score then
-						Best, Score = Gun, Value
-					end
-				end
-
-				if Best then
-					Game.Holster.Prefer(Best.Id)
-				end
-			end
-
-			-- Auto fire: the fire button, pressed by the game's own input action (the same call the keybind makes)
-			local Pressed, PressedItem = false, nil
-			local PressAfter = 0 -- not pressed again before this
-			local HoldAt = 0.8 -- a burst already going carries on down to this share of Hit Chance, so it does not stutter
-
-			local function Release(Character)
-				if Pressed then
-					Pressed = false
-
-					if Character and Character.Actions then
-						task.spawn(pcall, Character.Actions.UseItem, Character, "End")
-					end
-				end
-			end
-
-			local function IsEmpty(Item)
-				local Magazine = Item.Attachments and Item.Attachments.Ammo
-
-				if Magazine then
-					return (Magazine.WorkingAmount or 0) <= 0
-				end
-
-				if Item.FireConfig and Item.FireConfig.InternalMag then
-					return (Item.WorkingAmount or 0) <= 0
-				end
-
-				return false
-			end
-
-			Tracker.Connection(RunService.Heartbeat:Connect(function()
-				local Character = GetCharacter()
-
-				if not States["Combat/Rage/Enabled"].Value then
-					Release(Character)
-					if Game.Holster then
-						Game.Holster.Prefer(nil)
-					end
-					Show("Ragebot off", nil, nil)
-					return
-				end
-
-				local Item = Character and Character.EquippedItem
-				local Carried = Character ~= nil
-					and Game.Holster ~= nil
-					and States["Combat/Guns/FromInventory"].Value
-					and (not Item or Item.Type == "Melee")
-				local Firearm = Item ~= nil and Item.Type == "Firearm"
-
-				if
-					not Character
-					or not Character.Actions
-					or not (Carried or Firearm)
-					or Game.SpectateTarget
-					or GuiService.MenuIsOpen
-				then
-					Release(Character)
-					Show("No gun to shoot", nil, nil)
-					return
-				end
-
-				if not States["Combat/Rage/Fire"].Value then
-					Release(Character)
-					Show("Auto Fire is off", Character, Firearm and Item or nil)
-					return
-				end
-
-				local Need = States["Combat/Rage/HitChance"].Value / 100
-				local Target, Part = Game.Rage.Select()
-
-				-- free hands (or a melee) with Shoot From Inventory: a carried gun is fired where it is
-				if Carried then
-					Release(Character)
-
-					local Gun = Game.Holster.Gun(Character)
-					if Target and Gun then
-						PickGun(Character, Part, Gun)
-						Gun = Game.Holster.Gun(Character)
-					end
-
-					if not Target then
-						Show("No target", Character, Gun)
-						return
-					end
-					if not Gun then
-						Game.Holster.Reload(Character)
-						Show("Reloading", Character, nil)
-						return
-					end
-
-					if Answer.Chance < Need then
-						Show("Hit chance too low", Character, Gun)
-					else
-						Game.Holster.Fire(Character, Gun)
-						Show("Firing from inventory", Character, Gun)
-					end
-					return
-				end
-
-				if PressedItem ~= Item then
-					Release(Character)
-					PressedItem = Item
-				end
-
-				if Item.Reloading then
-					Release(Character)
-					Show("Reloading", Character, Item)
-					return
-				end
-
-				if not Target then
-					Release(Character)
-					Show("No target", Character, Item)
-					return
-				end
-
-				local Waiting = if IsEmpty(Item)
-					then "Empty"
-					elseif Answer.Chance < Need * (if Pressed then HoldAt else 1) then "Hit chance too low"
-					else nil
-
-				if Waiting then
-					Release(Character)
-					Show(Waiting, Character, Item)
-					return
-				end
-
-				Show("Firing", Character, Item)
-
-				if Pressed then
-					-- an automatic gun keeps firing while held, any other mode fires once per press
-					if Item.FireMode ~= "Automatic" then
-						Release(Character)
-					elseif not Character.UsingItem or not Character.UseItemInput then
-						-- the game's fire loop is over (your own click, a shove, a fall), or never began (a menu open)
-						Release(Character)
-						PressAfter = os.clock() + 0.15
-					end
-					return
-				end
-
-				-- the player is already firing, or the gun is not ready for the next shot
-				if
-					Character.UseItemInput
-					or os.clock() < PressAfter
-					or workspace:GetServerTimeNow() < (Item.NextShotValid or 0)
-				then
-					return
-				end
-
-				-- the automatic fire loop waits inside this call until the input ends, so it runs on its own thread
-				Pressed = true
-				task.spawn(pcall, Character.Actions.UseItem, Character, "Begin")
-			end))
-
-			Base.OnCleanup(function()
-				Release(GetCharacter())
-			end)
 		end
 	end
-	function OnyxBundle.aG()
-		local Players = game:GetService("Players")
+	function OnyxBundle.as()
 		local RunService = game:GetService("RunService")
+		local UserInputService = game:GetService("UserInputService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Targeting = OnyxBundle.load("ab")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
+		local Targeting = OnyxBundle.load("ad")
 		local States = Base.Flags
 
-		local LocalPlayer = Players.LocalPlayer
-
-		local Near = 10 -- studs from your head a shot has to pass to count as at you
-		local Remember = 10 -- seconds a shooter is remembered for the Retaliate priority
-		local ArrowTime = 2.5 -- seconds the arrow towards them stays
-		local TellEvery = 5 -- seconds between two notices about the same shooter
-		local LongestReload = 30 -- seconds, a reload is never flagged for longer whatever the message says
-		local LongFall = 0.7 -- seconds of falling that end a reload (Abstracts/ItemInitializers/Firearm)
-
-		-- What the game already tells your client, so nothing more is asked of or sent to the server:
-		--   "Replicate Shot" (shooter, weapon, where from, which way, ...): every shot someone else fires, which is how their
-		--     tracers and sounds are drawn. A shot whose path passes close to your head is one at you: Shot At Warning and the
-		--     Retaliate priority.
-		--   "Killed By Player" (who, ...): what the death screen shows. Mark Killer.
-		--   "Animator Action Run" (model, action, ...): an animation another character is to play. "Play Firearm Reload" (gun,
-		--     config) is the only way their reload can reach your client, nothing in their replicated states says it.
 		return function(self)
-			local Handlers
-
-			for _, Value in Support.GetUpvalues(Game.Libraries.Network.Add) do
-				if type(Value) == "table" and rawget(Value, "Replicate Shot") then
-					Handlers = Value
-					break
+			-- A drawing object redraws on every property write, even one that changes nothing, so each is only written when
+			-- the value differs from what was written before.
+			local function Write(Object, Cache, Property, Value)
+				if Cache[Property] ~= Value then
+					Cache[Property] = Value
+					Object[Property] = Value
 				end
 			end
 
-			if not Handlers then
-				warn("[Onyx] shot warning: could not find the network handlers")
+			do -- auto ping
+				-- A world ping is a position and the type from your ping wheel, sent as the game sends it ("Set World Ping",
+				-- Classes/Characters.lua tryWorldPing). Your squad sees it. It goes out through pcall so that the caller the
+				-- game's tamper check notes is a C function, like the other packets sent from here.
+				local LastPing = 0
+
+				local function Ping()
+					local Now = os.clock()
+					if Now - LastPing < States["Combat/Ping/Interval"].Value then
+						return
+					end
+
+					local Current = Game.Classes.Players.get()
+					local Character = Current and Current.Character
+					if not Character or Character.Destroyed then
+						return
+					end
+
+					-- silent aim's target: the same field of view, checks and priority
+					local Target, Part = Game.GetTarget()
+					local Zombies = workspace:FindFirstChild("Zombies")
+					if not Part or not Part.Parent or (Zombies and Part:IsDescendantOf(Zombies)) then
+						return
+					end
+
+					local Model = Part:FindFirstAncestorOfClass("Model")
+					local Root = Model and Model:FindFirstChild("HumanoidRootPart")
+					if
+						not Root
+						or (Root.Position - Character.RootPart.Position).Magnitude
+							> States["Combat/Ping/Distance"].Value
+					then
+						return
+					end
+
+					if not Targeting.IsVisible(Target, Model, Part) then
+						return
+					end
+
+					local Index = Character.LastPingIndex or Character.DefaultPingIndex
+					if not Index then
+						return
+					end
+
+					LastPing = Now
+					local Network = Game.Libraries.Network
+					pcall(Network.Send, Network, "Set World Ping", Index, Root.Position)
+				end
+
+				Tracker.NewThread(function()
+					while true do
+						task.wait(0.2)
+
+						if States["Combat/Ping/Enabled"].Value then
+							local Ok, Problem = pcall(Ping)
+							if not Ok then
+								warn("[Onyx] auto ping: " .. tostring(Problem))
+								task.wait(5)
+							end
+						end
+					end
+				end)
+			end
+
+			if Support.Drawing then -- target line
+				local Line = Tracker.Drawing("Line", {
+					Visible = false,
+					Thickness = 1,
+					Color = States["Combat/Silent/Line/Visible"].Color.Value,
+					Transparency = 1 - States["Combat/Silent/Line/Visible"].Color.Alpha,
+				})
+				local Cache = { Visible = false }
+
+				Tracker.Connection(RunService.RenderStepped:Connect(function()
+					local Toggle = States["Combat/Silent/Line/Visible"]
+					local Target, Part
+					if Toggle.Value and States["Combat/Silent/Enabled"].Value then
+						Target, Part = Game.GetTarget()
+					end
+
+					if not Part then
+						Write(Line, Cache, "Visible", false)
+						return
+					end
+
+					local Camera = workspace.CurrentCamera
+					local Size = Camera.ViewportSize
+					local Origin = States["Combat/Silent/Line/Origin"].Value
+					local From = if Origin == "Mouse"
+						then UserInputService:GetMouseLocation()
+						elseif Origin == "Center" then Size / 2
+						else Vector2.new(Size.X / 2, Size.Y)
+
+					local Point, OnScreen = Camera:WorldToViewportPoint(Part.Position)
+
+					Write(Line, Cache, "From", From)
+					Write(Line, Cache, "To", Vector2.new(Point.X, Point.Y))
+					Write(Line, Cache, "Color", Toggle.Color.Value)
+					Write(Line, Cache, "Transparency", 1 - Toggle.Color.Alpha)
+					Write(Line, Cache, "Visible", OnScreen)
+				end))
+			end
+
+			if Support.Drawing then -- fov circle
+				local Circle = Tracker.Drawing("Circle", {
+					Visible = States["Combat/Silent/FOV/Visible"].Value and States["Combat/Silent/FOV/Enabled"].Value,
+					Radius = States["Combat/Silent/FOV/Radius"].Value,
+					Thickness = 1,
+					NumSides = 64,
+					Color = States["Combat/Silent/FOV/Visible"].Color.Value,
+					Transparency = 1 - States["Combat/Silent/FOV/Visible"].Color.Alpha,
+					Filled = false,
+				}) :: DrawingCircle
+				local Cache = {}
+
+				Tracker.Connection(RunService.RenderStepped:Connect(function()
+					-- the circle only means something while the FOV limit is on
+					local Visible = States["Combat/Silent/FOV/Visible"].Value
+						and States["Combat/Silent/FOV/Enabled"].Value
+					Write(Circle, Cache, "Visible", Visible)
+
+					-- nothing about a hidden circle is kept up to date
+					if not Visible then
+						return
+					end
+
+					-- with the mouse locked (first person) it stays where it is, and the circle is left alone
+					Write(Circle, Cache, "Position", UserInputService:GetMouseLocation())
+					Write(Circle, Cache, "Radius", States["Combat/Silent/FOV/Radius"].Value)
+					Write(Circle, Cache, "Color", States["Combat/Silent/FOV/Visible"].Color.Value)
+					Write(Circle, Cache, "Transparency", 1 - States["Combat/Silent/FOV/Visible"].Color.Alpha)
+				end))
+			end
+		end
+	end
+	function OnyxBundle.at()
+		local Base = OnyxBundle.load("aa")
+
+		return function()
+			local Tab = Base.Window:Tab({
+				Name = "Aim Assist",
+				Icon = "crosshair",
+			})
+
+			do
+				local Section = Tab:Section({ Name = "Aim Assist", Icon = "crosshair", Side = 1 })
+
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Aim Assist",
+					Tooltip = "Hold right mouse to aim.",
+					Flag = "Aim/Enabled",
+				})
+				Section:Toggle({
+					Name = "Aim For Head",
+					Default = true,
+					Tooltip = "Off: aims at the torso.",
+					Flag = "Aim/Head",
+				})
+				Section:Toggle({
+					Name = "Prediction",
+					Default = true,
+					Tooltip = "Leads moving targets and allows for bullet drop with the held gun.",
+					Flag = "Aim/Prediction",
+				})
+				Section:Slider({
+					Name = "Speed",
+					Min = 1,
+					Max = 30,
+					Default = 12,
+					Tooltip = "Higher snaps to the target faster.",
+					Flag = "Aim/Speed",
+				})
+			end
+
+			do
+				local Section = Tab:Section({ Name = "Field of View", Icon = "target", Side = 2 })
+
+				Section:Toggle({ Name = "Show Circle", Default = true, Needs = "Draws", Flag = "Aim/ShowFOV" })
+				Section:Slider({ Name = "Radius", Min = 20, Max = 600, Default = 120, Suffix = "px", Flag = "Aim/FOV" })
+			end
+
+			do
+				local Section = Tab:Section({ Name = "Targets", Icon = "user", Side = 2 })
+
+				Section:Toggle({ Name = "Visible Only", Default = true, Flag = "Aim/Visible" })
+				Section:Toggle({ Name = "Skip Squad", Default = true, Flag = "Aim/Squad" })
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 50,
+					Max = 2000,
+					Default = 600,
+					Suffix = "st",
+					Flag = "Aim/Distance",
+				})
+			end
+		end
+	end
+	function OnyxBundle.au()
+		local RunService = game:GetService("RunService")
+		local UserInputService = game:GetService("UserInputService")
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+		local Targeting = OnyxBundle.load("ad")
+		local Motion = OnyxBundle.load("ae")
+		local Ballistics = OnyxBundle.load("af")
+		local States = Base.Flags
+
+		return function()
+			if typeof(mousemoverel) ~= "function" then
+				Base.Notify("Aimbot needs mousemoverel, which your executor does not have.", "info")
 				return
 			end
 
-			-- the spectate feature listens to shots too: whichever of us is on top at unload, ours does nothing from then on
-			local Unloaded = false
+			local Step = "Onyx Aim Assist"
+			local Locked = nil
+			local Focused = true
+			local Rest = Vector2.zero -- sub-pixel movement carried to the next frame
+			local Warned = false
 
-			-- the game's own handler first, with everything it was given: a failure of ours must never get in its way
-			local function Listen(Name, React)
-				local Original = Handlers[Name]
-				if not Original then
-					warn("[Onyx] no network handler " .. Name)
-					return
-				end
-
-				local function Wrapped(...)
-					local Results = table.pack(Original(...))
-					local Ok, Problem = true, nil
-					if not Unloaded then
-						Ok, Problem = pcall(React, ...)
-					end
-					if not Ok then
-						warn(`[Onyx] {Name}:`, Problem)
-					end
-					return table.unpack(Results, 1, Results.n)
-				end
-
-				Handlers[Name] = Wrapped
-				Base.OnCleanup(function()
-					if Handlers[Name] == Wrapped then
-						Handlers[Name] = Original
-					end
-				end)
+			local Circle = nil
+			if typeof(Drawing) == "table" then
+				Circle = Drawing.new("Circle")
+				Circle.Thickness = 1
+				Circle.NumSides = 64
+				Circle.Filled = false
+				Circle.Color = Color3.fromRGB(255, 255, 255)
+				Circle.Visible = false
 			end
 
-			-- Shots at you
-			local ShotAt = {} -- player -> os.clock() of their last shot past you
-			local Told = {} -- player -> os.clock() of the last notice about them
-			local Arrows = {} -- player -> { Drawing, From, Until }
-
-			-- when this player last shot at you, nil when not lately (Game.PriorityScore "Retaliate")
-			Game.ShotAtBy = function(Player)
-				local At = ShotAt[Player]
-				return if At and os.clock() - At < Remember then At else nil
-			end
-
-			local function MyHead()
-				local Model = LocalPlayer.Character
-				return Model and (Model:FindFirstChild("Head") or Model:FindFirstChild("HumanoidRootPart"))
-			end
-
-			-- how close a shot from Origin along Direction comes to Point, falling as it goes; nil when it goes the other way
-			local function Misses(Origin, Direction, Point, Weapon)
-				local Way = Direction.Unit
-				local Along = (Point - Origin):Dot(Way)
-				if Along <= 0 then
-					return nil
+			local function Pick()
+				local Filters = { Targeting.Allowed }
+				if States["Aim/Squad"].Value then
+					table.insert(Filters, Game.Checks["Team Check"])
+				end
+				if States["Aim/Visible"].Value then
+					table.insert(Filters, Game.Checks["Visible Only"])
 				end
 
-				local Path = Origin + Way * Along
-				local Data = Game.Configs.ItemData[Weapon]
-				local Speed = type(Data) == "table" and Data.FireConfig and (Data.FireConfig.MuzzleVelocity or 0)
-				if Speed and Speed > 0 then
-					local Time = Along / (Speed * Game.Configs.Globals.MuzzleVelocityMod)
-					Path += Vector3.new(0, Game.Configs.Globals.ProjectileGravity * Time * Time, 0)
-				end
+				local Options = {
+					Radius = States["Aim/Distance"].Value,
+					FOV = States["Aim/FOV"].Value,
+					Filters = Filters,
+					Mode = "Mouse",
+					Parts = if States["Aim/Head"].Value then { "Head" } else { "UpperTorso", "Torso" },
+				}
 
-				return (Path - Point).Magnitude
-			end
+				-- stay on the current target while it still passes every check
+				if Locked then
+					local Only = table.clone(Options)
+					Only.Filters = table.clone(Filters)
+					table.insert(Only.Filters, 1, function(_, Character)
+						return Character == Locked
+					end)
 
-			local function Friend(Player)
-				local Model = Player.Character
-				if Targeting.IsSpared(Player, Model) then
-					return true
-				end
-				local Ok, Squad = pcall(Game.Interface.PlayerList.IsSquadCharacter, Game.Interface.PlayerList, Model)
-				return Ok and Squad == true
-			end
-
-			local function Warn(Player, Origin, Studs)
-				local Arrow = Arrows[Player]
-				if not Arrow then
-					local Triangle = Drawing.new("Triangle")
-					Triangle.Filled = true
-					Triangle.Visible = false
-					Arrow = { Drawing = Triangle }
-					Arrows[Player] = Arrow
-				end
-				Arrow.From, Arrow.Until = Origin, os.clock() + ArrowTime
-
-				if os.clock() - (Told[Player] or -math.huge) >= TellEvery then
-					Told[Player] = os.clock()
-					Base.Notify(`{Player.Name} is shooting at you, {math.round(Studs)} studs`, "info")
-				end
-			end
-
-			-- Reloading
-			-- No message says a reload ran out, so it is timed here the way the animator plays it, and ended early by what ends
-			-- one in their game: the animator's "Stop Firearm Reload", a shot, another item in hand, aiming, swimming, a fall.
-			local Reloads = {} -- model -> { Gun, Until, Seen, Zooming, Falling }
-
-			-- the third person keyframes' length, plus one more turn of the loop for each extra round of a gun loaded one at a time
-			local function ReloadSeconds(Gun, Config): number?
-				local Data = Game.Configs.ItemData[Gun]
-				local Case = type(Data) == "table"
-					and Data.ReloadData
-					and Data.ReloadData[type(Config) == "table" and Config.ReloadCase or "Default"]
-				local Frames = Case and Case.ThirdPerson
-				if not Frames then
-					return nil
-				end
-
-				local Length, LoopStart, LoopEnd = 0, nil, nil
-				for _, Frame in Frames do
-					Length = math.max(Length, Frame.Time)
-
-					for _, Event in Frame.Events or {} do
-						if Event.Name == "Loop" and Event.Value == "Start" then
-							LoopStart = Frame.Time
-						elseif Event.Name == "Loop" and Event.Value == "End" then
-							LoopEnd = Frame.Time
-						end
+					local Character, Part = Targeting.GetClosest(Only)
+					if Character then
+						return Character, Part
 					end
 				end
 
-				local Loops = type(Config) == "table" and tonumber(Config.LoopCount) or 0
-				if LoopStart and LoopEnd then
-					Length += math.max(Loops, 0) * math.max(LoopEnd - LoopStart, 0)
-				end
-
-				return math.min(Length, LongestReload)
+				return Targeting.GetClosest(Options)
 			end
 
-			-- whether this character is reloading now (ESP flag, the ragebot's Reloading First)
-			local function IsReloading(Model): boolean
-				local Reload = Reloads[Model]
-				if not Reload then
-					return false
+			local function AimPoint(Character, Part)
+				local Root = Character:FindFirstChild("HumanoidRootPart")
+				if not Root or Game.Missing or not States["Aim/Prediction"].Value then
+					return Part.Position
 				end
 
-				local Now = os.clock()
-				local Over = Now >= Reload.Until or not Model.Parent
-				local Ok, Animator = pcall(Game.Classes.Animators.find, Model)
-				local Known = Ok and Animator and Animator.States
+				Motion.Record(Character, Root.Position)
 
-				if not Over and Known then
-					local Equipped = Known.EquippedItem
-					local Held = type(Equipped) == "table" and Equipped.ItemName or nil
-
-					-- only once the gun has been seen in their hands: the state may arrive after the message
-					if Held == Reload.Gun then
-						Reload.Seen = true
-					elseif Reload.Seen then
-						Over = true
-					end
-
-					-- starting to aim ends it, aiming held from before does not
-					local Zooming = Known.Zooming == true
-					if Zooming and Reload.Zooming == false then
-						Over = true
-					end
-					Reload.Zooming = Zooming
-
-					Reload.Falling = if Known.MoveState == "Falling" then Reload.Falling or Now else nil
-
-					if
-						Reload.Falling and Now - Reload.Falling > LongFall
-						or type(Known.MoveState) == "string" and Known.MoveState:find("Swimming")
-					then
-						Over = true
-					end
+				local Current = Game.Classes.Players.get()
+				local Gun = Game.ActiveGun(Current and Current.Character)
+				if not Gun or not Gun.FireConfig then
+					return Part.Position
 				end
 
-				if Over then
-					Reloads[Model] = nil
-				end
+				local Velocity = Motion.GetVelocity(Character)
+				local Flat = Vector3.new(Velocity.X, 0, Velocity.Z)
+				local _, _, Point = Ballistics.Solve(
+					workspace.CurrentCamera.CFrame.Position,
+					Part.Position,
+					function(Time)
+						return Flat * Time
+					end,
+					Game.MuzzleSpeed(Gun),
+					Vector3.new(0, Game.Configs.Globals.ProjectileGravity, 0)
+				)
 
-				return not Over
+				return Point or Part.Position
 			end
 
-			Game.IsReloading = IsReloading
+			local function Update(Delta)
+				local Camera = workspace.CurrentCamera
+				local Mouse = UserInputService:GetMouseLocation()
+				local Enabled = States["Aim/Enabled"].Value
 
-			Listen("Animator Action Run", function(Model, Action, Gun, Config)
-				if typeof(Model) ~= "Instance" then
-					return
-				end
-
-				if Action == "Stop Firearm Reload" then
-					Reloads[Model] = nil
-				elseif Action == "Play Firearm Reload" then
-					local Now = os.clock()
-
-					-- ones nobody asked about since they ran out
-					for Other, Reload in Reloads do
-						if Now >= Reload.Until then
-							Reloads[Other] = nil
-						end
-					end
-
-					local Seconds = type(Gun) == "string" and ReloadSeconds(Gun, Config)
-					Reloads[Model] = if Seconds then { Gun = Gun, Until = Now + Seconds } else nil
-
-					-- notes what they hold and whether they aim as it starts
-					IsReloading(Model)
-				end
-			end)
-
-			Listen("Replicate Shot", function(Shooter, Weapon, Origin, Direction)
-				-- firing ends their reload (Abstracts/ItemInitializers/Firearm)
-				if typeof(Shooter) == "Instance" and Shooter ~= LocalPlayer and Shooter.Character then
-					Reloads[Shooter.Character] = nil
+				if Circle then
+					Circle.Visible = Enabled and States["Aim/ShowFOV"].Value
+					Circle.Position = Mouse
+					Circle.Radius = States["Aim/FOV"].Value
 				end
 
 				if
-					typeof(Shooter) ~= "Instance"
-					or Shooter == LocalPlayer
-					or typeof(Origin) ~= "Vector3"
-					or typeof(Direction) ~= "Vector3"
+					not Enabled
+					or not Camera
+					or not Focused
+					or UserInputService:GetFocusedTextBox()
+					or not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
 				then
+					Locked, Rest = nil, Vector2.zero
 					return
 				end
 
-				local Head = MyHead()
-				local Miss = Head and Misses(Origin, Direction, Head.Position, Weapon)
-				if not Miss or Miss > Near or Friend(Shooter) then
+				local Character, Part = Pick()
+				Locked = Character
+				if not Character or not Part then
+					Rest = Vector2.zero
 					return
 				end
 
-				ShotAt[Shooter] = os.clock()
-
-				if States["Misc/ShotWarning"].Value then
-					Warn(Shooter, Origin, (Origin - Head.Position).Magnitude)
-				end
-			end)
-
-			-- Your killer
-			local Killer = nil
-			local Label = nil
-
-			local LabelShown = false
-			local LabelStuds = nil
-
-			local function HideLabel()
-				if LabelShown then
-					LabelShown = false
-					Label.Visible = false
-				end
-			end
-
-			Listen("Killed By Player", function(Player)
-				if typeof(Player) ~= "Instance" or Player == LocalPlayer then
-					return
-				end
-
-				Killer = Player
-				if States["Visuals/Players/Killer"].Value then
-					Base.Notify(`Killed by {Player.Name}: they are marked.`, "info")
-				end
-			end)
-
-			Tracker.Connection(RunService.RenderStepped:Connect(function()
-				local Camera = workspace.CurrentCamera
-
-				if next(Arrows) then
-					local Middle = Camera.ViewportSize / 2
-					local Color = States["Misc/ShotWarning"].Color.Value
-
-					for Player, Arrow in Arrows do
-						if os.clock() > Arrow.Until or not States["Misc/ShotWarning"].Value then
-							Arrow.Drawing:Remove()
-							Arrows[Player] = nil
-							continue
-						end
-
-						-- which way round the screen: ahead is up, their right is right
-						local Offset = Camera.CFrame:VectorToObjectSpace(Arrow.From - Camera.CFrame.Position)
-						local Angle = math.atan2(Offset.X, -Offset.Z)
-						local Way = Vector2.new(math.sin(Angle), -math.cos(Angle))
-						local Across = Vector2.new(-Way.Y, Way.X)
-
-						Arrow.Drawing.PointA = Middle + Way * 150
-						Arrow.Drawing.PointB = Middle + Way * 128 + Across * 10
-						Arrow.Drawing.PointC = Middle + Way * 128 - Across * 10
-						Arrow.Drawing.Color = Color
-						Arrow.Drawing.Visible = true
-					end
-				end
-
-				if not Killer or not States["Visuals/Players/Killer"].Value then
-					HideLabel()
-					return
-				end
-
-				local Model = Killer.Character
-				local Head = Model and (Model:FindFirstChild("Head") or Model:FindFirstChild("HumanoidRootPart"))
-				if not Head then
-					HideLabel()
-					return
-				end
-
-				local Screen, OnScreen = Camera:WorldToViewportPoint(Head.Position + Vector3.new(0, 2.5, 0))
+				local Screen, OnScreen = Camera:WorldToViewportPoint(AimPoint(Character, Part))
 				if not OnScreen then
-					HideLabel()
 					return
 				end
 
-				if not Label then
-					Label = Drawing.new("Text")
-					Label.Center = true
-					Label.Outline = true
-					Label.Size = 14
+				local Alpha = 1 - math.exp(-States["Aim/Speed"].Value * Delta)
+				local Move = (Vector2.new(Screen.X, Screen.Y) - Mouse) * Alpha + Rest
+				if Move.X ~= Move.X or Move.Y ~= Move.Y then
+					return
 				end
-				local Studs = math.round((Head.Position - Camera.CFrame.Position).Magnitude)
-				if Studs ~= LabelStuds then
-					LabelStuds = Studs
-					Label.Text = `YOUR KILLER [{Studs}]`
-				end
-				Label.Color = States["Visuals/Players/Killer"].Color.Value
-				Label.Position = Vector2.new(Screen.X, Screen.Y - 14)
-				if not LabelShown then
-					LabelShown = true
-					Label.Visible = true
-				end
-			end))
 
-			Tracker.Connection(Players.PlayerRemoving:Connect(function(Player)
-				ShotAt[Player], Told[Player] = nil, nil
-				if Player == Killer then
-					Killer = nil
+				local X, Y = math.round(Move.X), math.round(Move.Y)
+				Rest = Move - Vector2.new(X, Y)
+				if X ~= 0 or Y ~= 0 then
+					mousemoverel(X, Y)
 				end
-			end))
+			end
+
+			RunService:BindToRenderStep(Step, Enum.RenderPriority.Camera.Value + 1, function(Delta)
+				local Ok, Error = pcall(Update, Delta)
+				if not Ok and not Warned then
+					Warned = true
+					warn(`[Onyx] aimbot: {Error}`)
+				end
+			end)
+
+			local Gained = UserInputService.WindowFocused:Connect(function()
+				Focused = true
+			end)
+			local Lost = UserInputService.WindowFocusReleased:Connect(function()
+				Focused = false
+			end)
 
 			Base.OnCleanup(function()
-				Unloaded = true
-				for _, Arrow in Arrows do
-					Arrow.Drawing:Remove()
+				RunService:UnbindFromRenderStep(Step)
+				Gained:Disconnect()
+				Lost:Disconnect()
+				if Circle then
+					Circle:Remove()
 				end
-				table.clear(Arrows)
-				if Label then
-					Label:Remove()
-					Label = nil
-				end
-				table.clear(Reloads)
-				Game.IsReloading = nil
-				Game.ShotAtBy = nil
 			end)
 		end
 	end
-	function OnyxBundle.aH()
-		local RunService = game:GetService("RunService")
+	function OnyxBundle.av()
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
 
-		local NearPlane = 0.1
-		local MaxTracers = 40
-		local MaxObjects = 600 -- lines and circles on screen at once, the oldest tracers go first when it is passed
-
-		local DashLength, DashGap = 3, 2 -- studs
-		local DashLimit = 80
-		local TrailParts = 8
-		local TrailLength = 45 -- studs of tail behind a comet
-
-		-- Lightning is drawn as a 3D beam with a lightning picture on it, the pictures are in Source/Icons and are written
-		-- to the executor's folder and loaded as assets when the script starts (see Core/Base). It falls back to the drawn
-		-- jagged line if they could not be loaded.
-		local Variants = 3
-		local StudsPerPixel = 0.5 -- how wide the lightning beam is for each pixel of Thickness
-		local TextureAspect = 4 -- the pictures are four times as long as they are tall
-
-		-- The picture styles are 3D beams too. Their pictures are 64x256 and run bottom (gun) to top (target). The white ones
-		-- take the tracer color, the ones marked Colored have their own.
-		local PictureStuds = 0.7 -- how wide a picture beam is for each pixel of Thickness
-		local Pictures = {
-			{ Style = "Plasma", Icon = "TracerPlasma", Scroll = 1.5, Flicker = 0.25 },
-			{ Style = "DNA", Icon = "TracerDNA", Scroll = 1 },
-			{ Style = "Chain", Icon = "TracerChain", Scroll = 0.6 },
-			{ Style = "Arrow Stream", Icon = "TracerArrows", Scroll = 1.5 },
-			{ Style = "Hearts", Icon = "TracerHearts", Scroll = 0.8 },
-			{ Style = "Stars", Icon = "TracerStars", Scroll = 0.8, Flicker = 0.15 },
-			{ Style = "Skulls", Icon = "TracerSkulls", Scroll = 0.8 },
-			{ Style = "Frost", Icon = "TracerFrost", Scroll = 0.5 },
-			{ Style = "Matrix", Icon = "TracerMatrix", Scroll = 1.5 },
-			{ Style = "Equalizer", Icon = "TracerEqualizer", Scroll = 1, Flicker = 0.45 },
-			{ Style = "Flame", Icon = "TracerFlame", Scroll = 2, Flicker = 0.3, Colored = true },
-			{ Style = "Galaxy", Icon = "TracerGalaxy", Scroll = 0.4, Colored = true },
-		}
-
-		-- the styles drawn as 3D beams between two points in the world
-		local BeamStyles = { Beam = true, Rainbow = true, Pulse = true }
-
-		local White = Color3.new(1, 1, 1)
-
-		-- styles that were taken out for looking like another one: a config that still names one gets the one it looked like
-		local Replaced = {
-			Laser = "Beam",
-			Neon = "Beam",
-			Glitch = "Lightning",
-			Zigzag = "Lightning",
-			Wave = "Helix",
-			["Double Helix"] = "Helix",
-			Dotted = "Dashed",
-			Chevrons = "Arrow Stream",
-			Ladder = "DNA",
-			Twin = "Solid",
-		}
-
-		-- the points of a lightning bolt drawn with lines: a jagged path that settles back onto the line at both ends
-		local function JaggedPoints(From, To, Segments, Spread)
-			local Direction = To - From
-			local Length = Direction.Magnitude
-
-			if Length < 2 then
-				return { From, To }
-			end
-
-			local Forward = Direction.Unit
-			local Right = Forward:Cross(Vector3.yAxis)
-			if Right.Magnitude < 0.01 then
-				Right = Vector3.xAxis
-			end
-			Right = Right.Unit
-			local Up = Right:Cross(Forward)
-
-			Segments = Segments or 8
-			Spread = Spread or math.clamp(Length * 0.02, 0.2, 2)
-			local Points = { From }
-
-			for Index = 1, Segments - 1 do
-				local Alpha = Index / Segments
-				local Taper = math.sin(Alpha * math.pi)
-				local Offset = (Right * (math.random() * 2 - 1) + Up * (math.random() * 2 - 1)) * Spread * Taper
-				table.insert(Points, From + Direction * Alpha + Offset)
-			end
-
-			table.insert(Points, To)
-			return Points
-		end
-
-		-- a world space segment on screen, cut off at the camera so lines behind you do not flip across the screen
-		local function Project(Camera, Position, Forward, From, To)
-			local DepthFrom = (From - Position):Dot(Forward)
-			local DepthTo = (To - Position):Dot(Forward)
-
-			if DepthFrom <= NearPlane and DepthTo <= NearPlane then
-				return nil, nil
-			end
-
-			if DepthFrom <= NearPlane then
-				From = From:Lerp(To, (NearPlane - DepthFrom) / (DepthTo - DepthFrom))
-			elseif DepthTo <= NearPlane then
-				To = To:Lerp(From, (NearPlane - DepthTo) / (DepthFrom - DepthTo))
-			end
-
-			local A = Camera:WorldToViewportPoint(From)
-			local B = Camera:WorldToViewportPoint(To)
-			return Vector2.new(A.X, A.Y), Vector2.new(B.X, B.Y)
-		end
-
+		-- Read by Tabs/Players/Esp.luau. The Style section is also used by the zombie, loot and vehicle ESP (Core/Esp).
+		-- No armor bar: the client is never sent other players' armor.
 		return function(self)
-			local Bullets = Game.Libraries.Bullets
-			local Raycasting = Game.Libraries.Raycasting
+			local Tab = Base.Window:Tab({
+				Name = "Players",
+				Icon = "user",
+			})
 
-			local Active = {}
+			-- esp
+			do
+				local Section = Tab:Section({ Name = "ESP", Icon = "user", Side = 1 })
 
-			-- what each line and circle was last given: most of a tracer is the same from one frame to the next, and every
-			-- write to a drawing object costs
-			local Shown = {}
-			local function Put(Object, Key, Value)
-				local Last = Shown[Object]
-				if not Last then
-					Last = {}
-					Shown[Object] = Last
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Player ESP",
+					Tooltip = "Draws information over other players.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Enabled",
+				})
+
+				local Boxes = Section:Toggle({
+					Name = "Boxes",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "A box fitted to the body from every angle.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Boxes",
+				})
+				Boxes:Settings():Segmented({
+					Name = "Box Style",
+					Options = { "Full", "Corners" },
+					Default = "Full",
+					Tooltip = "The whole box or its corners.",
+					Flag = "Visuals/Players/BoxStyle",
+				})
+				Boxes:Settings():Toggle({
+					Name = "Fill",
+					Default = true,
+					Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
+					Flag = "Visuals/Players/BoxFill",
+				})
+
+				local Names = Section:Toggle({
+					Name = "Names",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "The player's name above the box.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Names",
+				})
+				Names:Settings():Segmented({
+					Name = "Name Source",
+					Options = { "Username", "Display Name" },
+					Default = "Username",
+					Tooltip = "Which name is shown.",
+					Flag = "Visuals/Players/NameSource",
+				})
+
+				Section:Toggle({
+					Name = "Skeleton",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "Lines through the joints, following every animation.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Skeleton",
+				})
+				Section:Toggle({
+					Name = "Visible Color",
+					Default = false,
+					Color = Color3.fromRGB(90, 220, 120),
+					Tooltip = "Boxes and skeletons of enemies you have line of sight to use this color.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Visible",
+				})
+				Section:Chips({
+					Name = "Info Lines",
+					Options = { "Distance", "Held Item", "Attachments", "Health Bar" },
+					Default = {},
+					Multi = true,
+					Needs = "Draws",
+					Flag = "Visuals/Players/Info",
+					Tooltip = "Attachments names the sight, barrel and underbarrel parts on their gun. Health Bar is exact for your squad. Others are estimated from the damage you dealt, as the server sends only squad health.",
+				})
+
+				Section:Divider({ Text = "Markers" })
+				Section:Toggle({
+					Name = "Head Dot",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "A circle on each head.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/HeadDot",
+				})
+				Section:Toggle({
+					Name = "View Direction",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "A line where each player is looking.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Look",
+				})
+				Section:Toggle({
+					Name = "Off-screen Arrows",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "Arrows around the screen centre pointing at players you can't see.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Arrows",
+				})
+				Section:Toggle({
+					Name = "Flags",
+					Default = false,
+					Tooltip = "Words beside the box: reloading, aiming, crouching, running, swimming, climbing, sitting, flashlight, binoculars and inventory (they have it open, looting or not).",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Flags",
+				})
+				Section:Toggle({
+					Name = "Aim Warning",
+					Default = false,
+					Color = Color3.fromRGB(255, 40, 40),
+					Tooltip = "Marks an enemy who is zoomed in and looking at you, on their box, skeleton and arrow.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/AimWarning",
+				})
+				Section:Toggle({
+					Name = "Snaplines",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "A line from the bottom of the screen to each player on it.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/Snaplines",
+				})
+
+				Section:Toggle({
+					Name = "Mark Killer",
+					Default = false,
+					Color = Color3.fromRGB(255, 80, 80),
+					Tooltip = "Puts YOUR KILLER over whoever killed you last, when they are on your screen.",
+					Needs = { "Upvalues", "Drawing" },
+					Flag = "Visuals/Players/Killer",
+				})
+
+				Section:Toggle({
+					Name = "Players On Map",
+					Default = false,
+					Tooltip = "Every player your game has loaded gets a marker with their name on the map. The markers are the game's own.",
+					Flag = "Visuals/Players/Map",
+				})
+			end
+
+			-- chams
+			do
+				local Section = Tab:Section({ Name = "Chams", Icon = "smile", Side = 1 })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Player Chams",
+					Color = Color3.fromRGB(255, 80, 80),
+					Tooltip = "Colors every limb, with no limit on how many players.",
+					Flag = "Visuals/Chams/Enabled",
+				})
+				Section:Toggle({
+					Name = "Through Walls",
+					Default = true,
+					Tooltip = "Drawn on top of everything.",
+					Flag = "Visuals/Chams/Walls",
+				})
+				Section:Slider({
+					Name = "Fill",
+					Min = 0,
+					Max = 1,
+					Default = 0.5,
+					Decimals = 2,
+					Tooltip = "How solid the color is.",
+					Flag = "Visuals/Chams/Fill",
+				})
+				Section:Toggle({
+					Name = "Visible Color",
+					Default = false,
+					Color = Color3.fromRGB(90, 220, 120),
+					Tooltip = "Players you have line of sight to use this color.",
+					Flag = "Visuals/Chams/Visible",
+				})
+				Section:Segmented({
+					Name = "Effect",
+					Options = { "None", "Pulse", "Rainbow" },
+					Default = "None",
+					Tooltip = "Pulse breathes the fill, Rainbow cycles the colors.",
+					Flag = "Visuals/Chams/Effect",
+				})
+			end
+
+			-- the look of every ESP
+			do
+				local Section = Tab:Section({ Name = "Style", Icon = "file", Side = 1 })
+
+				local Screen = Section:Toggle({
+					Name = "ScreenGui ESP",
+					Default = false,
+					Warning = "ScreenGui ESP can cost a lot more FPS.",
+					Tooltip = "Draws every ESP (players, zombies, loot, vehicles) with Roblox interface objects: the CS:GO look with glows, gradients and animations. It is much heavier than the normal ESP, most of all with many players or zombies.",
+					Needs = "Draws",
+					Flag = "Visuals/Players/ScreenGui",
+				})
+				Screen:Settings():Toggle({
+					Name = "Animations",
+					Default = true,
+					Tooltip = "The light round each box, the draining health bar, the damage numbers, the flash on a hit and the fade in.",
+					Flag = "Visuals/Players/GuiAnimations",
+				})
+
+				Section:Segmented({
+					Name = "Font",
+					Options = { "UI", "System", "Plex", "Mono" },
+					Default = "Plex",
+					Tooltip = "The font of every ESP label.",
+					Flag = "Visuals/Players/Font",
+				})
+
+				Section:Segmented({
+					Name = "Font Size",
+					Options = { "Small", "Medium", "Large" },
+					Default = "Medium",
+					Tooltip = "Size of every ESP label.",
+					Flag = "Visuals/Players/TextSize",
+				})
+				Section:Toggle({
+					Name = "Outline",
+					Default = true,
+					Tooltip = "A dark edge so text, skeletons and head circles read on any background.",
+					Flag = "Visuals/Players/TextOutline",
+				})
+				Section:Toggle({
+					Name = "Glow",
+					Default = true,
+					Tooltip = "A soft halo round boxes, off screen arrows and loot marks. Off costs a little less.",
+					Flag = "Visuals/Players/Glow",
+				})
+				Section:Toggle({
+					Name = "Distance Fade",
+					Default = true,
+					Tooltip = "Things far away are drawn fainter.",
+					Flag = "Visuals/Players/Fade",
+				})
+			end
+
+			-- preview and editor
+			do
+				local Section = Tab:Section({ Name = "Preview", Icon = "user", Side = 2 })
+
+				local function Part(Name)
+					return Base.Flags["Visuals/Players/" .. Name]
 				end
-				if Last[Key] ~= Value then
-					Last[Key] = Value
-					Object[Key] = Value
-				end
-			end
 
-			-- where the camera is and which way it looks, read once a frame
-			local Eye, Ahead
+				local Preview = Section:EspPreview({
+					Flag = "Visuals/Players/Layout",
+					Parts = {
+						Enabled = Part("Enabled"),
+						Box = Part("Boxes"),
+						BoxStyle = Part("BoxStyle"),
+						BoxFill = Part("BoxFill"),
+						Name = Part("Names"),
+						Info = Part("Info"),
+						Skeleton = Part("Skeleton"),
+						HeadDot = Part("HeadDot"),
+						Look = Part("Look"),
+						Snapline = Part("Snaplines"),
+						Arrow = Part("Arrows"),
+						Flags = Part("Flags"),
+						Warning = Part("AimWarning"),
+						Visible = Part("Visible"),
+						SquadColor = Part("SquadColor"),
+						Font = Part("Font"),
+						TextSize = Part("TextSize"),
+						Outline = Part("TextOutline"),
+						Glow = Part("Glow"),
+					},
+				})
 
-			local Textures = {}
-			for Index = 1, Variants do
-				Textures[Index] = Base.Icons["lightning_" .. Index]
-			end
-			local HasTextures = #Textures == Variants
-
-			local function NewLine(Thickness)
-				local Object = Drawing.new("Line")
-				Object.Visible = false
-				Object.Thickness = Thickness
-				return Object
-			end
-
-			-- the two ends of a 3D beam are attachments in the world
-			local function NewBeam(Tracer, Width0, Width1)
-				local Beam = Instance.new("Beam")
-				Beam.Attachment0, Beam.Attachment1 = Tracer.Start, Tracer.End
-				Beam.Width0, Beam.Width1 = Width0, Width1
-				Beam.Segments = 1
-				Beam.FaceCamera = true
-				Beam.LightEmission = 1
-				Beam.LightInfluence = 0
-				Beam.Transparency = NumberSequence.new(1)
-				Beam.Parent = workspace.Terrain
-
-				table.insert(Tracer.Instances, Beam)
-				return Beam
-			end
-
-			local function Remove(Tracer)
-				for _, Object in Tracer.Objects do
-					Shown[Object] = nil
-					pcall(function()
-						Object:Remove()
-					end)
-				end
-
-				for _, Instance in Tracer.Instances do
-					pcall(function()
-						Instance:Destroy()
-					end)
-				end
-
-				table.clear(Tracer.Objects)
-				table.clear(Tracer.Instances)
-			end
-
-			-- draws a world space segment with one line, hiding it when it is behind the camera
-			local function Place(Camera, Object, From, To, Color, Opacity)
-				local A, B = Project(Camera, Eye, Ahead, From, To)
-
-				if A then
-					Put(Object, "From", A)
-					Put(Object, "To", B)
-					Put(Object, "Color", Color)
-					Put(Object, "Transparency", Opacity)
-					Put(Object, "Visible", true)
-				else
-					Put(Object, "Visible", false)
-				end
-			end
-
-			-- one more line for a tracer, kept in order in Lines so a style can walk them
-			local function AddLine(Tracer, Thickness)
-				local Line = NewLine(Thickness)
-				table.insert(Tracer.Objects, Line)
-				table.insert(Tracer.Lines, Line)
-				return Line
-			end
-
-			-- a path of points drawn with the lines of a tracer, starting after the first Skip lines
-			local function Path(Camera, Tracer, Skip, Points, Color, Opacity)
-				for Index = 1, #Points - 1 do
-					local Line = Tracer.Lines[Skip + Index]
-
-					if Line then
-						Place(Camera, Line, Points[Index], Points[Index + 1], Color, Opacity)
-					end
-				end
-			end
-
-			-- the way across the tracer that is toward the side of the screen, so shapes always face you
-			local function Across(Camera, Tracer)
-				local Right = Camera.CFrame.RightVector
-				local Flat = Right - Tracer.Direction * Right:Dot(Tracer.Direction)
-
-				if Flat.Magnitude < 0.05 then
-					return Tracer.Right
-				end
-
-				return Flat.Unit
-			end
-
-			local function Hide(Lines, First, Last)
-				for Index = First, Last do
-					if Lines[Index] then
-						Put(Lines[Index], "Visible", false)
-					end
-				end
-			end
-
-			-- Styles
-			-- Each one has Build, which makes what it draws with, and Update, which places it every frame. The older styles
-			-- (Beam, Lightning, Dashed, Comet, Solid) are written out in Spawn and in the render step below.
-			local Styles = {}
-
-			-- the colors run along it and slide toward the target, it ignores the tracer color
-			Styles.Rainbow = {
-				Build = function(Tracer, Thickness)
-					Tracer.Glow = NewBeam(Tracer, Thickness * 0.3, Thickness * 0.3)
-					Tracer.Core = NewBeam(Tracer, Thickness * 0.1, Thickness * 0.1)
-				end,
-				Update = function(Tracer, _, Age, _, Opacity)
-					local Keys = {}
-
-					for Index = 0, 8 do
-						local Alpha = Index / 8
-						table.insert(
-							Keys,
-							ColorSequenceKeypoint.new(Alpha, Color3.fromHSV((Alpha * 0.7 - Age * 0.6) % 1, 0.85, 1))
-						)
-					end
-
-					Tracer.Glow.Color = ColorSequence.new(Keys)
-					Tracer.Glow.Transparency = NumberSequence.new(1 - Opacity * 0.9)
-					Tracer.Core.Color = ColorSequence.new(White)
-					Tracer.Core.Transparency = NumberSequence.new(1 - Opacity * 0.7)
-				end,
-			}
-
-			-- a faint beam with a bright pulse that runs along it again and again
-			Styles.Pulse = {
-				Build = function(Tracer, Thickness)
-					Tracer.Glow = NewBeam(Tracer, Thickness * 0.3, Thickness * 0.3)
-					Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
-				end,
-				Update = function(Tracer, _, Age, Color, Opacity)
-					local Where = 0.06 + ((Age * Tracer.Speed / Tracer.Length) % 1) * 0.88
-
-					Tracer.Glow.Color = ColorSequence.new(Color)
-					Tracer.Glow.Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1 - Opacity * 0.2),
-						NumberSequenceKeypoint.new(Where - 0.05, 1 - Opacity * 0.2),
-						NumberSequenceKeypoint.new(Where, 1 - Opacity),
-						NumberSequenceKeypoint.new(Where + 0.05, 1 - Opacity * 0.2),
-						NumberSequenceKeypoint.new(1, 1 - Opacity * 0.2),
-					})
-				end,
-			}
-
-			-- a strand that spins around the line
-			local function Spiral(Strands)
-				return {
-					Build = function(Tracer, Thickness, Length)
-						Tracer.Count = math.clamp(math.floor(Length), 12, if Strands == 1 then 60 else 36)
-						-- about six points to every turn, so a long shot does not turn into a zigzag
-						Tracer.Pitch = math.max(8, Length / (Tracer.Count / 6))
-						Tracer.Radius = 0.35 + Thickness * 0.12
-						Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
-
-						for _ = 1, Tracer.Count * Strands do
-							AddLine(Tracer, Thickness)
-						end
+				Section:Chips({
+					Name = "Preview As",
+					Options = { "Enemy", "Visible", "Aiming", "Squad" },
+					Default = "Enemy",
+					Multi = false,
+					NoSave = true,
+					Callback = function(Value)
+						Preview:SetAs(Value)
 					end,
-					Update = function(Tracer, Camera, Age, Color, Opacity)
-						local Count = Tracer.Count
+				})
 
-						for Strand = 1, Strands do
-							local Points = {}
-
-							for Index = 0, Count do
-								local Alpha = Index / Count
-								local Angle = Alpha * Tracer.Length / Tracer.Pitch * math.pi * 2
-									+ Age * Tracer.Speed * 0.02
-									+ (Strand - 1) * math.pi
-								local Spread = math.sqrt(math.sin(Alpha * math.pi)) * Tracer.Radius
-
-								Points[Index + 1] = Tracer.From
-									+ Tracer.Direction * (Tracer.Length * Alpha)
-									+ (Tracer.Right * math.cos(Angle) + Tracer.Up * math.sin(Angle)) * Spread
-							end
-
-							Path(Camera, Tracer, (Strand - 1) * Count, Points, Color, Opacity)
-						end
-					end,
+				-- quick switches for the same settings as the Player ESP section, in the order they are listed here
+				local Names = {
+					"Box",
+					"Name",
+					"Skeleton",
+					"Health",
+					"Distance",
+					"Item",
+					"Attachments",
+					"Head Dot",
+					"View",
+					"Snapline",
+					"Arrow",
+					"Flags",
 				}
-			end
-			Styles.Helix = Spiral(1)
-
-			-- thrown in a curve that rises and comes back down onto the spot
-			Styles.Arc = {
-				Build = function(Tracer, Thickness, Length)
-					local Count = math.clamp(math.floor(Length / 3), 10, 40)
-					local Height = math.clamp(Length * 0.1, 1.5, 15)
-					Tracer.Points = {}
-
-					for Index = 0, Count do
-						local Alpha = Index / Count
-						Tracer.Points[Index + 1] = Tracer.From
-							+ Tracer.Direction * (Length * Alpha)
-							+ Vector3.yAxis * math.sin(Alpha * math.pi) * Height
-					end
-
-					for _ = 1, Count do
-						AddLine(Tracer, Thickness)
-					end
-				end,
-				Update = function(Tracer, Camera, _, Color, Opacity)
-					Path(Camera, Tracer, 0, Tracer.Points, Color, Opacity)
-				end,
-			}
-
-			-- circles around the line that fly away from the gun
-			Styles.Rings = {
-				Build = function(Tracer, Thickness, Length)
-					Tracer.Sides = 8
-					Tracer.Spacing = math.max(6, Length / 9)
-					Tracer.Rings = math.min(math.ceil(Length / Tracer.Spacing) + 1, 10)
-					Tracer.Radius = 0.9 + Thickness * 0.15
-					Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
-
-					for _ = 1, Tracer.Rings * Tracer.Sides do
-						AddLine(Tracer, math.max(Thickness * 0.6, 1))
-					end
-				end,
-				Update = function(Tracer, Camera, Age, Color, Opacity)
-					local Sides = Tracer.Sides
-					local Phase = (Age * Tracer.Speed) % Tracer.Spacing
-
-					for Ring = 1, Tracer.Rings do
-						local Distance = (Ring - 2) * Tracer.Spacing + Phase
-						local First = (Ring - 1) * Sides
-
-						if Distance >= 0 and Distance <= Tracer.Length then
-							local Center = Tracer.From + Tracer.Direction * Distance
-							local Points = {}
-
-							for Side = 0, Sides do
-								local Angle = Side / Sides * math.pi * 2
-								Points[Side + 1] = Center
-									+ (Tracer.Right * math.cos(Angle) + Tracer.Up * math.sin(Angle)) * Tracer.Radius
-							end
-
-							Path(Camera, Tracer, First, Points, Color, Opacity)
-						else
-							Hide(Tracer.Lines, First + 1, First + Sides)
-						end
-					end
-				end,
-			}
-
-			-- a picture repeated along a beam, scrolling from the gun to the target
-			for _, Picture in Pictures do
-				BeamStyles[Picture.Style] = true
-
-				Styles[Picture.Style] = {
-					Build = function(Tracer, Thickness)
-						local Width = Thickness * PictureStuds
-						local Beam = NewBeam(Tracer, Width, Width)
-						-- no picture where the executor cannot load one, the beam is then plain
-						Beam.Texture = Base.Icons[Picture.Icon] or ""
-						Beam.TextureMode = Enum.TextureMode.Wrap
-						Beam.TextureLength = Width * TextureAspect
-						-- in pictures a second, 2 at the default Motion Speed before the style's own factor
-						Beam.TextureSpeed = States["Combat/Tracers/DashSpeed"].Value / 250 * Picture.Scroll
-						Tracer.Picture, Tracer.Width = Beam, Width
-					end,
-					Update = function(Tracer, _, Age, Color, Opacity)
-						if Picture.Flicker then
-							local Width = Tracer.Width * (1 + math.noise(Age * 14, Tracer.Born) * Picture.Flicker)
-							Tracer.Picture.Width0, Tracer.Picture.Width1 = Width, Width
-						end
-
-						-- the colored pictures stay as they are unless the shot has its own color (Hit Color)
-						local Shown = if Picture.Colored then Tracer.Color or White else Color
-						if Tracer.ShownColor ~= Shown then
-							Tracer.ShownColor = Shown
-							Tracer.Picture.Color = ColorSequence.new(Shown)
-						end
-
-						if Tracer.ShownOpacity ~= Opacity then
-							Tracer.ShownOpacity = Opacity
-							Tracer.Picture.Transparency = NumberSequence.new(1 - Opacity)
-						end
-					end,
+				local Toggles = {
+					Box = "Boxes",
+					Name = "Names",
+					Skeleton = "Skeleton",
+					["Head Dot"] = "HeadDot",
+					View = "Look",
+					Snapline = "Snaplines",
+					Arrow = "Arrows",
+					Flags = "Flags",
 				}
+				local Lines =
+					{ Health = "Health Bar", Distance = "Distance", Item = "Held Item", Attachments = "Attachments" }
+
+				local Elements = Section:Chips({
+					Name = "Elements",
+					Options = Names,
+					Default = {},
+					Multi = true,
+					NoSave = true,
+					Callback = function(Value)
+						local Info = {}
+						for _, Name in Names do
+							if Toggles[Name] then
+								Part(Toggles[Name]):Set(Value[Name] == true)
+							elseif Value[Name] then
+								table.insert(Info, Lines[Name])
+							end
+						end
+						Part("Info"):Set(Info)
+					end,
+				})
+
+				Preview.OnDraw = function()
+					local Info = Part("Info").Value or {}
+					local On, Same = {}, true
+
+					for _, Name in Names do
+						local Value = if Toggles[Name]
+							then Part(Toggles[Name]).Value == true
+							else Info[Lines[Name]] == true
+						if Value then
+							table.insert(On, Name)
+						end
+						Same = Same and (Elements.Value[Name] == true) == Value
+					end
+
+					if not Same then
+						Elements:Set(On, true)
+					end
+				end
+
+				Section:Button({
+					Name = "Reset Layout",
+					Callback = function()
+						Preview:Set(nil)
+					end,
+				})
 			end
 
-			local function Spawn(From, To, Hit)
-				local Style = States["Combat/Tracers/Style"].Value
-				Style = Replaced[Style] or Style
-				local Thickness = States["Combat/Tracers/Thickness"].Value
-				local Direction = To - From
-				local Length = Direction.Magnitude
+			-- filters
+			do
+				local Section = Tab:Section({ Name = "Filters", Icon = "search", Side = 2 })
 
-				if Length < 0.5 then
-					return
-				end
-
-				local Tracer = {
-					Style = Style,
-					Born = os.clock(),
-					Lifetime = States["Combat/Tracers/Lifetime"].Value,
-					Fade = States["Combat/Tracers/Fade"].Value,
-					Thickness = Thickness,
-					From = From,
-					To = To,
-					Direction = Direction.Unit,
-					Length = Length,
-					Objects = {},
-					Lines = {},
-					Instances = {},
-					Segments = {},
-				}
-
-				-- two directions across the line, for the styles that wind around it
-				local Right = Tracer.Direction:Cross(Vector3.yAxis)
-				if Right.Magnitude < 0.01 then
-					Right = Vector3.xAxis
-				end
-				Tracer.Right = Right.Unit
-				Tracer.Up = Tracer.Right:Cross(Tracer.Direction)
-
-				local HitColor = States["Combat/Tracers/HitColor"]
-				if Hit and HitColor.Value then
-					Tracer.Color, Tracer.Alpha = HitColor.Color.Value, HitColor.Color.Alpha
-				end
-
-				local Custom = Styles[Style]
-
-				if BeamStyles[Style] or (Style == "Lightning" and HasTextures) then
-					Tracer.Start, Tracer.End = Instance.new("Attachment"), Instance.new("Attachment")
-					Tracer.Start.Parent, Tracer.End.Parent = workspace.Terrain, workspace.Terrain
-					Tracer.Start.WorldPosition, Tracer.End.WorldPosition = From, To
-					table.insert(Tracer.Instances, Tracer.Start)
-					table.insert(Tracer.Instances, Tracer.End)
-				end
-
-				if Custom then
-					Custom.Build(Tracer, Thickness, Length)
-				elseif Style == "Beam" then
-					-- a colored glow with a bright core, thinner at the gun so it reads as a streak flying away from it
-					local Width = Thickness * 0.3
-					local Taper = States["Combat/Tracers/Taper"].Value
-					Tracer.Glow = NewBeam(Tracer, if Taper then Width * 0.2 else Width * 2.4, Width * 2.4)
-					Tracer.Core = NewBeam(Tracer, if Taper then Width * 0.08 else Width * 0.8, Width * 0.8)
-				elseif Style == "Lightning" and HasTextures then
-					local Width = Thickness * StudsPerPixel
-					local Beam = NewBeam(Tracer, Width, Width)
-					Beam.Texture = Textures[1]
-					Beam.TextureMode = Enum.TextureMode.Wrap
-					Beam.TextureLength = Width * TextureAspect
-					Tracer.Lightning, Tracer.Width = Beam, Width
-				elseif Style == "Lightning" then
-					Tracer.Points = JaggedPoints(From, To)
-					for _ = 1, #Tracer.Points - 1 do
-						table.insert(Tracer.Objects, NewLine(Thickness))
-					end
-				elseif Style == "Dashed" then
-					for _ = 1, math.min(math.ceil(Length / (DashLength + DashGap)) + 1, DashLimit) do
-						table.insert(Tracer.Objects, NewLine(Thickness))
-					end
-					Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
-				elseif Style == "Comet" then
-					Tracer.Speed = States["Combat/Tracers/Speed"].Value
-					-- it lives for as long as the flight plus a moment for the tail to catch up
-					Tracer.Fade = 0.3
-					Tracer.Lifetime = Length / Tracer.Speed + 0.3
-
-					for Part = 1, TrailParts do
-						table.insert(Tracer.Objects, NewLine(Thickness * (1.6 - Part / TrailParts)))
-					end
-				else
-					-- Solid: one plain line, nothing else
-					table.insert(Tracer.Objects, NewLine(Thickness))
-				end
-
-				if States["Combat/Tracers/Impact"].Value then
-					Tracer.Marker = Drawing.new("Circle")
-					Tracer.Marker.Visible = false
-					Tracer.Marker.NumSides = 20
-					Tracer.Marker.Thickness = 1.5
-					Tracer.Marker.Filled = false
-					Tracer.Marker.Radius = States["Combat/Tracers/ImpactSize"].Value
-					table.insert(Tracer.Objects, Tracer.Marker)
-				end
-
-				table.insert(Active, Tracer)
-
-				-- keep the number of tracers on screen bounded when firing quickly
-				local Cost = 0
-				for _, Other in Active do
-					Cost += #Other.Objects
-				end
-
-				while #Active > MaxTracers or (#Active > 1 and Cost > MaxObjects) do
-					local Oldest = table.remove(Active, 1)
-					Cost -= #Oldest.Objects
-					Remove(Oldest)
-				end
+				Section:Chips({
+					Name = "Show",
+					Options = { "Squad Members", "Enemies", "Dead Players" },
+					Default = { "Enemies" },
+					Multi = true,
+					Flag = "Visuals/Players/Show",
+					Tooltip = "Dead Players marks every corpse.",
+				})
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 100,
+					Max = 10000,
+					Default = 1000,
+					Suffix = "st",
+					Tooltip = "Players further away are not drawn.",
+					Flag = "Visuals/Players/MaxDistance",
+				})
+				Section:Colorpicker({
+					Name = "Squad Color",
+					Default = Color3.fromRGB(96, 200, 120),
+					Tooltip = "Replaces every color for squad members.",
+					Flag = "Visuals/Players/SquadColor",
+				})
 			end
-
-			-- every bullet that lands fires LocalHit with the part it hit, the gun, where it was fired from and where it landed
-			Tracker.Connection(Bullets.LocalHit:Connect(function(Part, Gun, Origin, Landing)
-				if not States["Combat/Tracers/Enabled"].Value then
-					return
-				end
-
-				local Hit = (Raycasting:IsHitCharacter(Part) or Raycasting:IsHitZombie(Part)) and true or false
-
-				if States["Combat/Tracers/HitOnly"].Value and not Hit then
-					return
-				end
-
-				local From = Origin
-				if States["Combat/Tracers/Origin"].Value == "Camera" then
-					-- a little below the view so the line is visible in first person
-					From = workspace.CurrentCamera.CFrame:PointToWorldSpace(Vector3.new(0, -1, 0))
-				end
-
-				Spawn(From, Landing, Hit)
-			end))
-
-			Tracker.Connection(RunService.RenderStepped:Connect(function()
-				local Camera = workspace.CurrentCamera
-				local Toggle = States["Combat/Tracers/Enabled"]
-				local Now = os.clock()
-
-				if Active[1] then
-					Eye, Ahead = Camera.CFrame.Position, Camera.CFrame.LookVector
-				end
-
-				for Index = #Active, 1, -1 do
-					local Tracer = Active[Index]
-					local Age = Now - Tracer.Born
-
-					if Age >= Tracer.Lifetime then
-						Remove(Tracer)
-						table.remove(Active, Index)
-						continue
-					end
-
-					-- full strength until the last Fade seconds, then down to nothing
-					local Fade = if Tracer.Fade > 0 then math.clamp((Tracer.Lifetime - Age) / Tracer.Fade, 0, 1) else 1
-					-- the color alpha is how see-through the color is, 0 is solid, same as the FOV circle
-					local Color = Tracer.Color or Toggle.Color.Value
-					local Opacity = (1 - (Tracer.Alpha or Toggle.Color.Alpha)) * Fade
-
-					local Style = Tracer.Style
-
-					local Custom = Styles[Style]
-
-					if Custom then
-						Custom.Update(Tracer, Camera, Age, Color, Opacity)
-					elseif Style == "Beam" then
-						-- it looks the same every frame until it fades
-						if Tracer.ShownColor ~= Color then
-							Tracer.ShownColor = Color
-							Tracer.Glow.Color = ColorSequence.new(Color)
-							Tracer.Core.Color = ColorSequence.new(Color:Lerp(White, 0.75))
-						end
-
-						if Tracer.ShownOpacity ~= Opacity then
-							Tracer.ShownOpacity = Opacity
-							Tracer.Glow.Transparency = NumberSequence.new({
-								NumberSequenceKeypoint.new(0, 1),
-								NumberSequenceKeypoint.new(0.3, 1 - Opacity * 0.55),
-								NumberSequenceKeypoint.new(1, 1 - Opacity * 0.8),
-							})
-							Tracer.Core.Transparency = NumberSequence.new({
-								NumberSequenceKeypoint.new(0, 1),
-								NumberSequenceKeypoint.new(0.3, 1 - Opacity * 0.8),
-								NumberSequenceKeypoint.new(1, 1 - Opacity),
-							})
-						end
-					elseif Style == "Lightning" and Tracer.Lightning then
-						-- a new picture and a slightly different width every few frames so it crackles
-						local Frame = math.floor(Age * 18)
-						local Width = Tracer.Width * (1 + math.noise(Frame * 1.7, Tracer.Born) * 0.35)
-
-						Tracer.Lightning.Texture = Textures[Frame % Variants + 1]
-						Tracer.Lightning.Width0, Tracer.Lightning.Width1 = Width, Width
-						Tracer.Lightning.TextureLength = Width * TextureAspect
-						Tracer.Lightning.Color = ColorSequence.new(Color)
-						Tracer.Lightning.Transparency = NumberSequence.new(1 - Opacity)
-					elseif Style == "Lightning" then
-						for Segment, Object in Tracer.Objects do
-							if Tracer.Points[Segment + 1] then
-								Place(
-									Camera,
-									Object,
-									Tracer.Points[Segment],
-									Tracer.Points[Segment + 1],
-									Color,
-									Opacity
-								)
-							end
-						end
-					elseif Style == "Dashed" then
-						local Period = DashLength + DashGap
-						local Phase = (Age * Tracer.Speed) % Period
-
-						for Dash, Object in Tracer.Objects do
-							if Object ~= Tracer.Marker then
-								-- the dashes march forward from the gun
-								local Start = (Dash - 2) * Period + Phase
-								local Finish = Start + DashLength
-
-								if Finish > 0 and Start < Tracer.Length then
-									Place(
-										Camera,
-										Object,
-										Tracer.From + Tracer.Direction * math.max(Start, 0),
-										Tracer.From + Tracer.Direction * math.min(Finish, Tracer.Length),
-										Color,
-										Opacity
-									)
-								else
-									Put(Object, "Visible", false)
-								end
-							end
-						end
-					elseif Style == "Comet" then
-						local Head = math.min(Age * Tracer.Speed, Tracer.Length)
-						local Step = math.min(Head, TrailLength) / TrailParts
-
-						for Part = 1, TrailParts do
-							local Object = Tracer.Objects[Part]
-							local Back, Front = Head - Part * Step, Head - (Part - 1) * Step
-
-							if Step > 0 then
-								Place(
-									Camera,
-									Object,
-									Tracer.From + Tracer.Direction * Back,
-									Tracer.From + Tracer.Direction * Front,
-									if Part == 1 then Color:Lerp(White, 0.6) else Color,
-									Opacity * (1 - (Part - 1) / TrailParts)
-								)
-							else
-								Put(Object, "Visible", false)
-							end
-						end
-					else
-						Place(Camera, Tracer.Objects[1], Tracer.From, Tracer.To, Color, Opacity)
-					end
-
-					if Tracer.Marker then
-						local Point = Camera:WorldToViewportPoint(Tracer.To)
-
-						Put(Tracer.Marker, "Visible", Point.Z > 0)
-						Put(Tracer.Marker, "Position", Vector2.new(Point.X, Point.Y))
-						Put(Tracer.Marker, "Color", Color)
-						Put(Tracer.Marker, "Transparency", Opacity)
-					end
-				end
-			end))
-
-			Base.OnCleanup(function()
-				for _, Tracer in Active do
-					Remove(Tracer)
-				end
-				table.clear(Active)
-			end)
 		end
 	end
-	function OnyxBundle.aI()
+	function OnyxBundle.aw()
 		--[[
 	The ESP drawn with interface objects instead of drawing calls, for the ScreenGui ESP option. It takes the same calls
 	as the kit in Core/Esp and follows the CS:GO cheats' own ESP (Neverlose, gamesense): sharp one pixel boxes between two
@@ -27322,7 +22039,7 @@ do
 			return Gui
 		end
 	end
-	function OnyxBundle.aJ()
+	function OnyxBundle.ax()
 		--[[
 	The drawing kit shared by the player, zombie, loot and vehicle ESP, in the classic shooter style: one pixel lines
 	with a black edge and plain outlined text, nothing behind it. Boxes, arrows and loot marks have a soft glow, the box
@@ -27368,7 +22085,7 @@ do
 		}
 
 		return function(States, OnCleanup, Layer)
-			local Immediate = OnyxBundle.load("aw")
+			local Immediate = OnyxBundle.load("al")
 			local Fonts = (Immediate and Immediate.Fonts) or (Drawing and Drawing.Fonts) or {}
 
 			local Kit = {
@@ -27446,7 +22163,7 @@ do
 				UsingGui = Want
 
 				if Want then
-					Gui = Gui or OnyxBundle.load("aI")(Layer, OnCleanup)
+					Gui = Gui or OnyxBundle.load("aw")(Layer, OnCleanup)
 					for _, Name in Pieces do
 						Drawn[Name] = Drawn[Name] or Kit[Name]
 						Kit[Name] = Gui[Name]
@@ -27800,15 +22517,15 @@ do
 			return Kit
 		end
 	end
-	function OnyxBundle.aK()
+	function OnyxBundle.ay()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Esp = OnyxBundle.load("aJ")
-		local Game = OnyxBundle.load("ae")
-		local Targeting = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ac")
+		local Esp = OnyxBundle.load("ax")
+		local Game = OnyxBundle.load("ai")
+		local Targeting = OnyxBundle.load("ad")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -28154,6 +22871,10 @@ do
 					local Item = Folder and Folder:FindFirstChildWhichIsA("Model")
 					Name = Item and Item.Name
 				end
+				if not Name and Game.Missing then
+					local Tool = Entry.Model:FindFirstChildWhichIsA("Tool")
+					Name = Tool and Tool.Name
+				end
 
 				if not Name then
 					return nil
@@ -28254,7 +22975,7 @@ do
 			end
 
 			local function AddFlags(Entry, Now, Side, Opacity, Size)
-				-- heard by Features/Combat/Threats.luau, it needs no animator
+				-- heard by Tabs/Players/Threats.luau, it needs no animator
 				if Game.IsReloading and Game.IsReloading(Entry.Model) then
 					AddLine(Side, "RELOAD", ReloadFlag, Opacity, Size, "Flag")
 				end
@@ -28496,7 +23217,7 @@ do
 					return math.clamp(Humanoid.Health / Humanoid.MaxHealth, 0, 1)
 				end
 
-				-- everyone else: full minus the damage your own bullets did (Features/Combat/HitNotify keeps the count)
+				-- everyone else: full minus the damage your own bullets did (Tabs/Effects/HitNotify keeps the count)
 				if Entry.Player and Game.EstimateHealth then
 					return Game.EstimateHealth(Entry.Player)
 				end
@@ -29047,15 +23768,775 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aL()
+	function OnyxBundle.az()
+		local Players = game:GetService("Players")
+		local RunService = game:GetService("RunService")
+		local Base = OnyxBundle.load("aa")
+		local Support = OnyxBundle.load("b")
+		local Tracker = OnyxBundle.load("ac")
+		local Targeting = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		local LocalPlayer = Players.LocalPlayer
+
+		local Near = 10 -- studs from your head a shot has to pass to count as at you
+		local Remember = 10 -- seconds a shooter is remembered for the Retaliate priority
+		local ArrowTime = 2.5 -- seconds the arrow towards them stays
+		local TellEvery = 5 -- seconds between two notices about the same shooter
+		local LongestReload = 30 -- seconds, a reload is never flagged for longer whatever the message says
+		local LongFall = 0.7 -- seconds of falling that end a reload (Abstracts/ItemInitializers/Firearm)
+
+		-- What the game already tells your client, so nothing more is asked of or sent to the server:
+		--   "Replicate Shot" (shooter, weapon, where from, which way, ...): every shot someone else fires, which is how their
+		--     tracers and sounds are drawn. A shot whose path passes close to your head is one at you: Shot At Warning and the
+		--     Retaliate priority.
+		--   "Killed By Player" (who, ...): what the death screen shows. Mark Killer.
+		--   "Animator Action Run" (model, action, ...): an animation another character is to play. "Play Firearm Reload" (gun,
+		--     config) is the only way their reload can reach your client, nothing in their replicated states says it.
+		return function(self)
+			local Handlers
+
+			for _, Value in Support.GetUpvalues(Game.Libraries.Network.Add) do
+				if type(Value) == "table" and rawget(Value, "Replicate Shot") then
+					Handlers = Value
+					break
+				end
+			end
+
+			if not Handlers then
+				warn("[Onyx] shot warning: could not find the network handlers")
+				return
+			end
+
+			-- the spectate feature listens to shots too: whichever of us is on top at unload, ours does nothing from then on
+			local Unloaded = false
+
+			-- the game's own handler first, with everything it was given: a failure of ours must never get in its way
+			local function Listen(Name, React)
+				local Original = Handlers[Name]
+				if not Original then
+					warn("[Onyx] no network handler " .. Name)
+					return
+				end
+
+				local function Wrapped(...)
+					local Results = table.pack(Original(...))
+					local Ok, Problem = true, nil
+					if not Unloaded then
+						Ok, Problem = pcall(React, ...)
+					end
+					if not Ok then
+						warn(`[Onyx] {Name}:`, Problem)
+					end
+					return table.unpack(Results, 1, Results.n)
+				end
+
+				Handlers[Name] = Wrapped
+				Base.OnCleanup(function()
+					if Handlers[Name] == Wrapped then
+						Handlers[Name] = Original
+					end
+				end)
+			end
+
+			-- Shots at you
+			local ShotAt = {} -- player -> os.clock() of their last shot past you
+			local Told = {} -- player -> os.clock() of the last notice about them
+			local Arrows = {} -- player -> { Drawing, From, Until }
+
+			-- when this player last shot at you, nil when not lately (Game.PriorityScore "Retaliate")
+			Game.ShotAtBy = function(Player)
+				local At = ShotAt[Player]
+				return if At and os.clock() - At < Remember then At else nil
+			end
+
+			local function MyHead()
+				local Model = LocalPlayer.Character
+				return Model and (Model:FindFirstChild("Head") or Model:FindFirstChild("HumanoidRootPart"))
+			end
+
+			-- how close a shot from Origin along Direction comes to Point, falling as it goes; nil when it goes the other way
+			local function Misses(Origin, Direction, Point, Weapon)
+				local Way = Direction.Unit
+				local Along = (Point - Origin):Dot(Way)
+				if Along <= 0 then
+					return nil
+				end
+
+				local Path = Origin + Way * Along
+				local Data = Game.Configs.ItemData[Weapon]
+				local Speed = type(Data) == "table" and Data.FireConfig and (Data.FireConfig.MuzzleVelocity or 0)
+				if Speed and Speed > 0 then
+					local Time = Along / (Speed * Game.Configs.Globals.MuzzleVelocityMod)
+					Path += Vector3.new(0, Game.Configs.Globals.ProjectileGravity * Time * Time, 0)
+				end
+
+				return (Path - Point).Magnitude
+			end
+
+			local function Friend(Player)
+				local Model = Player.Character
+				if Targeting.IsSpared(Player, Model) then
+					return true
+				end
+				local Ok, Squad = pcall(Game.Interface.PlayerList.IsSquadCharacter, Game.Interface.PlayerList, Model)
+				return Ok and Squad == true
+			end
+
+			local function Warn(Player, Origin, Studs)
+				local Arrow = Arrows[Player]
+				if not Arrow then
+					local Triangle = Drawing.new("Triangle")
+					Triangle.Filled = true
+					Triangle.Visible = false
+					Arrow = { Drawing = Triangle }
+					Arrows[Player] = Arrow
+				end
+				Arrow.From, Arrow.Until = Origin, os.clock() + ArrowTime
+
+				if os.clock() - (Told[Player] or -math.huge) >= TellEvery then
+					Told[Player] = os.clock()
+					Base.Notify(`{Player.Name} is shooting at you, {math.round(Studs)} studs`, "info")
+				end
+			end
+
+			-- Reloading
+			-- No message says a reload ran out, so it is timed here the way the animator plays it, and ended early by what ends
+			-- one in their game: the animator's "Stop Firearm Reload", a shot, another item in hand, aiming, swimming, a fall.
+			local Reloads = {} -- model -> { Gun, Until, Seen, Zooming, Falling }
+
+			-- the third person keyframes' length, plus one more turn of the loop for each extra round of a gun loaded one at a time
+			local function ReloadSeconds(Gun, Config): number?
+				local Data = Game.Configs.ItemData[Gun]
+				local Case = type(Data) == "table"
+					and Data.ReloadData
+					and Data.ReloadData[type(Config) == "table" and Config.ReloadCase or "Default"]
+				local Frames = Case and Case.ThirdPerson
+				if not Frames then
+					return nil
+				end
+
+				local Length, LoopStart, LoopEnd = 0, nil, nil
+				for _, Frame in Frames do
+					Length = math.max(Length, Frame.Time)
+
+					for _, Event in Frame.Events or {} do
+						if Event.Name == "Loop" and Event.Value == "Start" then
+							LoopStart = Frame.Time
+						elseif Event.Name == "Loop" and Event.Value == "End" then
+							LoopEnd = Frame.Time
+						end
+					end
+				end
+
+				local Loops = type(Config) == "table" and tonumber(Config.LoopCount) or 0
+				if LoopStart and LoopEnd then
+					Length += math.max(Loops, 0) * math.max(LoopEnd - LoopStart, 0)
+				end
+
+				return math.min(Length, LongestReload)
+			end
+
+			-- whether this character is reloading now (ESP flag, the ragebot's Reloading First)
+			local function IsReloading(Model): boolean
+				local Reload = Reloads[Model]
+				if not Reload then
+					return false
+				end
+
+				local Now = os.clock()
+				local Over = Now >= Reload.Until or not Model.Parent
+				local Ok, Animator = pcall(Game.Classes.Animators.find, Model)
+				local Known = Ok and Animator and Animator.States
+
+				if not Over and Known then
+					local Equipped = Known.EquippedItem
+					local Held = type(Equipped) == "table" and Equipped.ItemName or nil
+
+					-- only once the gun has been seen in their hands: the state may arrive after the message
+					if Held == Reload.Gun then
+						Reload.Seen = true
+					elseif Reload.Seen then
+						Over = true
+					end
+
+					-- starting to aim ends it, aiming held from before does not
+					local Zooming = Known.Zooming == true
+					if Zooming and Reload.Zooming == false then
+						Over = true
+					end
+					Reload.Zooming = Zooming
+
+					Reload.Falling = if Known.MoveState == "Falling" then Reload.Falling or Now else nil
+
+					if
+						Reload.Falling and Now - Reload.Falling > LongFall
+						or type(Known.MoveState) == "string" and Known.MoveState:find("Swimming")
+					then
+						Over = true
+					end
+				end
+
+				if Over then
+					Reloads[Model] = nil
+				end
+
+				return not Over
+			end
+
+			Game.IsReloading = IsReloading
+
+			Listen("Animator Action Run", function(Model, Action, Gun, Config)
+				if typeof(Model) ~= "Instance" then
+					return
+				end
+
+				if Action == "Stop Firearm Reload" then
+					Reloads[Model] = nil
+				elseif Action == "Play Firearm Reload" then
+					local Now = os.clock()
+
+					-- ones nobody asked about since they ran out
+					for Other, Reload in Reloads do
+						if Now >= Reload.Until then
+							Reloads[Other] = nil
+						end
+					end
+
+					local Seconds = type(Gun) == "string" and ReloadSeconds(Gun, Config)
+					Reloads[Model] = if Seconds then { Gun = Gun, Until = Now + Seconds } else nil
+
+					-- notes what they hold and whether they aim as it starts
+					IsReloading(Model)
+				end
+			end)
+
+			Listen("Replicate Shot", function(Shooter, Weapon, Origin, Direction)
+				-- firing ends their reload (Abstracts/ItemInitializers/Firearm)
+				if typeof(Shooter) == "Instance" and Shooter ~= LocalPlayer and Shooter.Character then
+					Reloads[Shooter.Character] = nil
+				end
+
+				if
+					typeof(Shooter) ~= "Instance"
+					or Shooter == LocalPlayer
+					or typeof(Origin) ~= "Vector3"
+					or typeof(Direction) ~= "Vector3"
+				then
+					return
+				end
+
+				local Head = MyHead()
+				local Miss = Head and Misses(Origin, Direction, Head.Position, Weapon)
+				if not Miss or Miss > Near or Friend(Shooter) then
+					return
+				end
+
+				ShotAt[Shooter] = os.clock()
+
+				if States["Misc/ShotWarning"].Value then
+					Warn(Shooter, Origin, (Origin - Head.Position).Magnitude)
+				end
+			end)
+
+			-- Your killer
+			local Killer = nil
+			local Label = nil
+
+			local LabelShown = false
+			local LabelStuds = nil
+
+			local function HideLabel()
+				if LabelShown then
+					LabelShown = false
+					Label.Visible = false
+				end
+			end
+
+			Listen("Killed By Player", function(Player)
+				if typeof(Player) ~= "Instance" or Player == LocalPlayer then
+					return
+				end
+
+				Killer = Player
+				if States["Visuals/Players/Killer"].Value then
+					Base.Notify(`Killed by {Player.Name}: they are marked.`, "info")
+				end
+			end)
+
+			Tracker.Connection(RunService.RenderStepped:Connect(function()
+				local Camera = workspace.CurrentCamera
+
+				if next(Arrows) then
+					local Middle = Camera.ViewportSize / 2
+					local Color = States["Misc/ShotWarning"].Color.Value
+
+					for Player, Arrow in Arrows do
+						if os.clock() > Arrow.Until or not States["Misc/ShotWarning"].Value then
+							Arrow.Drawing:Remove()
+							Arrows[Player] = nil
+							continue
+						end
+
+						-- which way round the screen: ahead is up, their right is right
+						local Offset = Camera.CFrame:VectorToObjectSpace(Arrow.From - Camera.CFrame.Position)
+						local Angle = math.atan2(Offset.X, -Offset.Z)
+						local Way = Vector2.new(math.sin(Angle), -math.cos(Angle))
+						local Across = Vector2.new(-Way.Y, Way.X)
+
+						Arrow.Drawing.PointA = Middle + Way * 150
+						Arrow.Drawing.PointB = Middle + Way * 128 + Across * 10
+						Arrow.Drawing.PointC = Middle + Way * 128 - Across * 10
+						Arrow.Drawing.Color = Color
+						Arrow.Drawing.Visible = true
+					end
+				end
+
+				if not Killer or not States["Visuals/Players/Killer"].Value then
+					HideLabel()
+					return
+				end
+
+				local Model = Killer.Character
+				local Head = Model and (Model:FindFirstChild("Head") or Model:FindFirstChild("HumanoidRootPart"))
+				if not Head then
+					HideLabel()
+					return
+				end
+
+				local Screen, OnScreen = Camera:WorldToViewportPoint(Head.Position + Vector3.new(0, 2.5, 0))
+				if not OnScreen then
+					HideLabel()
+					return
+				end
+
+				if not Label then
+					Label = Drawing.new("Text")
+					Label.Center = true
+					Label.Outline = true
+					Label.Size = 14
+				end
+				local Studs = math.round((Head.Position - Camera.CFrame.Position).Magnitude)
+				if Studs ~= LabelStuds then
+					LabelStuds = Studs
+					Label.Text = `YOUR KILLER [{Studs}]`
+				end
+				Label.Color = States["Visuals/Players/Killer"].Color.Value
+				Label.Position = Vector2.new(Screen.X, Screen.Y - 14)
+				if not LabelShown then
+					LabelShown = true
+					Label.Visible = true
+				end
+			end))
+
+			Tracker.Connection(Players.PlayerRemoving:Connect(function(Player)
+				ShotAt[Player], Told[Player] = nil, nil
+				if Player == Killer then
+					Killer = nil
+				end
+			end))
+
+			Base.OnCleanup(function()
+				Unloaded = true
+				for _, Arrow in Arrows do
+					Arrow.Drawing:Remove()
+				end
+				table.clear(Arrows)
+				if Label then
+					Label:Remove()
+					Label = nil
+				end
+				table.clear(Reloads)
+				Game.IsReloading = nil
+				Game.ShotAtBy = nil
+			end)
+		end
+	end
+	function OnyxBundle.aA()
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		-- What kind of zombie a model is, from its config (picked by the model's name): the tags the game's pointer label shows
+		-- (config.RareTag and the rest) and the boss rank its journal works out from config.ThreatLevel
+		-- (Interface/MainMenuClasses/TabClasses/Journal/Records.lua threatName). Read by the zombie ESP, the map and the radar.
+		local Tags = { "Rare", "Special", "Legacy", "Event" }
+		local Ranks = { { 9, "Big Boss" }, { 6, "Boss" }, { 4, "Mini-Boss" } }
+
+		local ZombieKinds = {}
+
+		-- what Show Only offers
+		ZombieKinds.Options = { "Mini-Boss", "Boss", "Big Boss", "Rare", "Special", "Legacy", "Event" }
+
+		local Cache = {}
+
+		local function Read(Config, Key)
+			local Ok, Value = pcall(function()
+				return Config[Key]
+			end)
+			return if Ok then Value else nil
+		end
+
+		-- { Tags = its tags, Is = a set of its rank and tags, Label = name and tags }, kept per name
+		function ZombieKinds.Of(Name)
+			local Info = Cache[Name]
+			if Info then
+				return Info
+			end
+
+			local Found, Is = {}, {}
+			local Ok, Config = pcall(function()
+				return Game.Configs.Zombies:Get(Name)
+			end)
+
+			if Ok and type(Config) == "table" then
+				for _, Tag in Tags do
+					if Read(Config, Tag .. "Tag") then
+						table.insert(Found, Tag)
+						Is[Tag] = true
+					end
+				end
+
+				local Threat = tonumber(Read(Config, "ThreatLevel"))
+				for _, Rank in Ranks do
+					if Threat and Threat >= Rank[1] then
+						Is[Rank[2]] = true
+						break
+					end
+				end
+			end
+
+			Info = {
+				Tags = Found,
+				Is = Is,
+				Label = if #Found > 0 then string.format("%s [%s]", Name, table.concat(Found, ", ")) else Name,
+			}
+			Cache[Name] = Info
+			return Info
+		end
+
+		-- whether Show Only lets this one through: with nothing picked every zombie is shown
+		function ZombieKinds.Passes(Info)
+			local Flag = States["Visuals/Zombies/Only"]
+			local Wanted = Flag and Flag.Value
+
+			if type(Wanted) ~= "table" then
+				return true
+			end
+
+			local Any = false
+			for Kind, On in Wanted do
+				if On then
+					if Info.Is[Kind] then
+						return true
+					end
+					Any = true
+				end
+			end
+
+			return not Any
+		end
+
+		return ZombieKinds
+	end
+	function OnyxBundle.aB()
+		local Base = OnyxBundle.load("aa")
+		local ZombieKinds = OnyxBundle.load("aA")
+
+		-- Read by Tabs/Zombies/Esp.luau. The text settings come from the Players tab's Style section.
+		-- No health bar: zombies have no Humanoid (they animate through an AnimationController) and the game sends no zombie
+		-- health to clients.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Zombies",
+				Icon = "skull",
+			})
+
+			-- esp
+			do
+				local Section = Tab:Section({ Name = "ESP", Icon = "smile", Side = 1 })
+
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Zombie ESP",
+					Tooltip = "Draws information over zombies.",
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Enabled",
+				})
+
+				local Boxes = Section:Toggle({
+					Name = "Boxes",
+					Default = false,
+					Color = Color3.fromRGB(255, 170, 60),
+					Tooltip = "A box fitted to the body from every angle.",
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Boxes",
+				})
+				Boxes:Settings():Segmented({
+					Name = "Box Style",
+					Options = { "Full", "Corners" },
+					Default = "Full",
+					Tooltip = "The whole box or its corners.",
+					Flag = "Visuals/Zombies/BoxStyle",
+				})
+				Boxes:Settings():Toggle({
+					Name = "Fill",
+					Default = true,
+					Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
+					Flag = "Visuals/Zombies/BoxFill",
+				})
+
+				Section:Toggle({
+					Name = "Names",
+					Default = false,
+					Color = Color3.fromRGB(255, 170, 60),
+					Tooltip = 'The name you learn by inspecting a zombie, "Infected" before that.',
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Names",
+				})
+				Section:Toggle({
+					Name = "Skeleton",
+					Default = false,
+					Color = Color3.fromRGB(255, 170, 60),
+					Tooltip = "Lines through the joints.",
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Skeleton",
+				})
+
+				Section:Toggle({
+					Name = "On Map",
+					Default = false,
+					Color = Color3.fromRGB(255, 170, 60),
+					Tooltip = "A dot on the game's map for every zombie your game has loaded. Rest the pointer on one for its name.",
+					Flag = "Visuals/Zombies/Map",
+				})
+
+				Section:Divider({ Text = "Info" })
+				Section:Toggle({
+					Name = "Distance",
+					Default = false,
+					Tooltip = "Studs from you.",
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Distance",
+				})
+				Section:Toggle({
+					Name = "Type",
+					Default = false,
+					Tooltip = "What kind of zombie it is, its Rare, Special, Legacy or Event tag, and whether it is buried.",
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Type",
+				})
+				Section:Toggle({
+					Name = "Chase Flag",
+					Default = false,
+					Tooltip = "CHASING beside a zombie that is attacking, ALERT beside one that is investigating.",
+					Needs = "Draws",
+					Flag = "Visuals/Zombies/Chase",
+				})
+			end
+
+			-- chams
+			do
+				local Section = Tab:Section({ Name = "Chams", Icon = "cube", Side = 1 })
+
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Zombie Chams",
+					Color = Color3.fromRGB(255, 170, 60),
+					Tooltip = "Colors every limb of a zombie.",
+					Flag = "Visuals/Zombies/Highlight",
+				})
+				Section:Toggle({
+					Name = "Through Walls",
+					Default = true,
+					Tooltip = "Drawn on top of everything. Off: hidden where a wall is in the way.",
+					Flag = "Visuals/Zombies/ChamsWalls",
+				})
+			end
+
+			-- range, for the ESP, chams and alerts
+			do
+				local Section = Tab:Section({ Name = "Range", Icon = "layout", Side = 1 })
+
+				Section:Dropdown({
+					Name = "Show Only",
+					Options = ZombieKinds.Options,
+					Default = {},
+					Multi = true,
+					MaxRows = 8,
+					Tooltip = "Shows only zombies of the kinds picked here, on the ESP, chams, map and radar. Nothing picked shows every zombie. The boss ranks are the ones the game's journal uses.",
+					Flag = "Visuals/Zombies/Only",
+				})
+
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 50,
+					Max = 1500,
+					Default = 300,
+					Suffix = "st",
+					Tooltip = "Zombies further away are ignored.",
+					Flag = "Visuals/Zombies/MaxDistance",
+				})
+				Section:Slider({
+					Name = "Max Drawn",
+					Min = 5,
+					Max = 100,
+					Default = 30,
+					Tooltip = "Only the nearest ones are drawn and highlighted.",
+					Flag = "Visuals/Zombies/MaxCount",
+				})
+			end
+
+			-- preview and editor
+			do
+				local Section = Tab:Section({ Name = "Preview", Icon = "user", Side = 2 })
+
+				local function Part(Name)
+					return Base.Flags["Visuals/Zombies/" .. Name]
+				end
+				local function Style(Name)
+					return Base.Flags["Visuals/Players/" .. Name]
+				end
+
+				-- the preview reads the lines under and beside the box as one list; here each is a toggle of its own
+				local Info = setmetatable({ Options = { "Distance", "Held Item" } }, {
+					__index = function(_, Key)
+						if Key == "Value" then
+							return {
+								Distance = Part("Distance").Value == true,
+								["Held Item"] = Part("Type").Value == true,
+							}
+						end
+						return nil
+					end,
+				})
+
+				-- one zombie near you is shown, the same one while it is there
+				local Shown = nil
+
+				local Preview = Section:EspPreview({
+					Flag = "Visuals/Zombies/Layout",
+					Subject = function()
+						if Shown and Shown.Parent then
+							return Shown
+						end
+
+						local Folder = workspace:FindFirstChild("Zombies")
+						for _, Model in if Folder then Folder:GetChildren() else {} do
+							if Model:FindFirstChild("HumanoidRootPart") then
+								Shown = Model
+								return Model
+							end
+						end
+
+						return nil
+					end,
+					Words = { Name = "Infected", Item = "Special Infected", Flags = "CHASING" },
+					Parts = {
+						Enabled = Part("Enabled"),
+						Box = Part("Boxes"),
+						BoxStyle = Part("BoxStyle"),
+						BoxFill = Part("BoxFill"),
+						Name = Part("Names"),
+						Skeleton = Part("Skeleton"),
+						Flags = Part("Chase"),
+						Info = Info,
+						Font = Style("Font"),
+						TextSize = Style("TextSize"),
+						Outline = Style("TextOutline"),
+					},
+				})
+
+				-- quick switches for the same settings as the ESP section
+				local Names = { "Box", "Name", "Skeleton", "Distance", "Type", "Chase" }
+				local Toggles = {
+					Box = "Boxes",
+					Name = "Names",
+					Skeleton = "Skeleton",
+					Distance = "Distance",
+					Type = "Type",
+					Chase = "Chase",
+				}
+
+				local Elements = Section:Chips({
+					Name = "Elements",
+					Options = Names,
+					Default = {},
+					Multi = true,
+					NoSave = true,
+					Callback = function(Value)
+						for _, Name in Names do
+							Part(Toggles[Name]):Set(Value[Name] == true)
+						end
+					end,
+				})
+
+				Preview.OnDraw = function()
+					local On, Same = {}, true
+
+					for _, Name in Names do
+						local Value = Part(Toggles[Name]).Value == true
+						if Value then
+							table.insert(On, Name)
+						end
+						Same = Same and (Elements.Value[Name] == true) == Value
+					end
+
+					if not Same then
+						Elements:Set(On, true)
+					end
+				end
+
+				Section:Button({
+					Name = "Reset Layout",
+					Tooltip = "Text can be dragged to any side of the box in the preview. This puts it back.",
+					Callback = function()
+						Preview:Set(nil)
+					end,
+				})
+			end
+
+			-- alerts
+			do
+				local Section = Tab:Section({ Name = "Alerts", Icon = "bomb", Side = 2 })
+
+				local Horde = Section:Toggle({
+					Name = "Horde Warning",
+					Default = false,
+					Tooltip = "Labels groups of zombies and notifies you when one appears.",
+					Flag = "Visuals/Zombies/Horde",
+				})
+
+				Horde:Settings():Slider({
+					Name = "Horde Size",
+					Min = 3,
+					Max = 30,
+					Default = 8,
+					Tooltip = "How many zombies close together count as a horde.",
+					Flag = "Visuals/Zombies/HordeSize",
+				})
+
+				Section:Toggle({
+					Name = "Special Zombie Alert",
+					Default = false,
+					Tooltip = "Notifies you when a Rare, Special, Legacy or Event zombie comes within Max Distance.",
+					Flag = "Visuals/Zombies/Special",
+				})
+			end
+		end
+	end
+	function OnyxBundle.aC()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Esp = OnyxBundle.load("aJ")
-		local Game = OnyxBundle.load("ae")
-		local ZombieKinds = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ac")
+		local Esp = OnyxBundle.load("ax")
+		local Game = OnyxBundle.load("ai")
+		local ZombieKinds = OnyxBundle.load("aA")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -29342,6 +24823,15 @@ do
 					end
 				end
 
+				-- not an R15 body, which only other games have: every part directly in the model except the root
+				if #Parts == 0 and Game.Missing then
+					for _, Child in Model:GetChildren() do
+						if Child:IsA("BasePart") and Child.Name ~= "HumanoidRootPart" then
+							table.insert(Parts, Child)
+						end
+					end
+				end
+
 				local Motors = {}
 				for Key, Joint in Joints do
 					local Part = Named[Joint[1]]
@@ -29437,7 +24927,7 @@ do
 			end
 
 			Tracker.NewThread(function()
-				local Folder = workspace:WaitForChild("Zombies", 30)
+				local Folder = Game.Folder("Zombies") or workspace:WaitForChild("Zombies", 30)
 				if Folder then
 					WatchFolder(Folder)
 				end
@@ -30074,15 +25564,132 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aM()
+	function OnyxBundle.aD()
+		local Base = OnyxBundle.load("aa")
+
+		-- Read by Tabs/Loot/Esp.luau. Rarity and category come from the game's item data (RareItem, SpecialItem,
+		-- LegacyItem and EventItem marks, and the item Type). Containers are left out of the filters: the game only learns
+		-- what is inside one when it is opened, so they cannot be filtered or hidden when empty. Items have no worth in the
+		-- game's data, so there is no value option.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Loot",
+				Icon = "box",
+			})
+
+			-- loot esp
+			do
+				local Section = Tab:Section({ Name = "Loot ESP", Icon = "search", Side = 1, Needs = "Draws" })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Loot ESP",
+					Tooltip = "Marks lootable containers and items.",
+					Flag = "World/Loot/Enabled",
+				})
+				Section:Toggle({
+					Name = "Containers",
+					Default = true,
+					Color = Color3.fromRGB(255, 220, 90),
+					Tooltip = "Furniture you can search.",
+					Flag = "World/Loot/Containers",
+				})
+				Section:Toggle({
+					Name = "Items",
+					Default = true,
+					Color = Color3.fromRGB(120, 200, 255),
+					Tooltip = "Items lying in the world.",
+					Flag = "World/Loot/Items",
+				})
+				Section:Toggle({
+					Name = "Category Colors",
+					Default = true,
+					Tooltip = "Items take a color from their kind, and rare ones their own. Off: every item uses the Items color.",
+					Flag = "World/Loot/CategoryColors",
+				})
+				Section:Toggle({
+					Name = "Show Names",
+					Default = true,
+					Tooltip = "Off: loot shows as a dot only.",
+					Flag = "World/Loot/Names",
+				})
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 25,
+					Max = 1000,
+					Default = 250,
+					Suffix = "st",
+					Tooltip = "Loot, corpses and deployables further away are not marked.",
+					Flag = "World/Loot/MaxDistance",
+				})
+				Section:Textbox({
+					Name = "Watchlist",
+					Placeholder = "Watch for: m4a1, medkit",
+					Default = "",
+					Tooltip = "Item names or parts of names, split by commas. Matching items get their own color, show whatever the filters say, and head their list.",
+					Flag = "World/Loot/Watchlist",
+				})
+				Section:Colorpicker({
+					Name = "Watchlist Color",
+					Default = Color3.fromRGB(255, 60, 220),
+					Flag = "World/Loot/WatchColor",
+				})
+			end
+
+			-- item filters, for item marks and the alert
+			do
+				local Section = Tab:Section({ Name = "Item Filters", Icon = "layout", Side = 2 })
+
+				Section:Chips({
+					Name = "Rarity",
+					Options = { "Normal", "Rare", "Special", "Legacy", "Event" },
+					Default = { "Normal", "Rare", "Special", "Legacy", "Event" },
+					Multi = true,
+					Flag = "World/Loot/Rarity",
+					Tooltip = "The rarity marks the game gives items.",
+				})
+				Section:Chips({
+					Name = "Category",
+					Options = { "Weapons", "Ammo", "Attachments", "Medical", "Food", "Clothing", "Other" },
+					Default = { "Weapons", "Ammo", "Attachments", "Medical", "Food", "Clothing", "Other" },
+					Multi = true,
+					Flag = "World/Loot/Category",
+					Tooltip = "The kind of item, from its type in the game's item data.",
+				})
+			end
+
+			-- alert
+			do
+				local Section = Tab:Section({ Name = "Item Alert", Icon = "bomb", Side = 2 })
+
+				local Alert = Section:Toggle({
+					Name = "Item Alert",
+					Default = false,
+					Tooltip = "Notifies you once when an item that passes the filters comes in range. Works without the ESP.",
+					Flag = "World/Loot/Alert",
+				})
+				Section:Slider({
+					Name = "Alert Range",
+					Min = 25,
+					Max = 500,
+					Default = 100,
+					Suffix = "st",
+					Tooltip = "How close an item must be to notify you.",
+					Flag = "World/Loot/AlertRange",
+				})
+			end
+		end
+	end
+	function OnyxBundle.aE()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CollectionService = game:GetService("CollectionService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Esp = OnyxBundle.load("aJ")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Esp = OnyxBundle.load("ax")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -30831,13 +26438,423 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.aN()
+	function OnyxBundle.aF()
+		local Base = OnyxBundle.load("aa")
+
+		-- Read by Tabs/World/Lighting.luau (lighting and the field of view) and Tabs/Movement/FlyAndTeleport.luau (third person).
+		-- No weather option: the client has no rain, snow or weather code. No foliage option: the map is built from parts and
+		-- nothing in the client tells bushes apart from loot, ladders and windows.
+		-- The vehicle ESP (Tabs/World/VehicleEsp.luau) takes its text size and outline from the Players tab's Style box, and
+		-- has no fuel or health: the game only reads those from the server when you inspect a vehicle. Corpses, deployables and
+		-- events are read by Tabs/Loot/Esp.luau.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "World",
+				Icon = "globe",
+			})
+
+			-- vehicle esp
+			do
+				local Section = Tab:Section({ Name = "Vehicle ESP", Icon = "cube", Side = 1 })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Vehicle ESP",
+					Tooltip = "Draws information over every vehicle in range, cars and boats.",
+					Flag = "Visuals/Vehicles/Enabled",
+				})
+
+				local Boxes = Section:Toggle({
+					Name = "Boxes",
+					Default = false,
+					Color = Color3.fromRGB(180, 140, 255),
+					Tooltip = "A box that turns with the vehicle.",
+					Needs = "Draws",
+					Flag = "Visuals/Vehicles/Boxes",
+				})
+				Boxes:Settings():Segmented({
+					Name = "Box Style",
+					Options = { "Full", "Corners" },
+					Default = "Full",
+					Tooltip = "The whole box or its corners.",
+					Flag = "Visuals/Vehicles/BoxStyle",
+				})
+				Boxes:Settings():Toggle({
+					Name = "Fill",
+					Default = true,
+					Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
+					Flag = "Visuals/Vehicles/BoxFill",
+				})
+
+				Section:Toggle({
+					Name = "Names",
+					Default = false,
+					Color = Color3.fromRGB(180, 140, 255),
+					Tooltip = "The vehicle's name, like Humvee or Speed Boat.",
+					Needs = "Draws",
+					Flag = "Visuals/Vehicles/Names",
+				})
+				Section:Toggle({
+					Name = "Distance",
+					Default = false,
+					Tooltip = "Studs from you, under the box.",
+					Needs = "Draws",
+					Flag = "Visuals/Vehicles/Distance",
+				})
+				Section:Toggle({
+					Name = "Tracers",
+					Default = false,
+					Color = Color3.fromRGB(180, 140, 255),
+					Tooltip = "A line from the bottom of the screen to each vehicle.",
+					Needs = "Draws",
+					Flag = "Visuals/Vehicles/Tracers",
+				})
+				Section:Toggle({
+					Name = "Highlight",
+					Default = false,
+					Color = Color3.fromRGB(180, 140, 255),
+					Tooltip = "Colors the vehicle through walls. Only the nearest 25 are highlighted: the game draws no more at once.",
+					Flag = "Visuals/Vehicles/Highlight",
+				})
+				Section:Toggle({
+					Name = "On Map",
+					Default = false,
+					Color = Color3.fromRGB(180, 140, 255),
+					Tooltip = "A square on the game's map for every vehicle. Rest the pointer on one for its name.",
+					Flag = "Visuals/Vehicles/Map",
+				})
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 100,
+					Max = 5000,
+					Default = 2000,
+					Suffix = " studs",
+					Tooltip = "Vehicles farther than this are not drawn.",
+					Flag = "Visuals/Vehicles/MaxDistance",
+				})
+			end
+
+			-- radar, filled in by Tabs/World/Radar.luau
+			do
+				local Section = Tab:Section({ Name = "Radar", Icon = "target", Side = 1 })
+
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Radar",
+					Tooltip = "A small radar of what is around you, turning with your view. Drag it while the menu is open.",
+					Flag = "Visuals/Radar/Enabled",
+				})
+				Section:Toggle({
+					Name = "Players",
+					Default = true,
+					Color = Color3.fromRGB(255, 70, 70),
+					Tooltip = "Players your game has loaded. Your squad is green.",
+					Flag = "Visuals/Radar/Players",
+				})
+				Section:Toggle({
+					Name = "Zombies",
+					Default = true,
+					Color = Color3.fromRGB(255, 170, 60),
+					Tooltip = "Zombies your game has loaded. Show Only on the Zombies tab applies.",
+					Flag = "Visuals/Radar/Zombies",
+				})
+				Section:Toggle({
+					Name = "Vehicles",
+					Default = true,
+					Color = Color3.fromRGB(180, 140, 255),
+					Tooltip = "Cars and boats.",
+					Flag = "Visuals/Radar/Vehicles",
+				})
+				Section:Slider({
+					Name = "Range",
+					Min = 50,
+					Max = 1500,
+					Default = 300,
+					Suffix = " st",
+					Tooltip = "How far the edge of the radar is from you.",
+					Flag = "Visuals/Radar/Range",
+				})
+				Section:Slider({
+					Name = "Size",
+					Min = 120,
+					Max = 320,
+					Default = 180,
+					Suffix = " px",
+					Flag = "Visuals/Radar/Size",
+				})
+
+				-- made here, on the menu's own thread, like the event card below
+				Base.RadarPanel = Base.Window:Panel({ Name = "Radar", Size = 180, X = 14, Y = 60 })
+				Base.MapLayer = Base.Window:Layer("Map Markers")
+			end
+
+			-- world objects
+			do
+				local Section = Tab:Section({ Name = "World Objects", Icon = "cube", Side = 1 })
+
+				Section:Toggle({
+					Name = "Deployables",
+					Default = false,
+					Color = Color3.fromRGB(255, 140, 90),
+					Tooltip = "Tents, traps, barricades and storage.",
+					Needs = "Draws",
+					Flag = "World/Deployables",
+				})
+				Section:Toggle({
+					Name = "Corpses",
+					Default = false,
+					Color = Color3.fromRGB(200, 120, 255),
+					Tooltip = "Marks bodies, within Max Distance on the Loot tab.",
+					Needs = "Draws",
+					Flag = "World/Corpses",
+				})
+				Section:Toggle({
+					Name = "Reveal Map",
+					Default = false,
+					Tooltip = "Clears the fog on the map and shows every place name. Only does something on servers where the map has fog.",
+					Flag = "World/RevealMap",
+				})
+			end
+
+			-- event finder
+			do
+				local Section = Tab:Section({ Name = "Events", Icon = "globe", Side = 1 })
+
+				Section:Toggle({
+					Name = "Event Markers",
+					Default = false,
+					Color = Color3.fromRGB(255, 205, 80),
+					Tooltip = "Each event's name and distance, where it is.",
+					Needs = "Upvalues",
+					Flag = "World/Events/Markers",
+				})
+				Section:Toggle({
+					Name = "Event List",
+					Default = false,
+					Tooltip = "A panel of the events and how far off they are. Drag it while the menu is open.",
+					Needs = "Upvalues",
+					Flag = "World/Events/List",
+				})
+
+				-- made here, on the menu's own thread; Tabs/Loot/Esp.luau only fills it in
+				Base.EventCard = Base.Window:Card({
+					Title = "Events",
+					Icon = "globe",
+					Rows = 8,
+					ValueWidth = 64,
+					Top = 0.12,
+					Empty = "No events announced",
+					Shown = function()
+						return Base.Flags["World/Events/List"].Value == true
+					end,
+				})
+			end
+
+			-- light
+			do
+				local Section = Tab:Section({ Name = "Lighting", Icon = "globe", Side = 2 })
+
+				local Full = Section:Toggle({
+					Name = "Fullbright",
+					Default = false,
+					Color = Color3.fromRGB(178, 178, 178),
+					Tooltip = "Lights everything, night included. The box beside it picks the colour of the light.",
+					Flag = "World/Fullbright",
+				})
+				Section:Slider({
+					Name = "Strength",
+					Min = 0,
+					Max = 100,
+					Default = 100,
+					Suffix = "%",
+					Tooltip = "How far from the game's own light toward yours. Lower keeps some of the night.",
+					Flag = "World/Fullbright/Strength",
+				})
+				Section:Toggle({
+					Name = "No Shadows",
+					Default = false,
+					Tooltip = "Turns off shadows everywhere.",
+					Flag = "World/NoShadows",
+				})
+
+				local Time = Section:Toggle({
+					Name = "Custom Time",
+					Default = false,
+					Tooltip = "Lights the world as it would be at this hour.",
+					Needs = "Upvalues",
+					Flag = "World/CustomTime",
+				})
+				Section:Slider({
+					Name = "Time of Day",
+					Min = 0,
+					Max = 24,
+					Default = 12,
+					Decimals = 1,
+					Suffix = "h",
+					Tooltip = "0 and 24 are midnight, 12 is noon.",
+					Needs = "Upvalues",
+					Flag = "World/TimeOfDay",
+				})
+			end
+
+			-- sky
+			do
+				local Section = Tab:Section({ Name = "Sky and Fog", Icon = "globe", Side = 2 })
+
+				Section:Toggle({
+					Name = "No Fog",
+					Default = false,
+					Tooltip = "Clears the haze and distance fog.",
+					Flag = "World/NoFog",
+				})
+
+				local Fog = Section:Toggle({
+					Name = "Custom Fog",
+					Default = false,
+					Tooltip = "Sets how thick the air is yourself.",
+					Flag = "World/Fog/Custom",
+					LockedWhen = "World/NoFog",
+					LockedReason = "Turn off No Fog first",
+				})
+				Section:Slider({
+					Name = "Fog Thickness",
+					Min = 0,
+					Max = 100,
+					Default = 30,
+					Suffix = "%",
+					Tooltip = "Higher hides things sooner.",
+					Flag = "World/Fog/Density",
+					LockedWhen = "World/NoFog",
+					LockedReason = "Turn off No Fog first",
+				})
+				Section:Slider({
+					Name = "Haze",
+					Min = 0,
+					Max = 10,
+					Default = 1,
+					Decimals = 1,
+					Tooltip = "Glow along the horizon.",
+					Flag = "World/Fog/Haze",
+					LockedWhen = "World/NoFog",
+					LockedReason = "Turn off No Fog first",
+				})
+
+				Section:Toggle({
+					Name = "Sky Tint",
+					Default = false,
+					Color = Color3.fromRGB(120, 170, 255),
+					Tooltip = "Tints the sky and haze.",
+					Flag = "World/SkyColor",
+					LockedWhen = "World/NoFog",
+					LockedReason = "Needs fog: turn off No Fog first",
+				})
+
+				Section:Toggle({
+					Name = "No Clouds",
+					Default = false,
+					Tooltip = "Removes the clouds from the sky.",
+					Flag = "World/NoClouds",
+				})
+
+				local Clouds = Section:Toggle({
+					Name = "Custom Clouds",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Tooltip = "Sets the clouds yourself, in the colour beside it.",
+					Flag = "World/Clouds/Custom",
+					LockedWhen = "World/NoClouds",
+					LockedReason = "Turn off No Clouds first",
+				})
+				Section:Slider({
+					Name = "Cloud Cover",
+					Min = 0,
+					Max = 100,
+					Default = 50,
+					Suffix = "%",
+					Tooltip = "How much of the sky they fill.",
+					Flag = "World/Clouds/Cover",
+					LockedWhen = "World/NoClouds",
+					LockedReason = "Turn off No Clouds first",
+				})
+				Section:Slider({
+					Name = "Cloud Thickness",
+					Min = 0,
+					Max = 100,
+					Default = 50,
+					Suffix = "%",
+					Tooltip = "How solid they look.",
+					Flag = "World/Clouds/Density",
+					LockedWhen = "World/NoClouds",
+					LockedReason = "Turn off No Clouds first",
+				})
+
+				Section:Toggle({
+					Name = "No Sun or Moon",
+					Default = false,
+					Tooltip = "Hides the sun and the moon.",
+					Flag = "World/NoSunMoon",
+				})
+			end
+
+			-- color
+			do
+				local Section = Tab:Section({ Name = "Color", Icon = "smile", Side = 2 })
+
+				Section:Toggle({
+					Name = "Color Tint",
+					Default = false,
+					Color = Color3.fromRGB(255, 224, 196),
+					Tooltip = "Washes the whole screen in the colour beside it.",
+					Flag = "World/ColorTint",
+				})
+				Section:Slider({
+					Name = "Exposure",
+					Min = -2,
+					Max = 2,
+					Default = 0,
+					Decimals = 2,
+					Tooltip = "Brightens or darkens what the camera sees. 0 is the game's own.",
+					Flag = "World/Exposure",
+				})
+				Section:Slider({
+					Name = "Brightness",
+					Min = -0.5,
+					Max = 0.5,
+					Default = 0,
+					Decimals = 2,
+					Tooltip = "Added to the game's own brightness.",
+					Flag = "World/Brightness",
+				})
+				Section:Slider({
+					Name = "Contrast",
+					Min = -1,
+					Max = 1,
+					Default = 0,
+					Decimals = 2,
+					Tooltip = "Added to the game's own contrast. Higher makes people stand out.",
+					Flag = "World/Contrast",
+				})
+				Section:Slider({
+					Name = "Saturation",
+					Min = -1,
+					Max = 1,
+					Default = 0,
+					Decimals = 2,
+					Tooltip = "Added to the game's own saturation. -1 is grey, 1 is vivid.",
+					Flag = "World/Saturation",
+				})
+			end
+		end
+	end
+	function OnyxBundle.aG()
 		local RunService = game:GetService("RunService")
 		local Lighting = game:GetService("Lighting")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local White = Color3.new(1, 1, 1)
@@ -30976,6 +26993,11 @@ do
 			local function UpdateTime()
 				local Valid, Pinned, Mode = ReadMode()
 				local Wanted = States["World/CustomTime"].Value and (States["World/TimeOfDay"].Value * 60) % 1440 or nil
+
+				if Game.Missing then
+					PinnedTime = Wanted
+					return
+				end
 
 				-- only in game: the menu scenes pin a mode and a time of their own
 				if not Valid or Mode ~= nil then
@@ -31307,6 +27329,10 @@ do
 				if States["World/FOV/Enabled"].Value then
 					local Amount = States["World/FOV/Amount"].Value
 
+					if Game.Missing and workspace.CurrentCamera then
+						Set(workspace.CurrentCamera, "FieldOfView", Amount)
+					end
+
 					for _, Name in FieldNames do
 						local Config = UserSettings:GetSettingConfig(Name)
 						if type(Config) == "table" and type(Config.Value) == "number" then
@@ -31465,11 +27491,1863 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aO()
+	function OnyxBundle.aH()
+		local Base = OnyxBundle.load("aa")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		return function()
+			local Revealed = false
+
+			-- the map has its own switch for this, which the game never uses. It runs on a thread of its own, since a thread
+			-- that has run the game's code can lose the access the menu needs.
+			local function Reveal(Value)
+				task.spawn(function()
+					local Ok, Error = pcall(function()
+						Game.Interface.Map:SetRevealed(Value)
+					end)
+
+					if not Ok then
+						warn(`[Onyx] reveal map: {Error}`)
+					end
+				end)
+			end
+
+			Base.OnCleanup(function()
+				if Revealed then
+					Revealed = false
+					Reveal(false)
+				end
+			end)
+
+			Tracker.NewThread(function()
+				while true do
+					local Value = States["World/RevealMap"].Value == true
+
+					if Value ~= Revealed then
+						Revealed = Value
+						Reveal(Value)
+					end
+
+					task.wait(0.25)
+				end
+			end)
+		end
+	end
+	function OnyxBundle.aI()
+		local RunService = game:GetService("RunService")
+		local Players = game:GetService("Players")
+		local UserInputService = game:GetService("UserInputService")
+		local GuiService = game:GetService("GuiService")
+		local Base = OnyxBundle.load("aa")
+		local Tracker = OnyxBundle.load("ac")
+		local Targeting = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("ai")
+		local ZombieKinds = OnyxBundle.load("aA")
+		local States = Base.Flags
+
+		local LocalPlayer = Players.LocalPlayer
+
+		local GatherEvery = 0.1 -- seconds between new looks at who and what is there
+		local SquadEvery = 1 -- seconds a squad answer is kept
+		local HoverReach = 8 -- pixels from the pointer within which a map dot gives its name
+		local SquadColor = Color3.fromRGB(96, 200, 120)
+		local Black = Color3.new(0, 0, 0)
+		local White = Color3.new(1, 1, 1)
+
+		-- What is around you, in two places: dots on the game's own map for vehicles and zombies (players are on it with the
+		-- game's own markers, Visuals > Players > Players On Map), and a radar of your own. Both are drawn in the menu's
+		-- ScreenGui, never in the game's interface.
+		return function()
+			local Panel, Layer = Base.RadarPanel, Base.MapLayer
+			if not Panel or not Layer then
+				return
+			end
+
+			local function New(Class, Properties, Parent)
+				local Object = Instance.new(Class)
+				for Key, Value in Properties do
+					Object[Key] = Value
+				end
+				Object.Parent = Parent
+				return Object
+			end
+
+			-- dots, kept and reused: only what differs from last time is written
+			local function Pool(Parent)
+				local Dots, Used = {}, 0
+				local Kept = {}
+
+				function Kept.Begin()
+					Used = 0
+				end
+
+				function Kept.Put(X, Y, Size, Color, Transparency, Round)
+					Used += 1
+					local Dot = Dots[Used]
+
+					if not Dot then
+						local Frame = New(
+							"Frame",
+							{ AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, ZIndex = 3 },
+							Parent
+						)
+						Dot = {
+							Frame = Frame,
+							Corner = New("UICorner", { CornerRadius = UDim.new(0, 0) }, Frame),
+							Stroke = New("UIStroke", { Color = Black, Thickness = 1 }, Frame),
+						}
+						Dots[Used] = Dot
+					end
+
+					X, Y = math.round(X), math.round(Y)
+
+					if Dot.X ~= X or Dot.Y ~= Y then
+						Dot.X, Dot.Y = X, Y
+						Dot.Frame.Position = UDim2.fromOffset(X, Y)
+					end
+					if Dot.Size ~= Size then
+						Dot.Size = Size
+						Dot.Frame.Size = UDim2.fromOffset(Size, Size)
+					end
+					if Dot.Color ~= Color then
+						Dot.Color = Color
+						Dot.Frame.BackgroundColor3 = Color
+					end
+					if Dot.Transparency ~= Transparency then
+						Dot.Transparency = Transparency
+						Dot.Frame.BackgroundTransparency = Transparency
+						Dot.Stroke.Transparency = Transparency
+					end
+					if Dot.Round ~= Round then
+						Dot.Round = Round
+						Dot.Corner.CornerRadius = UDim.new(if Round then 1 else 0, 0)
+					end
+					if not Dot.Shown then
+						Dot.Shown = true
+						Dot.Frame.Visible = true
+					end
+				end
+
+				-- the ones this time had no use for
+				function Kept.End()
+					for Index = Used + 1, #Dots do
+						local Dot = Dots[Index]
+						if Dot.Shown then
+							Dot.Shown = false
+							Dot.Frame.Visible = false
+						end
+					end
+				end
+
+				return Kept
+			end
+
+			-- the radar's face, placed by scale so that it follows the size
+			local Face = New("Frame", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Color3.fromRGB(14, 14, 16),
+				BackgroundTransparency = 0.3,
+				BorderSizePixel = 0,
+			}, Panel)
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }, Face)
+			New("UIStroke", { Color = Black, Thickness = 2 }, Face)
+
+			local Ring = New("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.5, 0.5),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+			}, Panel)
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }, Ring)
+			New("UIStroke", { Color = White, Transparency = 0.85, Thickness = 1 }, Ring)
+
+			for _, Line in
+				{
+					{ UDim2.fromScale(0.5, 0.03), UDim2.new(0, 1, 0.94, 0) },
+					{ UDim2.fromScale(0.03, 0.5), UDim2.new(0.94, 0, 0, 1) },
+				}
+			do
+				New("Frame", {
+					Position = Line[1],
+					Size = Line[2],
+					BackgroundColor3 = White,
+					BackgroundTransparency = 0.85,
+					BorderSizePixel = 0,
+				}, Panel)
+			end
+
+			-- you, in the middle, with a tick the way you look (which is always up)
+			New("Frame", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(2, 10),
+				BackgroundColor3 = White,
+				BorderSizePixel = 0,
+				ZIndex = 4,
+			}, Panel)
+			local Me = New("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(6, 6),
+				BackgroundColor3 = White,
+				BorderSizePixel = 0,
+				ZIndex = 4,
+			}, Panel)
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }, Me)
+			New("UIStroke", { Color = Black, Thickness = 1 }, Me)
+
+			local RadarDots = Pool(Panel)
+
+			-- the map's marks: a window over the game's map window, which cuts off what is outside it
+			local Window =
+				New("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true }, Layer)
+			local MapDots = Pool(Window)
+			local Tip = New("TextLabel", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Size = UDim2.fromOffset(200, 16),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				TextColor3 = White,
+				TextStrokeColor3 = Black,
+				TextStrokeTransparency = 0,
+				Font = Enum.Font.GothamMedium,
+				TextSize = 13,
+				Visible = false,
+				ZIndex = 5,
+			}, Window)
+
+			-- who and what is there
+			-- Read on a thread of its own, since it calls into the game and a thread that has can lose the access the menu needs.
+			local Things = {}
+			local Squad = {} -- character -> { answer, when to ask again }
+			local Names = {} -- vehicle -> its name
+			local Map = nil -- { Gui, Clip, Drag, Origin, East, South }
+
+			local function IsSquad(Character, Now)
+				local Known = Squad[Character]
+
+				if not Known or Now >= Known[2] then
+					local Ok, Result = pcall(function()
+						return Game.Interface.PlayerList:IsSquadCharacter(Character)
+					end)
+					Known = { Ok and Result == true, Now + SquadEvery }
+					Squad[Character] = Known
+				end
+
+				return Known[1]
+			end
+
+			local function VehicleName(Model)
+				local Name = Names[Model]
+
+				if not Name then
+					local Ok, Result = pcall(function()
+						return Game.Interface.Vehicle:GetDisplayName(Model)
+					end)
+					Name = if Ok and type(Result) == "string" then Result else Model.Name
+					Names[Model] = Name
+				end
+
+				return Name
+			end
+
+			-- the map places a world point by a straight rule (Interface/Map.lua getMapPos), so three points give all of it
+			local function FindMap()
+				local Module = Game.Interface.Map
+				local Clip = Module.Gui:FindFirstChild("ClipBin")
+				local Drag = Clip and Clip:FindFirstChild("DragBin")
+
+				if not Drag then
+					return
+				end
+
+				local Origin = Module.getMapPos(Vector3.zero)
+				Map = {
+					Gui = Module.Gui,
+					Clip = Clip,
+					Drag = Drag,
+					Origin = Origin,
+					East = (Module.getMapPos(Vector3.new(1000, 0, 0)) - Origin) / 1000,
+					South = (Module.getMapPos(Vector3.new(0, 0, 1000)) - Origin) / 1000,
+				}
+			end
+
+			local function Gather(Wanted)
+				local Found = {}
+				local Now = os.clock()
+
+				if Wanted.Players then
+					for _, Player in Players:GetPlayers() do
+						local Character = Player ~= LocalPlayer and Player.Character
+						local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+
+						if Root then
+							table.insert(
+								Found,
+								{ Kind = "Players", Part = Root, Color = IsSquad(Character, Now) and SquadColor or nil }
+							)
+						end
+					end
+
+					for Character in Squad do
+						if not Character.Parent then
+							Squad[Character] = nil
+						end
+					end
+				end
+
+				if Wanted.Zombies then
+					local Folder = Game.Folder("Zombies")
+
+					for _, Model in if Folder then Folder:GetChildren() else {} do
+						local Root = Model:IsA("Model")
+							and (Model:FindFirstChild("HumanoidRootPart") or Model.PrimaryPart)
+
+						if Root then
+							local Kind = ZombieKinds.Of(Model.Name)
+
+							if ZombieKinds.Passes(Kind) then
+								table.insert(
+									Found,
+									{ Kind = "Zombies", Part = Root, Name = Kind.Label, Unusual = next(Kind.Is) ~= nil }
+								)
+							end
+						end
+					end
+				end
+
+				if Wanted.Vehicles then
+					local Folder = Game.Folder("Vehicles")
+
+					for _, Model in if Folder then Folder:GetChildren() else {} do
+						if Model:IsA("Model") and Model ~= Targeting.Vehicle then
+							local Part = Model.PrimaryPart
+
+							table.insert(Found, {
+								Kind = "Vehicles",
+								Part = Part,
+								Model = Model,
+								Position = if Part then nil else Model:GetPivot().Position,
+								Name = VehicleName(Model),
+							})
+						end
+					end
+
+					for Model in Names do
+						if not Model.Parent then
+							Names[Model] = nil
+						end
+					end
+				end
+
+				Things = Found
+			end
+
+			local function Where(Thing)
+				local Part = Thing.Part
+
+				if Part then
+					return if Part.Parent then Part.Position else nil
+				end
+
+				return if Thing.Model.Parent then Thing.Position else nil
+			end
+
+			local function ColorOf(Flag)
+				local Toggle = States[Flag]
+				return Toggle.Color.Value, 1 - Toggle.Color.Alpha
+			end
+
+			-- radar
+			local ShownSize = nil
+
+			local function DrawRadar()
+				local Size = States["Visuals/Radar/Size"].Value
+				if Size ~= ShownSize then
+					ShownSize = Size
+					Panel.Size = UDim2.fromOffset(Size, Size)
+				end
+
+				local Camera = workspace.CurrentCamera
+				if not Camera then
+					return
+				end
+
+				local Root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+				local Origin = if Root then Root.Position else Camera.CFrame.Position
+
+				-- up on the radar is the way the camera faces; its right vector stays level even when it looks straight down
+				local Right = Camera.CFrame.RightVector * Vector3.new(1, 0, 1)
+				if Right.Magnitude < 1e-3 then
+					return
+				end
+				Right = Right.Unit
+				local Forward = Vector3.new(Right.Z, 0, -Right.X)
+
+				local Half = Size / 2
+				local Reach = Half - 5
+				local Scale = Reach / States["Visuals/Radar/Range"].Value
+
+				local Looks = {}
+				for Kind, Flag in
+					{
+						Players = "Visuals/Radar/Players",
+						Zombies = "Visuals/Radar/Zombies",
+						Vehicles = "Visuals/Radar/Vehicles",
+					}
+				do
+					if States[Flag].Value then
+						local Color, Transparency = ColorOf(Flag)
+						Looks[Kind] = { Color = Color, Transparency = Transparency }
+					end
+				end
+
+				RadarDots.Begin()
+
+				for _, Thing in Things do
+					local Look = Looks[Thing.Kind]
+					local Position = Look and Where(Thing)
+
+					if Position then
+						local Offset = Position - Origin
+						local X, Y = Offset:Dot(Right) * Scale, -Offset:Dot(Forward) * Scale
+
+						if X * X + Y * Y <= Reach * Reach then
+							local Width = if Thing.Kind == "Zombies" then (if Thing.Unusual then 7 else 4) else 6
+							RadarDots.Put(
+								Half + X,
+								Half + Y,
+								Width,
+								Thing.Color or Look.Color,
+								Look.Transparency,
+								Thing.Kind ~= "Vehicles"
+							)
+						end
+					end
+				end
+
+				RadarDots.End()
+			end
+
+			-- map
+			local function DrawMap(Zombies, Vehicles)
+				local Corner, Size = Map.Clip.AbsolutePosition, Map.Clip.AbsoluteSize
+				local Inside = Corner - Layer.AbsolutePosition
+				Window.Position = UDim2.fromOffset(Inside.X, Inside.Y)
+				Window.Size = UDim2.fromOffset(Size.X, Size.Y)
+
+				-- the map itself, which is moved and zoomed inside that window
+				local Start, Span = Map.Drag.AbsolutePosition - Corner, Map.Drag.AbsoluteSize
+				local Mouse = UserInputService:GetMouseLocation() - GuiService:GetGuiInset() - Corner
+
+				local Looks = {}
+				if Zombies then
+					local Color, Transparency = ColorOf("Visuals/Zombies/Map")
+					Looks.Zombies = { Color = Color, Transparency = Transparency }
+				end
+				if Vehicles then
+					local Color, Transparency = ColorOf("Visuals/Vehicles/Map")
+					Looks.Vehicles = { Color = Color, Transparency = Transparency }
+				end
+
+				local Near, NearAt, NearDistance = nil, nil, HoverReach
+
+				MapDots.Begin()
+
+				for _, Thing in Things do
+					local Look = Looks[Thing.Kind]
+					local Position = Look and Where(Thing)
+
+					if Position then
+						local At = Map.Origin + Map.East * Position.X + Map.South * Position.Z
+						local X, Y = Start.X + At.X * Span.X, Start.Y + At.Y * Span.Y
+
+						if X >= 0 and Y >= 0 and X <= Size.X and Y <= Size.Y then
+							local Vehicle = Thing.Kind == "Vehicles"
+							local Width = if Vehicle then 8 elseif Thing.Unusual then 8 else 5
+							MapDots.Put(X, Y, Width, Look.Color, Look.Transparency, not Vehicle)
+
+							local Distance = (Vector2.new(X, Y) - Mouse).Magnitude
+							if Distance <= NearDistance then
+								Near, NearAt, NearDistance = Thing, Vector2.new(X, Y), Distance
+							end
+						end
+					end
+				end
+
+				MapDots.End()
+
+				if Near then
+					Tip.Text = Near.Name
+					Tip.Position = UDim2.fromOffset(math.round(NearAt.X), math.round(NearAt.Y) - 6)
+				end
+				Tip.Visible = Near ~= nil
+			end
+
+			local NextGather = 0
+
+			Tracker.Connection(RunService.RenderStepped:Connect(function()
+				local Radar = States["Visuals/Radar/Enabled"].Value
+				local ZombieMap = States["Visuals/Zombies/Map"].Value
+				local VehicleMap = States["Visuals/Vehicles/Map"].Value
+				local OnMap = Map ~= nil and (ZombieMap or VehicleMap) and Map.Gui.Enabled
+
+				Panel.Visible = Radar
+				Layer.Visible = OnMap
+
+				if not Radar and not ZombieMap and not VehicleMap then
+					return
+				end
+
+				local Now = os.clock()
+				if Now >= NextGather then
+					NextGather = Now + GatherEvery
+
+					if not Map and (ZombieMap or VehicleMap) then
+						task.spawn(pcall, FindMap)
+					end
+
+					-- nothing is read while there is nothing to draw it on
+					if Radar or OnMap then
+						task.spawn(Gather, {
+							Players = Radar and States["Visuals/Radar/Players"].Value,
+							Zombies = (Radar and States["Visuals/Radar/Zombies"].Value) or (OnMap and ZombieMap),
+							Vehicles = (Radar and States["Visuals/Radar/Vehicles"].Value) or (OnMap and VehicleMap),
+						})
+					end
+				end
+
+				if Radar then
+					DrawRadar()
+				end
+
+				if OnMap then
+					DrawMap(ZombieMap, VehicleMap)
+				end
+			end))
+
+			Base.OnCleanup(function()
+				Panel.Visible = false
+				Layer.Visible = false
+			end)
+		end
+	end
+	function OnyxBundle.aJ()
+		local RunService = game:GetService("RunService")
+		local Players = game:GetService("Players")
+		local CoreGui = game:GetService("CoreGui")
+		local Base = OnyxBundle.load("aa")
+		local Tracker = OnyxBundle.load("ac")
+		local Esp = OnyxBundle.load("ax")
+		local Targeting = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		local LocalPlayer = Players.LocalPlayer
+
+		local NearPlane = 0.1 -- studs in front of the camera, anything closer cannot be projected
+		local MaxHighlights = 25 -- Roblox draws at most 31 highlights at once, the player and zombie chams use none
+		local Muted = Color3.fromRGB(210, 210, 210)
+
+		-- Every vehicle is a model in workspace.Vehicles (the server keeps them all there, up to Configs/VehicleLimits.MaxVehicles).
+		-- The box is the model's own bounding box, which turns with the vehicle, so it fits from every angle.
+		return function(self)
+			local ChamsParent = CoreGui
+			if typeof(gethui) == "function" then
+				pcall(function()
+					ChamsParent = gethui()
+				end)
+			end
+
+			-- the same drawing kit as the player ESP, see Core/Esp
+			local Kit = Esp(States, Base.OnCleanup, 0)
+
+			if not Kit.Ready then
+				warn("[Onyx] vehicle ESP: this executor cannot draw, only the highlight will work")
+			end
+
+			-- Names, from the vehicle's own Config module, the same way the game's mouse-over text gets them
+			local Names = {}
+
+			local function NameOf(Model)
+				local Name = Names[Model]
+				if not Name then
+					local Ok, Result = pcall(function()
+						return Game.Interface.Vehicle:GetDisplayName(Model)
+					end)
+					Name = if Ok and type(Result) == "string" then Result else Model.Name
+					Names[Model] = Name
+				end
+				return Name
+			end
+
+			-- Highlights, one per vehicle in range
+			local Highlights = {}
+			local Shown = {} -- highlight -> what was last written to it, so that only changes are written
+
+			local function ShowHighlight(Model, Color, Opacity)
+				local Highlight = Highlights[Model]
+
+				if not Highlight or not Highlight.Parent then
+					Highlight = Instance.new("Highlight")
+					Highlight.Name = "OnyxVehicle"
+					Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					Highlight.OutlineTransparency = 0
+					Highlight.Parent = ChamsParent
+					Highlights[Model] = Highlight
+				end
+
+				local Last = Shown[Highlight]
+				if not Last then
+					Last = {}
+					Shown[Highlight] = Last
+					Highlight.Adornee = Model
+				end
+
+				if Last.Color ~= Color then
+					Last.Color = Color
+					Highlight.FillColor = Color
+					Highlight.OutlineColor = Color
+				end
+
+				if Last.Opacity ~= Opacity then
+					Last.Opacity = Opacity
+					Highlight.FillTransparency = 1 - Opacity * 0.35
+				end
+
+				if not Last.Enabled then
+					Last.Enabled = true
+					Highlight.Enabled = true
+				end
+			end
+
+			local function HideHighlight(Model)
+				local Highlight = Highlights[Model]
+				local Last = Highlight and Shown[Highlight]
+				if Last and Last.Enabled then
+					Last.Enabled = false
+					Highlight.Enabled = false
+				end
+			end
+
+			-- Projection, the same hand-made projection as the player ESP
+			local Inverse = CFrame.identity
+			local HalfW, HalfH, Scale = 0, 0, 1
+
+			-- the screen box around an oriented box, or nil when any corner is behind the camera
+			local function FitBox(Frame, Size)
+				local Relative = Inverse * Frame
+				local Half = Size * 0.5
+				local Centre = Relative.Position
+				local X = Relative.XVector * Half.X
+				local Y = Relative.YVector * Half.Y
+				local Z = Relative.ZVector * Half.Z
+
+				local MinX, MinY, MaxX, MaxY = math.huge, math.huge, -math.huge, -math.huge
+
+				for Corner = 0, 7 do
+					local Point = Centre
+						+ (if Corner % 2 == 0 then X else -X)
+						+ (if Corner % 4 < 2 then Y else -Y)
+						+ (if Corner < 4 then Z else -Z)
+
+					local Depth = -Point.Z
+					if Depth <= NearPlane then
+						return nil
+					end
+
+					local ScreenX = HalfW + Point.X / Depth * Scale
+					local ScreenY = HalfH - Point.Y / Depth * Scale
+
+					if ScreenX < MinX then
+						MinX = ScreenX
+					end
+					if ScreenX > MaxX then
+						MaxX = ScreenX
+					end
+					if ScreenY < MinY then
+						MinY = ScreenY
+					end
+					if ScreenY > MaxY then
+						MaxY = ScreenY
+					end
+				end
+
+				return MinX, MinY, MaxX, MaxY
+			end
+
+			-- one point on the screen, nil when it is behind the camera
+			local function Project(Position)
+				local Point = Inverse * Position
+				local Depth = -Point.Z
+				if Depth <= NearPlane then
+					return nil
+				end
+				return Vector2.new(HalfW + Point.X / Depth * Scale, HalfH - Point.Y / Depth * Scale)
+			end
+
+			-- Pieces
+			local function ToggleColor(Flag)
+				local Toggle = States[Flag]
+				return Toggle.Color.Value, 1 - Toggle.Color.Alpha
+			end
+
+			-- One vehicle
+			local function Draw(Model, Frame, Size, Distance, Settings)
+				Kit.Body(Model)
+
+				local Left, Top, Right, Bottom = FitBox(Frame, Size)
+				local Fade = Kit.Fade(Distance, Settings.MaxDistance)
+
+				if not Left then
+					-- the box reaches behind the camera: the name is still shown where the middle of the vehicle is
+					local Middle = Project(Frame.Position)
+					if Middle and Settings.Names then
+						Kit.Text(NameOf(Model), Middle, Settings.NameColor, Settings.NameOpacity * Fade)
+					end
+					return
+				end
+
+				if Right < 0 or Left > HalfW * 2 or Bottom < 0 or Top > HalfH * 2 then
+					return
+				end
+
+				Left, Top = math.floor(Left) - 1, math.floor(Top) - 1
+				Right, Bottom = math.ceil(Right) + 1, math.ceil(Bottom) + 1
+				local Middle = (Left + Right) / 2
+
+				if Settings.Boxes then
+					Kit.Box(
+						Left,
+						Top,
+						Right,
+						Bottom,
+						Settings.BoxColor,
+						Settings.BoxOpacity * Fade,
+						Settings.BoxStyle,
+						Settings.BoxFill
+					)
+				end
+
+				if Settings.Tracers then
+					Kit.Snapline(
+						Vector2.new(HalfW, HalfH * 2),
+						Vector2.new(Middle, Bottom),
+						Settings.TracerColor,
+						Settings.TracerOpacity * Fade
+					)
+				end
+
+				if Settings.Names then
+					Kit.Text(
+						NameOf(Model),
+						Vector2.new(Middle, Top - Kit.TextSize - 2),
+						Settings.NameColor,
+						Settings.NameOpacity * Fade
+					)
+				end
+
+				if Settings.Distance then
+					Kit.Text(
+						string.format("%d studs", math.round(Distance)),
+						Vector2.new(Middle, Bottom + 2),
+						Muted,
+						Fade
+					)
+				end
+			end
+
+			-- Model:GetBoundingBox walks every part of the model, and a vehicle has hundreds, so it was the most expensive thing
+			-- in the frame. The box is measured once a second and in between it is carried along by the primary part (the
+			-- shape of a vehicle does not change, its position does). One without a primary part is measured more often.
+			local Boxes = {}
+
+			-- a vehicle that is gone takes its highlight and what was kept about it
+			local SweptAt = 0
+
+			local function Sweep(Now)
+				if Now - SweptAt < 1 then
+					return
+				end
+				SweptAt = Now
+
+				local Folder = Game.Folder("Vehicles")
+
+				for _, Kept in { Names, Highlights, Boxes } do
+					for Model, Value in Kept do
+						if not Game.InFolder(Folder, Model) then
+							if Kept == Highlights then
+								Shown[Value] = nil
+								pcall(Value.Destroy, Value)
+							end
+							Kept[Model] = nil
+						end
+					end
+				end
+			end
+
+			local function BoxOf(Model, Now)
+				local Cached = Boxes[Model]
+				local Primary = Model.PrimaryPart
+
+				if Cached and Now < Cached.Until then
+					if Cached.Offset and Primary and Primary.Parent then
+						return Primary.CFrame * Cached.Offset, Cached.Size
+					elseif not Cached.Offset then
+						return Cached.Frame, Cached.Size
+					end
+				end
+
+				local Frame, Size = Model:GetBoundingBox()
+
+				if Cached then
+					table.clear(Cached)
+				else
+					Cached = {}
+					Boxes[Model] = Cached
+				end
+
+				Cached.Size = Size
+				if Primary and Primary.Parent then
+					Cached.Offset = Primary.CFrame:ToObjectSpace(Frame)
+					Cached.Until = Now + 1 + math.random()
+				else
+					Cached.Frame = Frame
+					Cached.Until = Now + 0.2
+				end
+
+				return Frame, Size
+			end
+
+			-- Every frame
+			local Settings = {}
+			local Candidates = {}
+			local Hidden = false
+
+			local function ByDistance(A, B)
+				return A.Distance < B.Distance
+			end
+
+			local function HideAll()
+				for Model in Highlights do
+					HideHighlight(Model)
+				end
+			end
+
+			Tracker.Connection(RunService.RenderStepped:Connect(function()
+				Kit.Begin()
+				Sweep(os.clock())
+
+				if not States["Visuals/Vehicles/Enabled"].Value then
+					if not Hidden then
+						HideAll()
+						Hidden = true
+					end
+					return
+				end
+				Hidden = false
+
+				local Camera = workspace.CurrentCamera
+				local Folder = Game.Folder("Vehicles")
+				if not Camera or not Folder then
+					return
+				end
+
+				local Viewport = Camera.ViewportSize
+				Inverse = Camera.CFrame:Inverse()
+				HalfW, HalfH = Viewport.X / 2, Viewport.Y / 2
+				Scale = HalfH / math.tan(math.rad(Camera.FieldOfView) / 2)
+
+				Settings.Boxes = States["Visuals/Vehicles/Boxes"].Value
+				Settings.BoxColor, Settings.BoxOpacity = ToggleColor("Visuals/Vehicles/Boxes")
+				Settings.BoxStyle = States["Visuals/Vehicles/BoxStyle"].Value
+				Settings.Names = States["Visuals/Vehicles/Names"].Value
+				Settings.NameColor, Settings.NameOpacity = ToggleColor("Visuals/Vehicles/Names")
+				Settings.Distance = States["Visuals/Vehicles/Distance"].Value
+				Settings.Tracers = States["Visuals/Vehicles/Tracers"].Value
+				Settings.TracerColor, Settings.TracerOpacity = ToggleColor("Visuals/Vehicles/Tracers")
+				local Highlight = States["Visuals/Vehicles/Highlight"].Value
+				local HighlightColor, HighlightOpacity = ToggleColor("Visuals/Vehicles/Highlight")
+				local MaxDistance = States["Visuals/Vehicles/MaxDistance"].Value
+				Settings.MaxDistance = MaxDistance
+				Settings.BoxFill = States["Visuals/Vehicles/BoxFill"].Value
+
+				local Mine = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+				local Origin = if Mine then Mine.Position else Camera.CFrame.Position
+				local Now = os.clock()
+
+				-- every vehicle in range, the rest is never projected
+				table.clear(Candidates)
+
+				for _, Model in Folder:GetChildren() do
+					local Primary = Model:IsA("Model") and Model.PrimaryPart
+					local Far = Primary and (Primary.Position - Origin).Magnitude > MaxDistance + 100
+
+					if Model:IsA("Model") and Model ~= Targeting.Vehicle and not Far then
+						local Frame, Size = BoxOf(Model, Now)
+						local Distance = (Frame.Position - Origin).Magnitude
+
+						if Distance <= MaxDistance then
+							table.insert(Candidates, { Model = Model, Frame = Frame, Size = Size, Distance = Distance })
+							continue
+						end
+					end
+
+					HideHighlight(Model)
+				end
+
+				table.sort(Candidates, ByDistance)
+
+				for Index, Candidate in Candidates do
+					if Highlight and Index <= MaxHighlights then
+						ShowHighlight(Candidate.Model, HighlightColor, HighlightOpacity)
+					else
+						HideHighlight(Candidate.Model)
+					end
+				end
+
+				-- farthest first, so that nearer ones are drawn over them
+				for Index = #Candidates, 1, -1 do
+					local Candidate = Candidates[Index]
+					Draw(Candidate.Model, Candidate.Frame, Candidate.Size, Candidate.Distance, Settings)
+				end
+			end))
+
+			Base.OnCleanup(function()
+				for _, Highlight in Highlights do
+					pcall(Highlight.Destroy, Highlight)
+				end
+				table.clear(Highlights)
+				table.clear(Shown)
+			end)
+		end
+	end
+	function OnyxBundle.aK()
+		local Base = OnyxBundle.load("aa")
+
+		-- What your camera shows and how you look to yourself: camera options, screen effects taken away, free cam, and your
+		-- body, costume and weapon colours. Read by Tabs/World/Lighting.luau, Cosmetics.luau (beside this) and Tabs/Movement/FlyAndTeleport.luau.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "View",
+				Icon = "eye",
+			})
+
+			local Materials = {
+				"SmoothPlastic",
+				"Plastic",
+				"Neon",
+				"ForceField",
+				"Glass",
+				"Metal",
+				"DiamondPlate",
+				"Foil",
+				"Ice",
+				"Marble",
+				"Granite",
+				"Slate",
+				"Pebble",
+				"Wood",
+				"Concrete",
+				"Brick",
+			}
+
+			-- camera
+			do
+				local Section = Tab:Section({ Name = "Camera", Icon = "target", Side = 1 })
+
+				local Fov = Section:Toggle({
+					Name = "Field of View",
+					Default = false,
+					Tooltip = "Replaces the game's FoV setting, aiming still zooms from it.",
+					Flag = "World/FOV/Enabled",
+				})
+				Section:Slider({
+					Name = "FoV",
+					Min = 60,
+					Max = 120,
+					Default = 90,
+					Suffix = "°",
+					Tooltip = "Your field of view when not aiming.",
+					Flag = "World/FOV/Amount",
+				})
+				Section:Toggle({
+					Name = "Zoom",
+					Default = false,
+					KeybindMode = "Hold",
+					KeybindName = "Zoom",
+					Tooltip = "Zooms the view in. Click the box beside it to give it a key: it zooms while you hold the key. Right click the box to make the key switch it on and off instead.",
+					Needs = "Hooks",
+					Flag = "World/Zoom/Enabled",
+				})
+				Section:Slider({
+					Name = "Zoom Level",
+					Min = 1.5,
+					Max = 10,
+					Default = 3,
+					Decimals = 1,
+					Suffix = "x",
+					Tooltip = "How much closer things look. 3x shows a third as much of the view.",
+					Needs = "Hooks",
+					Flag = "World/Zoom/Amount",
+				})
+
+				Section:Segmented({
+					Name = "Zoom Transition",
+					Options = { "Smooth", "Instant" },
+					Default = "Smooth",
+					Tooltip = "Smooth eases in and out over about half a second. Instant jumps straight there.",
+					Needs = "Hooks",
+					Flag = "World/Zoom/Transition",
+				})
+				Section:Toggle({
+					Name = "Third Person Lock",
+					Default = false,
+					KeybindName = "Third Person",
+					Tooltip = "Keeps the camera out of first person, aiming included. Scopes still zoom in. The game still reports that you are out of first person, which Hardcore servers may notice.",
+					Needs = "Upvalues",
+					Flag = "Misc/ThirdPerson",
+				})
+			end
+
+			-- removals
+			do
+				local Section = Tab:Section({ Name = "Removals", Icon = "layout", Side = 1 })
+
+				Section:Toggle({
+					Name = "No Camera Shake",
+					Default = false,
+					Tooltip = "Removes the flinch from nearby shots and the jump and landing bob.",
+					Needs = "Upvalues",
+					Flag = "World/NoShake",
+				})
+
+				Section:Toggle({
+					Name = "No Flinch",
+					Default = false,
+					Tooltip = "Your view and arms no longer jolt from hits and nearby shots.",
+					Needs = "Hooks",
+					Flag = "Misc/Actions/NoFlinch",
+				})
+
+				Section:Toggle({
+					Name = "No Blur",
+					Default = false,
+					Tooltip = "Removes the damage, menu and radial menu blur.",
+					Flag = "World/NoBlur",
+				})
+				Section:Toggle({
+					Name = "No Bloom",
+					Default = false,
+					Tooltip = "Removes the glow around bright lights.",
+					Flag = "World/NoBloom",
+				})
+				Section:Toggle({
+					Name = "No Sun Rays",
+					Default = false,
+					Tooltip = "Removes the rays from the sun.",
+					Flag = "World/NoSunRays",
+				})
+				Section:Toggle({
+					Name = "No Damage Flash",
+					Default = false,
+					Tooltip = "Removes the washed out colour and blur when you are hit.",
+					Flag = "World/NoDamageFlash",
+				})
+				Section:Toggle({
+					Name = "No Water Blur",
+					Default = false,
+					Tooltip = "Removes the blur and tint when your camera is under water.",
+					Flag = "World/NoWater",
+				})
+			end
+
+			-- free cam
+			do
+				local Section = Tab:Section({ Name = "Free Cam", Icon = "globe", Side = 1 })
+
+				Section:Toggle({
+					Name = "Free Cam",
+					Default = false,
+					KeybindName = "Free Cam",
+					Tooltip = "Fly the camera with W A S D, Space and Left Control while your character stays where it is. Shift is faster.",
+					Flag = "Misc/FreeCam/Enabled",
+				})
+
+				Section:Slider({
+					Name = "Speed",
+					Min = 10,
+					Max = 200,
+					Default = 50,
+					Suffix = "st/s",
+					Flag = "Misc/FreeCam/Speed",
+				})
+
+				Section:Slider({
+					Name = "Shift Multiplier",
+					Min = 1.5,
+					Max = 20,
+					Default = 3,
+					Decimals = 1,
+					Suffix = "x",
+					Flag = "Misc/FreeCam/Boost",
+				})
+
+				Section:Slider({
+					Name = "Smoothing",
+					Min = 0,
+					Max = 1,
+					Default = 0.3,
+					Decimals = 2,
+					Flag = "Misc/FreeCam/Smoothing",
+				})
+			end
+
+			-- body
+			do
+				local Section = Tab:Section({ Name = "Character", Icon = "smile", Side = 2 })
+
+				local Body = Section:Toggle({
+					Name = "Recolor Body",
+					Default = false,
+					Color = Color3.fromRGB(255, 120, 200),
+					Tooltip = "Paints your character one color. A costume takes over from this.",
+					Flag = "Cosmetics/Body/Enabled",
+				})
+				Section:Toggle({
+					Name = "Rainbow",
+					Default = false,
+					Tooltip = "Cycles the color through the rainbow.",
+					Flag = "Cosmetics/Body/Rainbow",
+				})
+				Section:Toggle({
+					Name = "Clothes And Hair",
+					Default = true,
+					Tooltip = "Paints your clothes, gear and hair too, not only the skin.",
+					Flag = "Cosmetics/Body/Clothes",
+				})
+				Section:Dropdown({
+					Name = "Material",
+					Options = Materials,
+					Default = "SmoothPlastic",
+					Multi = false,
+					MaxRows = 8,
+					Tooltip = "Neon glows, ForceField shimmers, Glass is see-through.",
+					Flag = "Cosmetics/Body/Material",
+				})
+				Section:Slider({
+					Name = "Transparency",
+					Min = 0,
+					Max = 0.95,
+					Default = 0,
+					Decimals = 2,
+					Tooltip = "How see-through your body is.",
+					Flag = "Cosmetics/Body/Transparency",
+				})
+			end
+
+			-- costume
+			do
+				local Section = Tab:Section({ Name = "Costume", Icon = "smile", Side = 2 })
+
+				local Steve = Section:Toggle({
+					Name = "Steve",
+					Default = false,
+					Tooltip = "Hides your body and puts a Steve model over it. Your hitbox and what other players see do not change.",
+					Flag = "Cosmetics/Steve",
+				})
+				Section:Slider({
+					Name = "Size",
+					Min = 0.5,
+					Max = 2,
+					Default = 1,
+					Decimals = 2,
+					Suffix = "x",
+					Tooltip = "The model is fitted to your height first. This is on top of that.",
+					Flag = "Cosmetics/Steve/Size",
+				})
+				Section:Slider({
+					Name = "Height",
+					Min = -3,
+					Max = 3,
+					Default = 0,
+					Decimals = 1,
+					Suffix = " st",
+					Tooltip = "Moves the model up or down.",
+					Flag = "Cosmetics/Steve/Height",
+				})
+			end
+
+			-- gun
+			do
+				local Section = Tab:Section({ Name = "Weapon", Icon = "target", Side = 2 })
+
+				local Gun = Section:Toggle({
+					Name = "Recolor Weapon",
+					Default = false,
+					Color = Color3.fromRGB(80, 200, 255),
+					Tooltip = "Paints the weapon you are holding, guns and melee alike.",
+					Flag = "Cosmetics/Gun/Enabled",
+				})
+				Section:Toggle({
+					Name = "Rainbow",
+					Default = false,
+					Tooltip = "Cycles the color through the rainbow.",
+					Flag = "Cosmetics/Gun/Rainbow",
+				})
+				Section:Toggle({
+					Name = "Plain Color",
+					Default = true,
+					Tooltip = "Takes the weapon's textures off while this is on, so the color is the only thing you see. With it off the color only tints the textures.",
+					Flag = "Cosmetics/Gun/Plain",
+				})
+				Section:Dropdown({
+					Name = "Material",
+					Options = Materials,
+					Default = "Neon",
+					Multi = false,
+					MaxRows = 8,
+					Tooltip = "Neon glows, ForceField shimmers, Glass is see-through.",
+					Flag = "Cosmetics/Gun/Material",
+				})
+				Section:Slider({
+					Name = "Transparency",
+					Min = 0,
+					Max = 0.95,
+					Default = 0,
+					Decimals = 2,
+					Tooltip = "How see-through the weapon is.",
+					Flag = "Cosmetics/Gun/Transparency",
+				})
+			end
+		end
+	end
+	function OnyxBundle.aL()
+		-- Skins: the game's weapon skins, put on any gun, and its clothing and gear, worn on your character
+		-- A skin is a module under ReplicatedStorage.WeaponSkins holding, per pattern, a texture and a tint for two channels.
+		-- The game paints a gun by the SkinId the server keeps on the item (Libraries/GunBuilder.lua applyFirearmSkin). The
+		-- same painting is done here to the model in your hands, so any skin shows on your screen. For a skin your account
+		-- owns the game is also asked to paint the item, which is what everyone else then sees.
+
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+
+		local Window = Base.Window
+		local Flag = "Skins/Choices"
+		local TextureName = "Skin Texture" -- the game's name for them, so its own cleanup takes these off too
+
+		local Skins = {
+			List = {}, -- { Id, Name, Data, Color, Chance, Packs }, by name
+			ById = {},
+			Packs = {}, -- the names of the shop's packs that have skins, by name
+			Weapons = {}, -- { Name, Label, Template }, by label
+			ByName = {},
+			Bared = {}, -- SpecialMesh -> the texture Plain Color took off it (Tabs/View/Cosmetics.luau)
+		}
+
+		-- Calls into the game are made on a thread of their own: one that has run the game's code can come back with the game's
+		-- lower permissions, and those cannot make the menu's objects. None of these calls yield.
+		local function Aside(Callback)
+			local Results
+			task.spawn(function()
+				Results = table.pack(pcall(Callback))
+			end)
+
+			if Results and Results[1] then
+				return table.unpack(Results, 2, Results.n)
+			end
+			return nil
+		end
+
+		-- Your choices, a skin per weapon, kept with your configs
+		local Listeners = {}
+		local Choices = { Value = {}, ResetTo = { Value = {} } } -- ResetTo: what a shared config leaves out
+
+		function Choices:Set(Value)
+			self.Value = if type(Value) == "table" then table.clone(Value) else {}
+			for _, Listener in Listeners do
+				task.spawn(Listener)
+			end
+		end
+
+		Window.Flags[Flag] = Choices
+		if Window.UnclaimedValues and Window.UnclaimedValues[Flag] ~= nil then
+			Choices:Set(Window.UnclaimedValues[Flag])
+			Window.UnclaimedValues[Flag] = nil
+		end
+
+		-- Character skins: an item of the game's worn on your own screen over what you really wear, a choice per slot
+		-- Shirts and trousers that are only a texture are kept on the server, so of those slots only the 3D ones can be shown.
+		Skins.Slots = { "Hat", "Accessory", "Vest", "Backpack", "Belt", "Top", "Bottom" }
+
+		local OutfitFlag = "Skins/Outfit"
+		local OutfitListeners = {}
+		local Outfit = { Value = {}, ResetTo = { Value = {} } } -- slot -> item name
+
+		function Outfit:Set(Value)
+			self.Value = if type(Value) == "table" then table.clone(Value) else {}
+			for _, Listener in OutfitListeners do
+				task.spawn(Listener)
+			end
+		end
+
+		Window.Flags[OutfitFlag] = Outfit
+		if Window.UnclaimedValues and Window.UnclaimedValues[OutfitFlag] ~= nil then
+			Outfit:Set(Window.UnclaimedValues[OutfitFlag])
+			Window.UnclaimedValues[OutfitFlag] = nil
+		end
+
+		function Skins.Outfit(): { [string]: string }
+			return Outfit.Value
+		end
+
+		function Skins.Wear(Slot: string, Name: string?)
+			local New = table.clone(Outfit.Value)
+			New[Slot] = Name
+			Outfit:Set(New)
+		end
+
+		function Skins.Undress()
+			Outfit:Set({})
+		end
+
+		function Skins.OnOutfit(Listener)
+			table.insert(OutfitListeners, Listener)
+		end
+
+		-- slot -> { { Name, Model, Label, Template, Clothing } } by label, once the game's data is read. Hides: item name -> what
+		-- it hides of you besides limbs, which are marked on the models
+		local Worn = nil
+
+		function Skins.Wearables()
+			if Worn then
+				return Worn
+			end
+
+			local Items, ItemData = Aside(function()
+				return Game.Libraries.Resources:Find("ReplicatedStorage.Assets.Items"), Game.Configs.ItemData
+			end)
+			if not (Items and ItemData) then
+				return nil
+			end
+
+			local Found, Taken, Hides = {}, {}, {}
+			for _, Slot in Skins.Slots do
+				Found[Slot] = {}
+			end
+
+			for Name, Config in ItemData do
+				if Config.HidesHair or Config.HidesFaceDecal then
+					Hides[Name] = { Hair = Config.HidesHair and true, Face = Config.HidesFaceDecal and true }
+				end
+
+				local Slot = Config.EquipSlot
+				local List = Slot and Found[Slot]
+				if not List or ((Slot == "Top" or Slot == "Bottom") and not Config.Is3DClothing) then
+					continue
+				end
+
+				local Model = Config.RealName or Config.DisplayName
+				local Template = (Model and Items:FindFirstChild(Model)) or Items:FindFirstChild(Name)
+				if Template then
+					local Label = Config.DisplayName or Name
+					if Taken[Label] then
+						Label = `{Label} ({Name})`
+					end
+					Taken[Label] = true
+					table.insert(List, {
+						Name = Name,
+						Model = Model,
+						Label = Label,
+						Template = Template,
+						Clothing = Config.Is3DClothing == true,
+					})
+				end
+			end
+
+			for _, List in Found do
+				table.sort(List, function(A, B)
+					return A.Label < B.Label
+				end)
+			end
+
+			Found.Hides = Hides
+			Worn = Found
+			return Worn
+		end
+
+		function Skins.OnChanged(Listener)
+			table.insert(Listeners, Listener)
+		end
+
+		function Skins.Get(Weapon: string): string?
+			return Choices.Value[Weapon]
+		end
+
+		function Skins.Set(Weapon: string, Id: string?)
+			local New = table.clone(Choices.Value)
+			New[Weapon] = Id
+			Choices:Set(New)
+		end
+
+		function Skins.SetAll(Id: string?)
+			local New = {}
+			if Id then
+				for _, Weapon in Skins.Weapons do
+					New[Weapon.Name] = Id
+				end
+			end
+			Choices:Set(New)
+		end
+
+		-- What the game has
+		-- The shop's packs say which skins they hold (Configs/ShopConfig.lua reads the same folders). A rolled pack gives each
+		-- skin a weight, and its share of the pack's weights is its chance. A skin in several packs keeps its best chance.
+		local function ReadPacks()
+			local Shop = game:GetService("ReplicatedStorage"):FindFirstChild("ShopConfig")
+			if not Shop then
+				return
+			end
+
+			local Seen = {}
+			for _, FolderName in { "Skins", "ItemPacks", "Products", "Passes" } do
+				local Folder = Shop:FindFirstChild(FolderName)
+
+				for _, Module in if Folder then Folder:GetDescendants() else {} do
+					if not Module:IsA("ModuleScript") or string.sub(Module.Name, 1, 1) == "." then
+						continue
+					end
+
+					local Config = Aside(function()
+						return require(Module)
+					end)
+					if type(Config) ~= "table" then
+						continue
+					end
+
+					local Pack = Config.DisplayName or Module.Name
+					local function Holds(Id)
+						local Skin = Skins.ById[Id]
+						if Skin then
+							Skin.Packs[Pack] = true
+							Seen[Pack] = true
+						end
+						return Skin
+					end
+
+					if type(Config.RollsSkins) == "table" then
+						local Total = 0
+						for _, Weight in Config.RollsSkins do
+							Total += Weight
+						end
+
+						for Id, Weight in Config.RollsSkins do
+							local Skin = Holds(Id)
+							local Chance = Total > 0 and Weight / Total
+							if Skin and Chance and (not Skin.Chance or Chance > Skin.Chance) then
+								Skin.Chance = Chance
+							end
+						end
+					end
+
+					for _, Id in if type(Config.GivesSkins) == "table" then Config.GivesSkins else {} do
+						Holds(Id)
+					end
+				end
+			end
+
+			table.clear(Skins.Packs)
+			for Pack in Seen do
+				table.insert(Skins.Packs, Pack)
+			end
+			table.sort(Skins.Packs)
+		end
+
+		-- the game's own names for how likely a thing is (Interface/.../Journal/Records.lua), used for a skin's chance
+		function Skins.Rarity(Chance: number?): string
+			if not Chance then
+				return "No Drop Chance"
+			elseif Chance >= 0.25 then
+				return "Common"
+			elseif Chance >= 0.1 then
+				return "Uncommon"
+			elseif Chance >= 0.03 then
+				return "Rare"
+			end
+			return "Very Rare"
+		end
+
+		-- true once the skins and weapons are read, false while the game is not ready for it
+		function Skins.Load(): boolean
+			if #Skins.List > 0 then
+				return true
+			end
+
+			local SkinFolder, Items, ItemData = Aside(function()
+				local Resources = Game.Libraries.Resources
+				return Resources:Find("ReplicatedStorage.WeaponSkins"),
+					Resources:Find("ReplicatedStorage.Assets.Items"),
+					Game.Configs.ItemData
+			end)
+
+			if not (SkinFolder and Items and ItemData) then
+				return false
+			end
+
+			local List = {}
+			for _, Module in SkinFolder:GetDescendants() do
+				if Module:IsA("ModuleScript") then
+					local Data = Aside(function()
+						return require(Module)
+					end)
+
+					local First = type(Data) == "table" and type(Data.Patterns) == "table" and Data.Patterns["1"]
+					if First and First.Channel1 and First.Channel2 then
+						local Entry = {
+							Id = Module.Name,
+							Name = Data.DisplayName or Module.Name,
+							Data = Data,
+							Color = Color3.new(First.Channel1[2], First.Channel1[3], First.Channel1[4]),
+							Packs = {},
+						}
+						table.insert(List, Entry)
+						Skins.ById[Entry.Id] = Entry
+					end
+				end
+			end
+			table.sort(List, function(A, B)
+				return A.Name < B.Name
+			end)
+
+			local Weapons = {}
+			local Taken = {} -- two items can share a display name, the list is picked from by it
+			for Name, Config in ItemData do
+				local Template = Config.CanTakeCosmeticSkins and Items:FindFirstChild(Name)
+				if Template then
+					local Label = Config.DisplayName or Name
+					if Taken[Label] then
+						Label = `{Label} ({Name})`
+					end
+					Taken[Label] = true
+
+					local Weapon = { Name = Name, Label = Label, Template = Template }
+					table.insert(Weapons, Weapon)
+					Skins.ByName[Name] = Weapon
+				end
+			end
+			table.sort(Weapons, function(A, B)
+				return A.Label < B.Label
+			end)
+
+			ReadPacks()
+
+			Skins.List, Skins.Weapons = List, Weapons
+			return #List > 0
+		end
+
+		-- Painting (as the game does it, without calling its code)
+		function Skins.Strip(Model: Instance)
+			for _, Object in Model:GetDescendants() do
+				if Object:IsA("Texture") and Object.Name == TextureName then
+					Object:Destroy()
+				elseif Object:IsA("SpecialMesh") then
+					local Color = Object:GetAttribute("OriginalVertexColor")
+					local Texture = Object:GetAttribute("OriginalTextureId")
+
+					if Color then
+						Object.VertexColor = Color
+					end
+					if Texture then
+						Object.TextureId = Texture
+						Skins.Bared[Object] = nil
+					end
+				end
+			end
+		end
+
+		local function Tint(Channel)
+			return Color3.new(Channel[2], Channel[3], Channel[4])
+		end
+
+		local function NewTexture(Part, Image, Color, Layer, Face)
+			local Texture = Instance.new("Texture")
+			Texture.Name = TextureName
+			Texture.Texture = Image
+			Texture.Color3 = Color
+			Texture.Transparency = Part.Transparency
+			Texture.ZIndex = Layer
+			if Face then
+				Texture.Face = Face
+			end
+			Texture.Parent = Part
+			return Texture
+		end
+
+		-- paints the model and returns what was put on it, to see later whether the game has repainted it
+		function Skins.Paint(Model: Instance, Data)
+			Skins.Strip(Model)
+
+			-- one texture a part is enough to see later whether they were taken off: they all are, or none
+			local Record = { Textures = {}, Meshes = {}, Patterned = 0 }
+
+			for _, Part in Model:GetDescendants() do
+				local Key = Part:GetAttribute("SkinPattern")
+				if Key then
+					Record.Patterned += 1
+				end
+				if Key and not Data.Patterns[Key] then
+					Key = Part:GetAttribute("BackupPattern")
+				end
+
+				local Pattern = Key and Data.Patterns[Key]
+				if not Pattern then
+					continue
+				end
+
+				local First, Second = Pattern.Channel1, Pattern.Channel2
+
+				if Part:IsA("MeshPart") then
+					for _, Face in Enum.NormalId:GetEnumItems() do
+						NewTexture(Part, First[1], Tint(First), 1, Face)
+						NewTexture(Part, Second[1], Tint(Second), 2, Face)
+					end
+					table.insert(Record.Textures, Part:FindFirstChild(TextureName))
+				else
+					local Mesh = Part:FindFirstChildOfClass("SpecialMesh")
+					if Mesh then
+						if not Mesh:GetAttribute("OriginalVertexColor") then
+							Mesh:SetAttribute("OriginalVertexColor", Mesh.VertexColor)
+						end
+						if not Mesh:GetAttribute("OriginalTextureId") then
+							Mesh:SetAttribute("OriginalTextureId", Mesh.TextureId)
+						end
+
+						local Color = Tint(First)
+						Mesh.VertexColor = Vector3.new(Color.R, Color.G, Color.B)
+						Mesh.TextureId = First[1]
+						table.insert(Record.Meshes, { Mesh = Mesh, TextureId = Mesh.TextureId })
+
+						local Texture = Part:FindFirstChildOfClass("Texture")
+						if Texture then
+							Texture.Texture = Second[1]
+							Texture.Color3 = Tint(Second)
+							Texture.Transparency = Part.Transparency
+							table.insert(Record.Textures, Texture)
+						else
+							table.insert(Record.Textures, NewTexture(Part, Second[1], Tint(Second), 1))
+						end
+					end
+				end
+			end
+
+			Record.Count = #Model:GetDescendants()
+			return Record
+		end
+
+		-- the game repainted it, or something was attached to it since
+		local function Stale(Model, Record): boolean
+			local Inside = Model:GetDescendants()
+			if #Inside ~= Record.Count then
+				-- only a part a skin goes on counts: the game also puts its reload sounds in the gun
+				local Patterned = 0
+				for _, Object in Inside do
+					if Object:GetAttribute("SkinPattern") then
+						Patterned += 1
+					end
+				end
+
+				if Patterned ~= Record.Patterned then
+					return true
+				end
+				Record.Count = #Inside
+			end
+			for _, Texture in Record.Textures do
+				if not Texture.Parent then
+					return true
+				end
+			end
+			for _, Entry in Record.Meshes do
+				if (Skins.Bared[Entry.Mesh] or Entry.Mesh.TextureId) ~= Entry.TextureId then
+					return true
+				end
+			end
+			return false
+		end
+
+		-- Your own guns
+		local Painted = {} -- model -> what was put on it
+
+		local function Character()
+			return Aside(function()
+				local Current = Game.Classes.Players.get()
+				return Current and Current.Character
+			end)
+		end
+
+		-- the gun in your hands, as the item's name
+		function Skins.Held(): string?
+			local Own = Character()
+			local Item = Own and Own.EquippedItem
+			return Item and Item.Name
+		end
+
+		-- the skin the server has on what you hold, put back when yours is taken off
+		local function RealSkin(Own, Name)
+			local Item = Own.EquippedItem
+			if Item and Item.Name == Name then
+				return Skins.ById[Item.SkinId]
+			end
+
+			local Equipment = Own.Inventory and Own.Inventory.Equipment
+			for _, Slot in { "Primary", "Secondary" } do
+				local Gun = Equipment and Equipment[Slot]
+				if Gun and Gun.Name == Name then
+					return Skins.ById[Gun.SkinId]
+				end
+			end
+
+			return nil
+		end
+
+		function Skins.Apply()
+			if not next(Choices.Value) and not next(Painted) then
+				return
+			end
+
+			local Own = Character()
+			local Model = Own and Own.Instance
+			if not Model then
+				return
+			end
+
+			for _, FolderName in { "Equipped", "Equipment" } do
+				local Folder = Model:FindFirstChild(FolderName)
+
+				for _, Gun in if Folder then Folder:GetChildren() else {} do
+					local Skin = Skins.ById[Choices.Value[Gun.Name]]
+					local Record = Painted[Gun]
+
+					if Skin then
+						if not Record or Record.Id ~= Skin.Id or Stale(Gun, Record) then
+							Record = Skins.Paint(Gun, Skin.Data)
+							Record.Id = Skin.Id
+							Painted[Gun] = Record
+						end
+					elseif Record then
+						Skins.Strip(Gun)
+						local Real = RealSkin(Own, Gun.Name)
+						if Real then
+							Skins.Paint(Gun, Real.Data)
+						end
+						Painted[Gun] = nil
+					end
+				end
+			end
+
+			for Gun in Painted do
+				if not Gun.Parent then
+					Painted[Gun] = nil
+				end
+			end
+		end
+
+		-- The server's side
+		function Skins.Favorite(Id: string): boolean
+			return Aside(function()
+				return Game.Libraries.Purchases:IsSkinFavorited(Id)
+			end) == true
+		end
+
+		function Skins.Owned(Id: string): boolean
+			return Aside(function()
+				return Game.Libraries.Purchases:HasSkin(Id)
+			end) == true
+		end
+
+		-- asks the game to paint every one of this weapon you carry, as its own Skins page does. Only for a skin you own: the
+		-- server decides, and everyone sees what it accepts
+		function Skins.PaintReal(Weapon: string, Id: string): number
+			if not Skins.Owned(Id) then
+				return 0
+			end
+
+			local Own = Character()
+			local Inventory = Own and Own.Inventory
+			if not Inventory then
+				return 0
+			end
+
+			local Items = {}
+			local function Add(Item)
+				if Item and Item.Name == Weapon and Item.SkinId ~= Id then
+					table.insert(Items, Item)
+				end
+			end
+
+			for _, Item in Inventory.Equipment or {} do
+				Add(Item)
+			end
+			for _, Container in Inventory.Containers or {} do
+				if Container.IsCarried then
+					for _, Item in Container.Occupants do
+						Add(Item)
+					end
+				end
+			end
+
+			for _, Item in Items do
+				task.spawn(function()
+					Inventory:Request("Paint", Item.Id, Id)
+				end)
+			end
+			return #Items
+		end
+
+		-- Keeping them painted
+		local Running = task.spawn(function()
+			local Told = nil
+
+			while true do
+				if #Skins.List == 0 then
+					if next(Choices.Value) then
+						Skins.Load()
+					end
+				else
+					local Ok, Problem = pcall(Skins.Apply)
+					if not Ok and Problem ~= Told then
+						Told = Problem
+						warn("[Onyx] skins:", Problem)
+					end
+				end
+				task.wait(0.1)
+			end
+		end)
+
+		Base.OnCleanup(function()
+			task.cancel(Running)
+
+			for Gun in Painted do
+				pcall(Skins.Strip, Gun)
+
+				local Own = Character()
+				local Real = Own and RealSkin(Own, Gun.Name)
+				if Real then
+					pcall(Skins.Paint, Gun, Real.Data)
+				end
+			end
+			table.clear(Painted)
+		end)
+
+		return Skins
+	end
+	function OnyxBundle.aM()
 		local RunService = game:GetService("RunService")
 		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
-		local Skins = OnyxBundle.load("ao")
+		local Game = OnyxBundle.load("ai")
+		local Skins = OnyxBundle.load("aL")
 		local States = Base.Flags
 
 		local StepName = "Onyx Cosmetics"
@@ -32587,18 +30465,547 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aP()
+	function OnyxBundle.aN()
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+
+		-- What is drawn around your shots: the crosshair and hit marker, bullet tracers, hit messages and hit sounds. Read by
+		-- Tabs/Effects/Crosshair.luau and Tabs/Effects/Tracers.luau and HitNotify.luau.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Effects",
+				Icon = "burst",
+			})
+
+			local Enabled -- the crosshair's
+
+			-- tracers
+			do
+				local Section = Tab:Section({ Name = "Bullet Tracers", Icon = "bullet", Side = 2, Needs = "Drawing" })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					KeybindName = "Bullet Tracers",
+					Tooltip = "A beam from your gun to where each bullet lands.",
+					Flag = "Combat/Tracers/Enabled",
+				})
+
+				local Settings = Enabled:Settings()
+				Settings:Segmented({
+					Name = "Origin",
+					Options = { "Gun", "Camera" },
+					Default = "Gun",
+					Tooltip = "Where the tracer starts.",
+					Flag = "Combat/Tracers/Origin",
+				})
+				Settings:Toggle({
+					Name = "Hit Only",
+					Default = false,
+					Tooltip = "Only shots that hit someone.",
+					Flag = "Combat/Tracers/HitOnly",
+				})
+				Settings:Toggle({
+					Name = "Hit Color",
+					Default = false,
+					Color = Color3.fromRGB(255, 70, 70),
+					Tooltip = "Hits use this color instead.",
+					Flag = "Combat/Tracers/HitColor",
+				})
+
+				local Style = Section:Dropdown({
+					Name = "Style",
+					Options = {
+						"Plasma",
+						"DNA",
+						"Chain",
+						"Arrow Stream",
+						"Hearts",
+						"Stars",
+						"Skulls",
+						"Frost",
+						"Matrix",
+						"Equalizer",
+						"Flame",
+						"Galaxy",
+						"Solid",
+						"Beam",
+						"Rainbow",
+						"Pulse",
+						"Lightning",
+						"Dashed",
+						"Comet",
+						"Helix",
+						"Arc",
+						"Rings",
+					},
+					Default = "Beam",
+					Multi = false,
+					MaxRows = 10,
+					Tooltip = "Plasma through Galaxy are pictures that scroll toward the target (Flame and Galaxy keep their own colors). Solid is a plain line seen through walls. Beam, Rainbow and Pulse are glowing beams, Lightning crackles, Helix and Arc bend, Dashed and Rings march, Comet flies.",
+					Flag = "Combat/Tracers/Style",
+				})
+				-- these only show for the styles they change
+				local function WithTracers(Option, Wanted)
+					return function()
+						if Wanted then
+							return table.find(Wanted, Option.Value) ~= nil
+						end
+						return Option.Value == true
+					end
+				end
+
+				Section:Toggle({
+					Name = "Taper",
+					Default = true,
+					Tooltip = "The beam gets thinner toward the gun.",
+					Flag = "Combat/Tracers/Taper",
+					DependsOn = WithTracers(Style, { "Beam" }),
+				})
+				Section:Slider({
+					Name = "Comet Speed",
+					Min = 50,
+					Max = 1500,
+					Default = 500,
+					Suffix = " st/s",
+					Tooltip = "How fast the comet flies.",
+					Flag = "Combat/Tracers/Speed",
+					DependsOn = WithTracers(Style, { "Comet" }),
+				})
+				Section:Slider({
+					Name = "Motion Speed",
+					Min = 50,
+					Max = 1500,
+					Default = 500,
+					Suffix = " st/s",
+					Tooltip = "How fast the pattern moves or spins.",
+					Flag = "Combat/Tracers/DashSpeed",
+					DependsOn = WithTracers(Style, {
+						"Plasma",
+						"DNA",
+						"Chain",
+						"Arrow Stream",
+						"Hearts",
+						"Stars",
+						"Skulls",
+						"Frost",
+						"Matrix",
+						"Equalizer",
+						"Flame",
+						"Galaxy",
+						"Dashed",
+						"Pulse",
+						"Helix",
+						"Rings",
+					}),
+				})
+				Section:Slider({
+					Name = "Thickness",
+					Min = 1,
+					Max = 5,
+					Default = 2,
+					Suffix = "px",
+					Tooltip = "How thick the tracer is.",
+					Flag = "Combat/Tracers/Thickness",
+				})
+				Section:Slider({
+					Name = "Lifetime",
+					Min = 0.1,
+					Max = 5,
+					Default = 1.5,
+					Decimals = 1,
+					Suffix = "s",
+					Tooltip = "How long a tracer stays.",
+					Flag = "Combat/Tracers/Lifetime",
+				})
+				Section:Slider({
+					Name = "Fade",
+					Min = 0,
+					Max = 2,
+					Default = 0.5,
+					Decimals = 1,
+					Suffix = "s",
+					Tooltip = "How long it takes to fade out at the end.",
+					Flag = "Combat/Tracers/Fade",
+				})
+
+				local Impact = Section:Toggle({
+					Name = "Impact Marker",
+					Default = false,
+					Tooltip = "Marks the spot where the bullet landed.",
+					Flag = "Combat/Tracers/Impact",
+				})
+				Section:Slider({
+					Name = "Marker Size",
+					Min = 2,
+					Max = 20,
+					Default = 6,
+					Suffix = "px",
+					Tooltip = "Size of the impact mark.",
+					Flag = "Combat/Tracers/ImpactSize",
+				})
+			end
+
+			-- kill feed preview
+			do
+				local Section = Tab:Section({ Name = "Kill Feed Preview", Icon = "target", Side = 1 })
+
+				local Name
+
+				-- picking someone fills the name in
+				Section:PlayerList({
+					Name = "Players",
+					Actions = {},
+					Height = 4 * 30 + 4,
+					Empty = "No one else is here",
+					NoSave = true,
+					OnSelect = function(Player)
+						if Player then
+							Name:Set(Game.ShownName(Player))
+						end
+					end,
+				})
+
+				Name = Section:Textbox({
+					Name = "Name",
+					Placeholder = "Player",
+					Tooltip = "The other player in the line.",
+					Flag = "Visuals/KillFeed/Name",
+				})
+				local Distance = Section:Textbox({
+					Name = "Distance",
+					Placeholder = "100",
+					Tooltip = "In studs. Left blank or not a number, it is 100.",
+					Flag = "Visuals/KillFeed/Distance",
+				})
+				Section:Segmented({
+					Name = "Line",
+					Options = { "You Killed", "Killed You" },
+					Default = "You Killed",
+					Tooltip = "Whether you got them or they got you.",
+					Flag = "Visuals/KillFeed/Line",
+				})
+
+				-- Tabs/Effects/KillFeed.luau writes the line. The boxes are read as they are, typed in or not yet confirmed.
+				Section:Button({
+					Name = "Show Kill",
+					Callback = function()
+						if Game.ShowFakeKill then
+							Game.ShowFakeKill(Name.Instance.Text, Distance.Instance.Text)
+						end
+					end,
+				})
+			end
+
+			-- hit notifications
+			do
+				local Section = Tab:Section({ Name = "Hits", Icon = "check", Side = 2 })
+				Section:Toggle({
+					Name = "Hit Notifications",
+					Default = false,
+					Tooltip = "Who you hit, the damage, their estimated health left and the distance.",
+					Needs = "Upvalues",
+					Flag = "Combat/Visuals/HitNotify",
+				})
+				Section:Toggle({
+					Name = "Rejected Shots",
+					Default = true,
+					Tooltip = "Tells you when a hit on a player got no answer from the server, so you know it did not count.",
+					Needs = { "Hooks", "Upvalues" },
+					Flag = "Combat/Visuals/RejectNotify",
+				})
+				Section:Toggle({
+					Name = "Shot Log",
+					Default = false,
+					Tooltip = "A panel of your last hits and rejected shots. Drag it while the menu is open.",
+					Needs = "Upvalues",
+					Flag = "Combat/Visuals/ShotLog",
+				})
+				-- made here, on the menu's own thread; Tabs/Effects/HitNotify.luau only adds to it
+				Base.ShotFeed = Base.Window:Feed({
+					Title = "Shot Log",
+					Icon = "target",
+					Empty = "No shots yet",
+					Shown = function()
+						return Base.Flags["Combat/Visuals/ShotLog"].Value == true
+					end,
+				})
+			end
+
+			-- hit sounds
+			do
+				local Section = Tab:Section({ Name = "Hit Sounds", Icon = "target", Side = 2 })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Hit Sounds",
+					Tooltip = "A sound whenever one of your bullets hits a player or a zombie.",
+					Flag = "Combat/HitSound/Enabled",
+				})
+				Section:Toggle({
+					Name = "Instant",
+					Default = true,
+					Tooltip = "Plays the moment your bullet lands, as soon as the game's own hit sound would. Off waits for the server to confirm the hit, which is later by your ping, but a hit the server rejects stays silent.",
+					Needs = "Upvalues",
+					Flag = "Combat/HitSound/Instant",
+				})
+				Section:Toggle({
+					Name = "Replace Game Sound",
+					Default = true,
+					Tooltip = "Silences the game's own hit sound so only yours plays.",
+					Needs = "Hooks",
+					Flag = "Combat/HitSound/Replace",
+				})
+
+				local Names = { table.unpack(Game.HitSounds.Names) }
+				table.insert(Names, "Custom")
+
+				local Others = { "Same As Body", table.unpack(Names) }
+
+				Section:Dropdown({
+					Name = "Sound",
+					Options = Names,
+					Default = "Neverlose",
+					Multi = false,
+					MaxRows = 10,
+					Tooltip = "The sound for a normal hit. Custom plays the asset id below.",
+					Flag = "Combat/HitSound/Body",
+				})
+				Section:Dropdown({
+					Name = "Head Sound",
+					Options = Others,
+					Default = "Same As Body",
+					Multi = false,
+					MaxRows = 10,
+					Tooltip = "A different sound for headshots.",
+					Flag = "Combat/HitSound/Head",
+				})
+				Section:Dropdown({
+					Name = "Limb Sound",
+					Options = Others,
+					Default = "Same As Body",
+					Multi = false,
+					MaxRows = 10,
+					Tooltip = "A different sound for hits on arms and legs.",
+					Flag = "Combat/HitSound/Limb",
+				})
+				Section:Textbox({
+					Name = "Custom Asset",
+					Placeholder = "Roblox sound asset id",
+					Default = "",
+					Tooltip = "Used by every slot set to Custom.",
+					Flag = "Combat/HitSound/Custom",
+				})
+				Section:Slider({
+					Name = "Volume",
+					Min = 0.1,
+					Max = 5,
+					Default = 1,
+					Decimals = 1,
+					Tooltip = "How loud it is.",
+					Flag = "Combat/HitSound/Volume",
+				})
+				Section:Slider({
+					Name = "Pitch",
+					Min = 0.5,
+					Max = 2,
+					Default = 1,
+					Decimals = 2,
+					Suffix = "x",
+					Tooltip = "Speeds the sound up or slows it down.",
+					Flag = "Combat/HitSound/Pitch",
+				})
+				Section:Button({
+					Name = "Preview",
+					Tooltip = "Plays the body sound once.",
+					Callback = function()
+						if Game.HitSoundPreview then
+							Game.HitSoundPreview("Body")
+						end
+					end,
+				})
+			end
+
+			-- shape
+			do
+				local Section = Tab:Section({ Name = "Crosshair", Icon = "target", Side = 1, Needs = "Draws" })
+
+				Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					KeybindName = "Crosshair",
+					Tooltip = "Draws your own crosshair on the screen.",
+					Flag = "Visuals/Crosshair/Enabled",
+				})
+
+				local Settings = Enabled:Settings()
+				Settings:Segmented({
+					Name = "Position",
+					Options = { "Center", "Mouse" },
+					Default = "Center",
+					Tooltip = "Screen centre or your mouse.",
+					Flag = "Visuals/Crosshair/Position",
+				})
+				Settings:Toggle({
+					Name = "Hide Game Crosshair",
+					Default = true,
+					Tooltip = "Hides the game's own crosshair while yours is on.",
+					Needs = "Hooks",
+					Flag = "Visuals/Crosshair/HideGame",
+				})
+				Settings:Toggle({
+					Name = "Outline",
+					Default = true,
+					Tooltip = "A dark border for any background.",
+					Flag = "Visuals/Crosshair/Outline",
+				})
+				Settings:Toggle({
+					Name = "Rainbow",
+					Default = false,
+					Tooltip = "Cycles colors instead of the swatch.",
+					Flag = "Visuals/Crosshair/Rainbow",
+				})
+
+				local Style = Section:Segmented({
+					Name = "Style",
+					Options = { "Cross", "Star", "Triangle", "Circle" },
+					Default = "Cross",
+					Tooltip = "The shape of the crosshair.",
+					Flag = "Visuals/Crosshair/Style",
+				})
+				Section:Slider({
+					Name = "Length",
+					Min = 2,
+					Max = 40,
+					Default = 8,
+					Suffix = "px",
+					Tooltip = "How long each line is.",
+					Flag = "Visuals/Crosshair/Length",
+				})
+				Section:Slider({
+					Name = "Gap",
+					Min = 0,
+					Max = 40,
+					Default = 4,
+					Suffix = "px",
+					Tooltip = "Space between the centre and the lines.",
+					Flag = "Visuals/Crosshair/Gap",
+				})
+				Section:Slider({
+					Name = "Thickness",
+					Min = 1,
+					Max = 6,
+					Default = 2,
+					Suffix = "px",
+					Tooltip = "How thick the lines are.",
+					Flag = "Visuals/Crosshair/Thickness",
+				})
+				Section:Toggle({
+					Name = "Center Dot",
+					Default = true,
+					Tooltip = "A dot in the middle.",
+					Flag = "Visuals/Crosshair/Dot",
+				})
+				Section:Toggle({
+					Name = "T Style",
+					Default = false,
+					Tooltip = "Leaves out the top line.",
+					Flag = "Visuals/Crosshair/TStyle",
+					DependsOn = Style,
+					DependsValue = "Cross",
+				})
+			end
+
+			-- motion
+			do
+				local Section = Tab:Section({ Name = "Crosshair Motion", Icon = "reset", Side = 1, Needs = "Draws" })
+
+				local Rotation = Section:Dropdown({
+					Name = "Rotation",
+					Options = { "Off", "Constant", "On Shoot", "Swing" },
+					Default = "Off",
+					Multi = false,
+					Tooltip = "Spins all the time, while you shoot, or swings back and forth.",
+					Flag = "Visuals/Crosshair/Rotation",
+				})
+				Section:Slider({
+					Name = "Rotation Speed",
+					Min = 10,
+					Max = 720,
+					Default = 120,
+					Suffix = "°/s",
+					Tooltip = "How fast it turns.",
+					Flag = "Visuals/Crosshair/Speed",
+					DependsOn = Rotation,
+					DependsValue = { "Constant", "On Shoot", "Swing" },
+				})
+				Section:Toggle({
+					Name = "Pulse",
+					Default = false,
+					Tooltip = "The gap breathes in and out.",
+					Flag = "Visuals/Crosshair/Pulse",
+				})
+
+				Section:Divider({ Text = "Dynamic" })
+				Section:Toggle({
+					Name = "Follow Spread",
+					Default = true,
+					Tooltip = "The gap grows with your gun's real spread.",
+					Flag = "Visuals/Crosshair/Spread",
+				})
+				Section:Toggle({
+					Name = "Kick When Firing",
+					Default = true,
+					Tooltip = "Opens up for a moment while you shoot.",
+					Flag = "Visuals/Crosshair/Kick",
+				})
+			end
+
+			-- hit effects
+			do
+				local Section = Tab:Section({ Name = "Hit Marker", Icon = "check", Side = 1, Needs = "Draws" })
+
+				local Marker = Section:Toggle({
+					Name = "Hit Marker",
+					Default = true,
+					Color = Color3.fromRGB(255, 70, 70),
+					Tooltip = "Four glowing marks snap out when a bullet hits someone.",
+					Flag = "Visuals/Crosshair/HitMarker",
+				})
+				Section:Toggle({
+					Name = "Flash On Hit",
+					Default = true,
+					Tooltip = "The crosshair takes the hit color for a moment.",
+					Flag = "Visuals/Crosshair/Flash",
+				})
+				Section:Slider({
+					Name = "Duration",
+					Min = 0.1,
+					Max = 1,
+					Default = 0.35,
+					Decimals = 2,
+					Suffix = "s",
+					Tooltip = "How long the hit effects last.",
+					Flag = "Visuals/Crosshair/HitTime",
+				})
+			end
+		end
+	end
+	function OnyxBundle.aO()
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local Black = Color3.new(0, 0, 0)
 
-		-- the same immediate drawing as the player ESP (see Features/Visuals/Players.luau), on a layer above it
-		local Immediate = OnyxBundle.load("aw")
+		-- the same immediate drawing as the player ESP (see Tabs/Players/Esp.luau), on a layer above it
+		local Immediate = OnyxBundle.load("al")
 		local PaintLayer = 4
 
 		-- where each style puts its rays, in degrees clockwise from straight up
@@ -32853,51 +31260,604 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.aQ()
-		local Players = game:GetService("Players")
-		local RunService = game:GetService("RunService")
+	function OnyxBundle.aP()
 		local Base = OnyxBundle.load("aa")
-		local States = Base.Flags
+		local Support = OnyxBundle.load("b")
+		local Hooks = { Live = {} }
+		Hooks.__index = Hooks
 
-		return function()
-			local Step = "Onyx Aspect Ratio"
+		function Hooks.new(Target, Hook)
+			assert(typeof(Target) == "function", "function_to_hook must be a function.")
+			assert(typeof(Hook) == "function", "hook must be a function.")
 
-			-- after the game's camera step, which rewrites the CFrame every frame, so nothing has to be restored
-			RunService:BindToRenderStep(Step, Enum.RenderPriority.Last.Value + 1, function()
-				local Camera = workspace.CurrentCamera
-				if not Camera or not States["Extras/Aspect/Enabled"].Value then
-					return
-				end
+			local self = setmetatable({
+				Function = Target,
+				Hook = Hook,
+				Reference = nil,
+			}, Hooks)
 
-				local Width = States["Extras/Aspect/Width"].Value / 100
-				local Height = States["Extras/Aspect/Height"].Value / 100
-				Camera.CFrame *= CFrame.new(0, 0, 0, Width, 0, 0, 0, Height, 0, 0, 0, 1)
-			end)
+			-- without hookfunction nothing is replaced, and the game's function is the only one there is
+			if not Support.Hooks then
+				self.Reference = Target
+				return self
+			end
 
-			local function Announce(Player, Verb)
-				if States["Extras/JoinLeave"].Value then
-					Base.Notify(`{Player.Name} {Verb}`, "info")
+			self:Enable()
+			return self
+		end
+
+		function Hooks:IsActive()
+			return Hooks.Live[self.Function] == self
+		end
+
+		function Hooks:Enable()
+			if self:IsActive() or not Support.Hooks then
+				return
+			end
+
+			if typeof(isfunctionhooked) == "function" and isfunctionhooked(self.Function) then
+				restorefunction(self.Function)
+			end
+
+			self.Reference = hookfunction(self.Function, self.Hook)
+			Hooks.Live[self.Function] = self
+		end
+
+		function Hooks:Disable()
+			if not self:IsActive() then
+				return
+			end
+
+			Hooks.Live[self.Function] = nil
+
+			if typeof(restorefunction) == "function" then
+				restorefunction(self.Function)
+			else
+				hookfunction(self.Function, self.Reference)
+			end
+		end
+
+		function Hooks.Cleanup()
+			local Active = {}
+			for _, Hook in pairs(Hooks.Live) do
+				table.insert(Active, Hook)
+			end
+
+			local Restored, Failed = 0, {}
+			for _, Hook in ipairs(Active) do
+				local Ok, Problem = pcall(Hook.Disable, Hook)
+				if Ok then
+					Restored += 1
+				else
+					table.insert(Failed, string.format("%s: %s", tostring(Hook.Function), tostring(Problem)))
 				end
 			end
 
-			local Joined = Players.PlayerAdded:Connect(function(Player)
-				Announce(Player, "joined")
-			end)
-			local Left = Players.PlayerRemoving:Connect(function(Player)
-				Announce(Player, "left")
+			if #Failed > 0 then
+				warn(
+					string.format(
+						"Hooks.Cleanup: %d hook(s) failed to restore:\n%s",
+						#Failed,
+						table.concat(Failed, "\n")
+					)
+				)
+			end
+
+			return Restored, Failed
+		end
+
+		-- finds the index of an upvalue that is a function with the given name
+		function Hooks.FetchUpvalue(Function, Name)
+			if not Support.Upvalues then
+				return nil
+			end
+
+			for Index, Value in debug.getupvalues(Function) do
+				if typeof(Value) == "function" and debug.getinfo(Value).name == Name then
+					return Index
+				end
+			end
+
+			return nil
+		end
+
+		Base.OnCleanup(function()
+			Hooks.Cleanup()
+		end)
+
+		return Hooks
+	end
+	function OnyxBundle.aQ()
+		local Players = game:GetService("Players")
+		local Base = OnyxBundle.load("aa")
+		local Support = OnyxBundle.load("b")
+		local Tracker = OnyxBundle.load("ac")
+		local Hooks = OnyxBundle.load("aP")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		local LocalPlayer = Players.LocalPlayer
+
+		local Stats = game:GetService("Stats")
+		local SoundService = game:GetService("SoundService")
+
+		local DefaultMax = 100 -- the game's health bar is a Stats object, 0 to 100
+		local ForgetAfter = 30 -- seconds without a hit before a player is counted as healed
+		local MaxDistance = 10 -- how close a player has to be to the hit position to be the one who was hit
+
+		-- When one of your bullets hurts something, the server sends "Bullet Damage" with where it happened and how much. The
+		-- game keeps its handlers for network events in a table (an upvalue of Network.Add) and calls them by name, so the
+		-- entry is wrapped here instead of hooking any function: the game's own handler still runs first.
+		return function(self)
+			-- Hit sounds
+			-- A sound for every hit the server confirms ("Bullet Damage"). That message only says where and how much, so the part
+			-- that was hit comes from your own bullets: the impact kept here that landed nearest to it, a head, a limb or the body.
+			local Landed = {} -- { Time, Position, Kind }
+			local LastSound = 0
+
+			-- on the server's answer takes its handlers, which takes upvalues: without them the sound is always the instant one
+			local function AtImpact(): boolean
+				return States["Combat/HitSound/Instant"].Value or not Support.Upvalues
+			end
+
+			local function KindOf(Part)
+				local Name = Part.Name
+
+				if Name == "Head" then
+					return "Head"
+				elseif Name:find("Arm") or Name:find("Leg") or Name:find("Hand") or Name:find("Foot") then
+					return "Limb"
+				end
+
+				return "Body"
+			end
+
+			local function SoundId(Kind)
+				local Name = States["Combat/HitSound/Body"].Value
+				if Kind ~= "Body" then
+					local Chosen = States["Combat/HitSound/" .. Kind].Value
+					if Chosen and Chosen ~= "Same As Body" then
+						Name = Chosen
+					end
+				end
+
+				if Name == "Custom" then
+					return tostring(States["Combat/HitSound/Custom"].Value or ""):match("%d+")
+				end
+
+				return Game.HitSounds.Ids[Name]
+			end
+
+			local function PlaySound(Kind)
+				local Id = SoundId(Kind)
+				if not Id then
+					return
+				end
+
+				local Sound = Instance.new("Sound")
+				Sound.SoundId = "rbxassetid://" .. Id
+				Sound.Volume = States["Combat/HitSound/Volume"].Value
+				Sound.PlaybackSpeed = States["Combat/HitSound/Pitch"].Value
+				Sound.Parent = SoundService
+				Sound.Ended:Connect(function()
+					Sound:Destroy()
+				end)
+				Sound:Play()
+
+				-- one that never loads or never ends is not left behind
+				task.delay(10, function()
+					Sound:Destroy()
+				end)
+			end
+
+			Game.HitSoundPreview = function(Kind)
+				PlaySound(Kind or "Body")
+			end
+
+			-- The game's own hit sound is a clone of a sound under ReplicatedStorage.Assets.Sounds.Impact, made by Resources:Get
+			-- in the middle of impactEffects (Bullets.lua), for your bullets and everyone else's alike. Yours is told apart by
+			-- LocalHit, which fires right after: what was made just then is muted. The clone is the game's to play.
+			local Made = {} -- { Sound, os.clock() }
+
+			local function MuteOwn()
+				for _, Entry in Made do
+					if os.clock() - Entry[2] < 0.05 then
+						Entry[1].Volume = 0
+					end
+				end
+				table.clear(Made)
+			end
+
+			do
+				local Resources = Game.Libraries.Resources
+				local Get
+				Get = Hooks.new(Resources.Get, function(Class, Path, ...)
+					local Result = Get(Class, Path, ...)
+
+					if
+						type(Path) == "string"
+						and Path:find("^ReplicatedStorage%.Assets%.Sounds%.Impact%.")
+						and typeof(Result) == "Instance"
+						and Result:IsA("Sound")
+						and States["Combat/HitSound/Enabled"]
+						and States["Combat/HitSound/Enabled"].Value
+						and States["Combat/HitSound/Replace"]
+						and States["Combat/HitSound/Replace"].Value
+					then
+						if #Made >= 24 then
+							table.remove(Made, 1)
+						end
+						table.insert(Made, { Result, os.clock() })
+					end
+
+					return Result
+				end).Reference
+			end
+
+			-- one sound for a burst, a shotgun lands every pellet in the same frame
+			local function Ping(Kind)
+				local Now = os.clock()
+				if Now - LastSound < 0.04 then
+					return
+				end
+
+				LastSound = Now
+				PlaySound(Kind)
+			end
+
+			Tracker.Connection(Game.Libraries.Bullets.LocalHit:Connect(function(Part, _, _, Landing)
+				local Raycasting = Game.Libraries.Raycasting
+				MuteOwn()
+
+				if typeof(Part) ~= "Instance" or not Part:IsA("BasePart") then
+					return
+				end
+
+				-- only bullets that hit a player or a zombie
+				if not (Raycasting:IsHitCharacter(Part) or Raycasting:IsHitZombie(Part)) then
+					return
+				end
+
+				local Kind = KindOf(Part)
+
+				-- the game's own sound plays now (a frame later at most), so this does too, without waiting on the server
+				if States["Combat/HitSound/Enabled"].Value and AtImpact() then
+					Ping(Kind)
+				end
+
+				table.insert(Landed, {
+					Time = os.clock(),
+					Position = if typeof(Landing) == "Vector3" then Landing else Part.Position,
+					Kind = Kind,
+				})
+				if #Landed > 16 then
+					table.remove(Landed, 1)
+				end
+			end))
+
+			local function Hurt(Position, Damage)
+				-- Instant has already played it when the bullet landed
+				if
+					not States["Combat/HitSound/Enabled"].Value
+					or AtImpact()
+					or type(Damage) ~= "number"
+					or Damage <= 0
+				then
+					return
+				end
+
+				local Now = os.clock()
+				-- a shotgun answers once per pellet, one sound is enough
+				if Now - LastSound < 0.04 then
+					return
+				end
+				LastSound = Now
+
+				local Kind, Best = "Body", 25
+				if typeof(Position) == "Vector3" then
+					for _, Entry in Landed do
+						local Distance = (Entry.Position - Position).Magnitude
+						if Now - Entry.Time < 2 and Distance < Best then
+							Kind, Best = Entry.Kind, Distance
+						end
+					end
+				end
+
+				PlaySound(Kind)
+			end
+
+			local Handlers
+
+			for _, Value in Support.GetUpvalues(Game.Libraries.Network.Add) do
+				if type(Value) == "table" and rawget(Value, "Bullet Damage") then
+					Handlers = Value
+					break
+				end
+			end
+
+			if not Handlers then
+				warn("[Onyx] hit notifications: could not find the network handlers")
+				return
+			end
+
+			local Totals = {}
+
+			-- the player a hit position belongs to, nothing for zombies and everything else
+			local function Victim(Position)
+				local Closest, Best = nil, MaxDistance
+
+				for _, Player in Players:GetPlayers() do
+					local Root = Player ~= LocalPlayer
+						and Player.Character
+						and Player.Character:FindFirstChild("HumanoidRootPart")
+
+					if Root then
+						local Distance = (Root.Position - Position).Magnitude
+
+						if Distance < Best then
+							Closest, Best = Player, Distance
+						end
+					end
+				end
+
+				-- a zombie nearer to it than any player is what was hit
+				local Zombies = Closest and workspace:FindFirstChild("Zombies")
+				for _, Model in if Zombies then Zombies:GetChildren() else {} do
+					local Root = Model:FindFirstChild("HumanoidRootPart")
+					if Root and (Root.Position - Position).Magnitude < Best then
+						return nil
+					end
+				end
+
+				return Closest
+			end
+
+			-- the most health a character can have, from your own character
+			local function MaxHealth()
+				local Current = Game.Classes.Players.get()
+				local Health = Current and Current.Character and Current.Character.Health
+				return Health and Health.Max or DefaultMax
+			end
+
+			-- the damage you have done to Player lately, started again after a quiet spell (they have likely healed) or
+			-- once they have a new character (they died and spawned again)
+			local function Recent(Player)
+				local Total = Totals[Player]
+				if Total and (os.clock() - Total.Time > ForgetAfter or Total.Character ~= Player.Character) then
+					Totals[Player] = nil
+					return nil
+				end
+				return Total
+			end
+
+			-- Estimated health of another player, as a share of full, for the ESP. The server only sends health for your own
+			-- squad, so this is the maximum minus what your bullets did: other people's damage, bleeding and healing are not seen.
+			Game.EstimateHealth = function(Player)
+				local Total = Recent(Player)
+				return math.clamp(1 - (if Total then Total.Damage else 0) / MaxHealth(), 0, 1)
+			end
+
+			local function Report(Position, Damage)
+				if type(Damage) ~= "number" or Damage <= 0 then
+					return
+				end
+
+				local Player = Victim(Position)
+				if not Player then
+					return
+				end
+
+				-- counted whether or not notifications are on, the ESP health bar reads it too
+				local Total = Recent(Player)
+				if not Total then
+					Total = { Damage = 0, Time = os.clock(), Character = Player.Character }
+					Totals[Player] = Total
+				end
+
+				Total.Damage += Damage
+				Total.Time = os.clock()
+
+				local Mine = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+				local Theirs = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+				local Distance = Mine and Theirs and (Mine.Position - Theirs.Position).Magnitude or 0
+
+				Game.ShotLog(Player.Name, Damage, Distance)
+
+				if not States["Combat/Visuals/HitNotify"].Value then
+					return
+				end
+
+				Base.Notify({
+					Text = string.format(
+						"Hit %s for %d  |  %d left  |  %d studs",
+						Player.Name,
+						math.round(Damage),
+						math.max(math.round(MaxHealth() - Total.Damage), 0),
+						math.round(Distance)
+					),
+					Icon = "target",
+				})
+			end
+
+			-- Shot log
+			-- The last hits and rejected shots, in the panel the Aim tab makes (Window:Feed)
+			local HitColor = Color3.fromRGB(140, 230, 140)
+			local RejectColor = Color3.fromRGB(240, 120, 110)
+
+			local function Log(Tag, Color, Text, Distance)
+				if Base.ShotFeed and States["Combat/Visuals/ShotLog"].Value then
+					Base.ShotFeed:Add({ Tag = Tag, Color = Color, Text = Text, Detail = `{math.round(Distance)} st` })
+				end
+			end
+
+			Game.ShotLog = function(Name, Damage, Distance)
+				Log("HIT", HitColor, `{Name}  {math.round(Damage)} dmg`, Distance)
+			end
+
+			-- Rejected shots
+			-- Every impact the game reports is sent to the server, which works out whether it was a real hit and, if it was,
+			-- answers with "Bullet Damage" for the shooter. A rejection has no message of its own: the answer just never comes.
+			-- So each impact on a player is kept here until a damage answer lands near it, and one that is still unanswered after
+			-- the ping and a second or so is reported as rejected. It cannot tell a rejected hit from one that did no damage (a
+			-- squad mate, someone already down), so those two read the same.
+			local Pending = {}
+			local Rejected = {} -- Player = { Count, Distance }
+			local NextRejectNotice = {}
+			local AnswerReach = 15 -- the damage answer is sent for where the hit landed; this far from the shot still counts
+			local PlayerReach = 7 -- an impact this close to a player's body was a shot at them
+			local NoticeEvery = 2 -- seconds between notices about the same player, the count in them adds up meanwhile
+
+			Game.ShotSent = function(Position)
+				if
+					typeof(Position) ~= "Vector3"
+					or not (States["Combat/Visuals/RejectNotify"].Value or States["Combat/Visuals/ShotLog"].Value)
+				then
+					return
+				end
+
+				local Target, Best = nil, PlayerReach
+
+				for _, Player in Players:GetPlayers() do
+					local Root = Player ~= LocalPlayer
+						and Player.Character
+						and Player.Character:FindFirstChild("HumanoidRootPart")
+					local Distance = Root and (Root.Position - Position).Magnitude
+
+					if Distance and Distance < Best then
+						Target, Best = Player, Distance
+					end
+				end
+
+				if not Target then
+					return
+				end
+
+				local Squad = false
+				pcall(function()
+					Squad = Game.Interface.PlayerList:IsSquadCharacter(Target.Character)
+				end)
+
+				if Squad then
+					return
+				end
+
+				local Mine = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+				table.insert(Pending, {
+					Time = os.clock(),
+					Position = Position,
+					Player = Target,
+					Distance = Mine and (Mine.Position - Position).Magnitude or 0,
+				})
+
+				if #Pending > 60 then
+					table.remove(Pending, 1)
+				end
+			end
+
+			-- a damage answer: the shot it belongs to is the nearest unanswered one
+			local function Answered(Position)
+				local Nearest, Best = nil, AnswerReach
+
+				for Index, Entry in Pending do
+					local Distance = (Entry.Position - Position).Magnitude
+
+					if Distance < Best then
+						Nearest, Best = Index, Distance
+					end
+				end
+
+				if Nearest then
+					table.remove(Pending, Nearest)
+				end
+			end
+
+			Tracker.NewThread(function()
+				while true do
+					task.wait(0.25)
+
+					local Ok, Ping = pcall(function()
+						return Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+					end)
+					local Wait = 1 + (Ok and Ping or 100) * 2 / 1000
+					local Now = os.clock()
+
+					for Index = #Pending, 1, -1 do
+						local Entry = Pending[Index]
+
+						if Now - Entry.Time > Wait then
+							table.remove(Pending, Index)
+
+							local Total = Rejected[Entry.Player]
+							if not Total then
+								Total = { Count = 0, Distance = 0 }
+								Rejected[Entry.Player] = Total
+							end
+
+							Total.Count += 1
+							Total.Distance = Entry.Distance
+							Log("REJECT", RejectColor, Entry.Player.Name, Entry.Distance)
+						end
+					end
+
+					for Player, Total in Rejected do
+						if not Player.Parent then
+							Rejected[Player] = nil
+						elseif Now >= (NextRejectNotice[Player] or 0) then
+							NextRejectNotice[Player] = Now + NoticeEvery
+							Rejected[Player] = nil
+
+							if States["Combat/Visuals/RejectNotify"].Value then
+								Base.Notify({
+									Text = string.format(
+										"Server rejected %s on %s  |  %d studs",
+										if Total.Count > 1 then `{Total.Count} hits` else "your hit",
+										Player.Name,
+										math.round(Total.Distance)
+									),
+									Icon = "bullet",
+								})
+							end
+						end
+					end
+				end
 			end)
 
+			local Original = Handlers["Bullet Damage"]
+
+			local function Wrapped(Key, Position, Damage, Color)
+				-- the game's own handler first, a failure here must never get in its way
+				local Results = table.pack(Original(Key, Position, Damage, Color))
+				if typeof(Position) == "Vector3" then
+					pcall(Answered, Position)
+				end
+				pcall(Hurt, Position, Damage)
+				pcall(Report, Position, Damage)
+
+				return table.unpack(Results, 1, Results.n)
+			end
+
+			Handlers["Bullet Damage"] = Wrapped
+
+			Tracker.Connection(Players.PlayerRemoving:Connect(function(Player)
+				Totals[Player] = nil
+				NextRejectNotice[Player] = nil
+			end))
+
 			Base.OnCleanup(function()
-				RunService:UnbindFromRenderStep(Step)
-				Joined:Disconnect()
-				Left:Disconnect()
+				Game.ShotSent = nil
+				Game.ShotLog = nil
+				Game.EstimateHealth = nil
+				Game.HitSoundPreview = nil
+				if Handlers["Bullet Damage"] == Wrapped then
+					Handlers["Bullet Damage"] = Original
+				end
 			end)
 		end
 	end
 	function OnyxBundle.aR()
 		local Players = game:GetService("Players")
 		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -32966,947 +31926,2339 @@ do
 		end
 	end
 	function OnyxBundle.aS()
+		local RunService = game:GetService("RunService")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
-		return function()
-			local Revealed = false
+		local NearPlane = 0.1
+		local MaxTracers = 40
+		local MaxObjects = 600 -- lines and circles on screen at once, the oldest tracers go first when it is passed
 
-			-- the map has its own switch for this, which the game never uses. It runs on a thread of its own, since a thread
-			-- that has run the game's code can lose the access the menu needs.
-			local function Reveal(Value)
-				task.spawn(function()
-					local Ok, Error = pcall(function()
-						Game.Interface.Map:SetRevealed(Value)
-					end)
+		local DashLength, DashGap = 3, 2 -- studs
+		local DashLimit = 80
+		local TrailParts = 8
+		local TrailLength = 45 -- studs of tail behind a comet
 
-					if not Ok then
-						warn(`[Onyx] reveal map: {Error}`)
-					end
-				end)
+		-- Lightning is drawn as a 3D beam with a lightning picture on it, the pictures are in Source/Icons and are written
+		-- to the executor's folder and loaded as assets when the script starts (see Core/Base). It falls back to the drawn
+		-- jagged line if they could not be loaded.
+		local Variants = 3
+		local StudsPerPixel = 0.5 -- how wide the lightning beam is for each pixel of Thickness
+		local TextureAspect = 4 -- the pictures are four times as long as they are tall
+
+		-- The picture styles are 3D beams too. Their pictures are 64x256 and run bottom (gun) to top (target). The white ones
+		-- take the tracer color, the ones marked Colored have their own.
+		local PictureStuds = 0.7 -- how wide a picture beam is for each pixel of Thickness
+		local Pictures = {
+			{ Style = "Plasma", Icon = "TracerPlasma", Scroll = 1.5, Flicker = 0.25 },
+			{ Style = "DNA", Icon = "TracerDNA", Scroll = 1 },
+			{ Style = "Chain", Icon = "TracerChain", Scroll = 0.6 },
+			{ Style = "Arrow Stream", Icon = "TracerArrows", Scroll = 1.5 },
+			{ Style = "Hearts", Icon = "TracerHearts", Scroll = 0.8 },
+			{ Style = "Stars", Icon = "TracerStars", Scroll = 0.8, Flicker = 0.15 },
+			{ Style = "Skulls", Icon = "TracerSkulls", Scroll = 0.8 },
+			{ Style = "Frost", Icon = "TracerFrost", Scroll = 0.5 },
+			{ Style = "Matrix", Icon = "TracerMatrix", Scroll = 1.5 },
+			{ Style = "Equalizer", Icon = "TracerEqualizer", Scroll = 1, Flicker = 0.45 },
+			{ Style = "Flame", Icon = "TracerFlame", Scroll = 2, Flicker = 0.3, Colored = true },
+			{ Style = "Galaxy", Icon = "TracerGalaxy", Scroll = 0.4, Colored = true },
+		}
+
+		-- the styles drawn as 3D beams between two points in the world
+		local BeamStyles = { Beam = true, Rainbow = true, Pulse = true }
+
+		local White = Color3.new(1, 1, 1)
+
+		-- styles that were taken out for looking like another one: a config that still names one gets the one it looked like
+		local Replaced = {
+			Laser = "Beam",
+			Neon = "Beam",
+			Glitch = "Lightning",
+			Zigzag = "Lightning",
+			Wave = "Helix",
+			["Double Helix"] = "Helix",
+			Dotted = "Dashed",
+			Chevrons = "Arrow Stream",
+			Ladder = "DNA",
+			Twin = "Solid",
+		}
+
+		-- the points of a lightning bolt drawn with lines: a jagged path that settles back onto the line at both ends
+		local function JaggedPoints(From, To, Segments, Spread)
+			local Direction = To - From
+			local Length = Direction.Magnitude
+
+			if Length < 2 then
+				return { From, To }
 			end
 
-			Base.OnCleanup(function()
-				if Revealed then
-					Revealed = false
-					Reveal(false)
+			local Forward = Direction.Unit
+			local Right = Forward:Cross(Vector3.yAxis)
+			if Right.Magnitude < 0.01 then
+				Right = Vector3.xAxis
+			end
+			Right = Right.Unit
+			local Up = Right:Cross(Forward)
+
+			Segments = Segments or 8
+			Spread = Spread or math.clamp(Length * 0.02, 0.2, 2)
+			local Points = { From }
+
+			for Index = 1, Segments - 1 do
+				local Alpha = Index / Segments
+				local Taper = math.sin(Alpha * math.pi)
+				local Offset = (Right * (math.random() * 2 - 1) + Up * (math.random() * 2 - 1)) * Spread * Taper
+				table.insert(Points, From + Direction * Alpha + Offset)
+			end
+
+			table.insert(Points, To)
+			return Points
+		end
+
+		-- a world space segment on screen, cut off at the camera so lines behind you do not flip across the screen
+		local function Project(Camera, Position, Forward, From, To)
+			local DepthFrom = (From - Position):Dot(Forward)
+			local DepthTo = (To - Position):Dot(Forward)
+
+			if DepthFrom <= NearPlane and DepthTo <= NearPlane then
+				return nil, nil
+			end
+
+			if DepthFrom <= NearPlane then
+				From = From:Lerp(To, (NearPlane - DepthFrom) / (DepthTo - DepthFrom))
+			elseif DepthTo <= NearPlane then
+				To = To:Lerp(From, (NearPlane - DepthTo) / (DepthFrom - DepthTo))
+			end
+
+			local A = Camera:WorldToViewportPoint(From)
+			local B = Camera:WorldToViewportPoint(To)
+			return Vector2.new(A.X, A.Y), Vector2.new(B.X, B.Y)
+		end
+
+		return function(self)
+			local Bullets = Game.Libraries.Bullets
+			local Raycasting = Game.Libraries.Raycasting
+
+			local Active = {}
+
+			-- what each line and circle was last given: most of a tracer is the same from one frame to the next, and every
+			-- write to a drawing object costs
+			local Shown = {}
+			local function Put(Object, Key, Value)
+				local Last = Shown[Object]
+				if not Last then
+					Last = {}
+					Shown[Object] = Last
 				end
-			end)
+				if Last[Key] ~= Value then
+					Last[Key] = Value
+					Object[Key] = Value
+				end
+			end
 
-			Tracker.NewThread(function()
-				while true do
-					local Value = States["World/RevealMap"].Value == true
+			-- where the camera is and which way it looks, read once a frame
+			local Eye, Ahead
 
-					if Value ~= Revealed then
-						Revealed = Value
-						Reveal(Value)
+			local Textures = {}
+			for Index = 1, Variants do
+				Textures[Index] = Base.Icons["lightning_" .. Index]
+			end
+			local HasTextures = #Textures == Variants
+
+			local function NewLine(Thickness)
+				local Object = Drawing.new("Line")
+				Object.Visible = false
+				Object.Thickness = Thickness
+				return Object
+			end
+
+			-- the two ends of a 3D beam are attachments in the world
+			local function NewBeam(Tracer, Width0, Width1)
+				local Beam = Instance.new("Beam")
+				Beam.Attachment0, Beam.Attachment1 = Tracer.Start, Tracer.End
+				Beam.Width0, Beam.Width1 = Width0, Width1
+				Beam.Segments = 1
+				Beam.FaceCamera = true
+				Beam.LightEmission = 1
+				Beam.LightInfluence = 0
+				Beam.Transparency = NumberSequence.new(1)
+				Beam.Parent = workspace.Terrain
+
+				table.insert(Tracer.Instances, Beam)
+				return Beam
+			end
+
+			local function Remove(Tracer)
+				for _, Object in Tracer.Objects do
+					Shown[Object] = nil
+					pcall(function()
+						Object:Remove()
+					end)
+				end
+
+				for _, Instance in Tracer.Instances do
+					pcall(function()
+						Instance:Destroy()
+					end)
+				end
+
+				table.clear(Tracer.Objects)
+				table.clear(Tracer.Instances)
+			end
+
+			-- draws a world space segment with one line, hiding it when it is behind the camera
+			local function Place(Camera, Object, From, To, Color, Opacity)
+				local A, B = Project(Camera, Eye, Ahead, From, To)
+
+				if A then
+					Put(Object, "From", A)
+					Put(Object, "To", B)
+					Put(Object, "Color", Color)
+					Put(Object, "Transparency", Opacity)
+					Put(Object, "Visible", true)
+				else
+					Put(Object, "Visible", false)
+				end
+			end
+
+			-- one more line for a tracer, kept in order in Lines so a style can walk them
+			local function AddLine(Tracer, Thickness)
+				local Line = NewLine(Thickness)
+				table.insert(Tracer.Objects, Line)
+				table.insert(Tracer.Lines, Line)
+				return Line
+			end
+
+			-- a path of points drawn with the lines of a tracer, starting after the first Skip lines
+			local function Path(Camera, Tracer, Skip, Points, Color, Opacity)
+				for Index = 1, #Points - 1 do
+					local Line = Tracer.Lines[Skip + Index]
+
+					if Line then
+						Place(Camera, Line, Points[Index], Points[Index + 1], Color, Opacity)
+					end
+				end
+			end
+
+			-- the way across the tracer that is toward the side of the screen, so shapes always face you
+			local function Across(Camera, Tracer)
+				local Right = Camera.CFrame.RightVector
+				local Flat = Right - Tracer.Direction * Right:Dot(Tracer.Direction)
+
+				if Flat.Magnitude < 0.05 then
+					return Tracer.Right
+				end
+
+				return Flat.Unit
+			end
+
+			local function Hide(Lines, First, Last)
+				for Index = First, Last do
+					if Lines[Index] then
+						Put(Lines[Index], "Visible", false)
+					end
+				end
+			end
+
+			-- Styles
+			-- Each one has Build, which makes what it draws with, and Update, which places it every frame. The older styles
+			-- (Beam, Lightning, Dashed, Comet, Solid) are written out in Spawn and in the render step below.
+			local Styles = {}
+
+			-- the colors run along it and slide toward the target, it ignores the tracer color
+			Styles.Rainbow = {
+				Build = function(Tracer, Thickness)
+					Tracer.Glow = NewBeam(Tracer, Thickness * 0.3, Thickness * 0.3)
+					Tracer.Core = NewBeam(Tracer, Thickness * 0.1, Thickness * 0.1)
+				end,
+				Update = function(Tracer, _, Age, _, Opacity)
+					local Keys = {}
+
+					for Index = 0, 8 do
+						local Alpha = Index / 8
+						table.insert(
+							Keys,
+							ColorSequenceKeypoint.new(Alpha, Color3.fromHSV((Alpha * 0.7 - Age * 0.6) % 1, 0.85, 1))
+						)
 					end
 
-					task.wait(0.25)
+					Tracer.Glow.Color = ColorSequence.new(Keys)
+					Tracer.Glow.Transparency = NumberSequence.new(1 - Opacity * 0.9)
+					Tracer.Core.Color = ColorSequence.new(White)
+					Tracer.Core.Transparency = NumberSequence.new(1 - Opacity * 0.7)
+				end,
+			}
+
+			-- a faint beam with a bright pulse that runs along it again and again
+			Styles.Pulse = {
+				Build = function(Tracer, Thickness)
+					Tracer.Glow = NewBeam(Tracer, Thickness * 0.3, Thickness * 0.3)
+					Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
+				end,
+				Update = function(Tracer, _, Age, Color, Opacity)
+					local Where = 0.06 + ((Age * Tracer.Speed / Tracer.Length) % 1) * 0.88
+
+					Tracer.Glow.Color = ColorSequence.new(Color)
+					Tracer.Glow.Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1 - Opacity * 0.2),
+						NumberSequenceKeypoint.new(Where - 0.05, 1 - Opacity * 0.2),
+						NumberSequenceKeypoint.new(Where, 1 - Opacity),
+						NumberSequenceKeypoint.new(Where + 0.05, 1 - Opacity * 0.2),
+						NumberSequenceKeypoint.new(1, 1 - Opacity * 0.2),
+					})
+				end,
+			}
+
+			-- a strand that spins around the line
+			local function Spiral(Strands)
+				return {
+					Build = function(Tracer, Thickness, Length)
+						Tracer.Count = math.clamp(math.floor(Length), 12, if Strands == 1 then 60 else 36)
+						-- about six points to every turn, so a long shot does not turn into a zigzag
+						Tracer.Pitch = math.max(8, Length / (Tracer.Count / 6))
+						Tracer.Radius = 0.35 + Thickness * 0.12
+						Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
+
+						for _ = 1, Tracer.Count * Strands do
+							AddLine(Tracer, Thickness)
+						end
+					end,
+					Update = function(Tracer, Camera, Age, Color, Opacity)
+						local Count = Tracer.Count
+
+						for Strand = 1, Strands do
+							local Points = {}
+
+							for Index = 0, Count do
+								local Alpha = Index / Count
+								local Angle = Alpha * Tracer.Length / Tracer.Pitch * math.pi * 2
+									+ Age * Tracer.Speed * 0.02
+									+ (Strand - 1) * math.pi
+								local Spread = math.sqrt(math.sin(Alpha * math.pi)) * Tracer.Radius
+
+								Points[Index + 1] = Tracer.From
+									+ Tracer.Direction * (Tracer.Length * Alpha)
+									+ (Tracer.Right * math.cos(Angle) + Tracer.Up * math.sin(Angle)) * Spread
+							end
+
+							Path(Camera, Tracer, (Strand - 1) * Count, Points, Color, Opacity)
+						end
+					end,
+				}
+			end
+			Styles.Helix = Spiral(1)
+
+			-- thrown in a curve that rises and comes back down onto the spot
+			Styles.Arc = {
+				Build = function(Tracer, Thickness, Length)
+					local Count = math.clamp(math.floor(Length / 3), 10, 40)
+					local Height = math.clamp(Length * 0.1, 1.5, 15)
+					Tracer.Points = {}
+
+					for Index = 0, Count do
+						local Alpha = Index / Count
+						Tracer.Points[Index + 1] = Tracer.From
+							+ Tracer.Direction * (Length * Alpha)
+							+ Vector3.yAxis * math.sin(Alpha * math.pi) * Height
+					end
+
+					for _ = 1, Count do
+						AddLine(Tracer, Thickness)
+					end
+				end,
+				Update = function(Tracer, Camera, _, Color, Opacity)
+					Path(Camera, Tracer, 0, Tracer.Points, Color, Opacity)
+				end,
+			}
+
+			-- circles around the line that fly away from the gun
+			Styles.Rings = {
+				Build = function(Tracer, Thickness, Length)
+					Tracer.Sides = 8
+					Tracer.Spacing = math.max(6, Length / 9)
+					Tracer.Rings = math.min(math.ceil(Length / Tracer.Spacing) + 1, 10)
+					Tracer.Radius = 0.9 + Thickness * 0.15
+					Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
+
+					for _ = 1, Tracer.Rings * Tracer.Sides do
+						AddLine(Tracer, math.max(Thickness * 0.6, 1))
+					end
+				end,
+				Update = function(Tracer, Camera, Age, Color, Opacity)
+					local Sides = Tracer.Sides
+					local Phase = (Age * Tracer.Speed) % Tracer.Spacing
+
+					for Ring = 1, Tracer.Rings do
+						local Distance = (Ring - 2) * Tracer.Spacing + Phase
+						local First = (Ring - 1) * Sides
+
+						if Distance >= 0 and Distance <= Tracer.Length then
+							local Center = Tracer.From + Tracer.Direction * Distance
+							local Points = {}
+
+							for Side = 0, Sides do
+								local Angle = Side / Sides * math.pi * 2
+								Points[Side + 1] = Center
+									+ (Tracer.Right * math.cos(Angle) + Tracer.Up * math.sin(Angle)) * Tracer.Radius
+							end
+
+							Path(Camera, Tracer, First, Points, Color, Opacity)
+						else
+							Hide(Tracer.Lines, First + 1, First + Sides)
+						end
+					end
+				end,
+			}
+
+			-- a picture repeated along a beam, scrolling from the gun to the target
+			for _, Picture in Pictures do
+				BeamStyles[Picture.Style] = true
+
+				Styles[Picture.Style] = {
+					Build = function(Tracer, Thickness)
+						local Width = Thickness * PictureStuds
+						local Beam = NewBeam(Tracer, Width, Width)
+						-- no picture where the executor cannot load one, the beam is then plain
+						Beam.Texture = Base.Icons[Picture.Icon] or ""
+						Beam.TextureMode = Enum.TextureMode.Wrap
+						Beam.TextureLength = Width * TextureAspect
+						-- in pictures a second, 2 at the default Motion Speed before the style's own factor
+						Beam.TextureSpeed = States["Combat/Tracers/DashSpeed"].Value / 250 * Picture.Scroll
+						Tracer.Picture, Tracer.Width = Beam, Width
+					end,
+					Update = function(Tracer, _, Age, Color, Opacity)
+						if Picture.Flicker then
+							local Width = Tracer.Width * (1 + math.noise(Age * 14, Tracer.Born) * Picture.Flicker)
+							Tracer.Picture.Width0, Tracer.Picture.Width1 = Width, Width
+						end
+
+						-- the colored pictures stay as they are unless the shot has its own color (Hit Color)
+						local Shown = if Picture.Colored then Tracer.Color or White else Color
+						if Tracer.ShownColor ~= Shown then
+							Tracer.ShownColor = Shown
+							Tracer.Picture.Color = ColorSequence.new(Shown)
+						end
+
+						if Tracer.ShownOpacity ~= Opacity then
+							Tracer.ShownOpacity = Opacity
+							Tracer.Picture.Transparency = NumberSequence.new(1 - Opacity)
+						end
+					end,
+				}
+			end
+
+			local function Spawn(From, To, Hit)
+				local Style = States["Combat/Tracers/Style"].Value
+				Style = Replaced[Style] or Style
+				local Thickness = States["Combat/Tracers/Thickness"].Value
+				local Direction = To - From
+				local Length = Direction.Magnitude
+
+				if Length < 0.5 then
+					return
 				end
+
+				local Tracer = {
+					Style = Style,
+					Born = os.clock(),
+					Lifetime = States["Combat/Tracers/Lifetime"].Value,
+					Fade = States["Combat/Tracers/Fade"].Value,
+					Thickness = Thickness,
+					From = From,
+					To = To,
+					Direction = Direction.Unit,
+					Length = Length,
+					Objects = {},
+					Lines = {},
+					Instances = {},
+					Segments = {},
+				}
+
+				-- two directions across the line, for the styles that wind around it
+				local Right = Tracer.Direction:Cross(Vector3.yAxis)
+				if Right.Magnitude < 0.01 then
+					Right = Vector3.xAxis
+				end
+				Tracer.Right = Right.Unit
+				Tracer.Up = Tracer.Right:Cross(Tracer.Direction)
+
+				local HitColor = States["Combat/Tracers/HitColor"]
+				if Hit and HitColor.Value then
+					Tracer.Color, Tracer.Alpha = HitColor.Color.Value, HitColor.Color.Alpha
+				end
+
+				local Custom = Styles[Style]
+
+				if BeamStyles[Style] or (Style == "Lightning" and HasTextures) then
+					Tracer.Start, Tracer.End = Instance.new("Attachment"), Instance.new("Attachment")
+					Tracer.Start.Parent, Tracer.End.Parent = workspace.Terrain, workspace.Terrain
+					Tracer.Start.WorldPosition, Tracer.End.WorldPosition = From, To
+					table.insert(Tracer.Instances, Tracer.Start)
+					table.insert(Tracer.Instances, Tracer.End)
+				end
+
+				if Custom then
+					Custom.Build(Tracer, Thickness, Length)
+				elseif Style == "Beam" then
+					-- a colored glow with a bright core, thinner at the gun so it reads as a streak flying away from it
+					local Width = Thickness * 0.3
+					local Taper = States["Combat/Tracers/Taper"].Value
+					Tracer.Glow = NewBeam(Tracer, if Taper then Width * 0.2 else Width * 2.4, Width * 2.4)
+					Tracer.Core = NewBeam(Tracer, if Taper then Width * 0.08 else Width * 0.8, Width * 0.8)
+				elseif Style == "Lightning" and HasTextures then
+					local Width = Thickness * StudsPerPixel
+					local Beam = NewBeam(Tracer, Width, Width)
+					Beam.Texture = Textures[1]
+					Beam.TextureMode = Enum.TextureMode.Wrap
+					Beam.TextureLength = Width * TextureAspect
+					Tracer.Lightning, Tracer.Width = Beam, Width
+				elseif Style == "Lightning" then
+					Tracer.Points = JaggedPoints(From, To)
+					for _ = 1, #Tracer.Points - 1 do
+						table.insert(Tracer.Objects, NewLine(Thickness))
+					end
+				elseif Style == "Dashed" then
+					for _ = 1, math.min(math.ceil(Length / (DashLength + DashGap)) + 1, DashLimit) do
+						table.insert(Tracer.Objects, NewLine(Thickness))
+					end
+					Tracer.Speed = States["Combat/Tracers/DashSpeed"].Value
+				elseif Style == "Comet" then
+					Tracer.Speed = States["Combat/Tracers/Speed"].Value
+					-- it lives for as long as the flight plus a moment for the tail to catch up
+					Tracer.Fade = 0.3
+					Tracer.Lifetime = Length / Tracer.Speed + 0.3
+
+					for Part = 1, TrailParts do
+						table.insert(Tracer.Objects, NewLine(Thickness * (1.6 - Part / TrailParts)))
+					end
+				else
+					-- Solid: one plain line, nothing else
+					table.insert(Tracer.Objects, NewLine(Thickness))
+				end
+
+				if States["Combat/Tracers/Impact"].Value then
+					Tracer.Marker = Drawing.new("Circle")
+					Tracer.Marker.Visible = false
+					Tracer.Marker.NumSides = 20
+					Tracer.Marker.Thickness = 1.5
+					Tracer.Marker.Filled = false
+					Tracer.Marker.Radius = States["Combat/Tracers/ImpactSize"].Value
+					table.insert(Tracer.Objects, Tracer.Marker)
+				end
+
+				table.insert(Active, Tracer)
+
+				-- keep the number of tracers on screen bounded when firing quickly
+				local Cost = 0
+				for _, Other in Active do
+					Cost += #Other.Objects
+				end
+
+				while #Active > MaxTracers or (#Active > 1 and Cost > MaxObjects) do
+					local Oldest = table.remove(Active, 1)
+					Cost -= #Oldest.Objects
+					Remove(Oldest)
+				end
+			end
+
+			-- every bullet that lands fires LocalHit with the part it hit, the gun, where it was fired from and where it landed
+			Tracker.Connection(Bullets.LocalHit:Connect(function(Part, Gun, Origin, Landing)
+				if not States["Combat/Tracers/Enabled"].Value then
+					return
+				end
+
+				local Hit = (Raycasting:IsHitCharacter(Part) or Raycasting:IsHitZombie(Part)) and true or false
+
+				if States["Combat/Tracers/HitOnly"].Value and not Hit then
+					return
+				end
+
+				local From = Origin
+				if States["Combat/Tracers/Origin"].Value == "Camera" then
+					-- a little below the view so the line is visible in first person
+					From = workspace.CurrentCamera.CFrame:PointToWorldSpace(Vector3.new(0, -1, 0))
+				end
+
+				Spawn(From, Landing, Hit)
+			end))
+
+			Tracker.Connection(RunService.RenderStepped:Connect(function()
+				local Camera = workspace.CurrentCamera
+				local Toggle = States["Combat/Tracers/Enabled"]
+				local Now = os.clock()
+
+				if Active[1] then
+					Eye, Ahead = Camera.CFrame.Position, Camera.CFrame.LookVector
+				end
+
+				for Index = #Active, 1, -1 do
+					local Tracer = Active[Index]
+					local Age = Now - Tracer.Born
+
+					if Age >= Tracer.Lifetime then
+						Remove(Tracer)
+						table.remove(Active, Index)
+						continue
+					end
+
+					-- full strength until the last Fade seconds, then down to nothing
+					local Fade = if Tracer.Fade > 0 then math.clamp((Tracer.Lifetime - Age) / Tracer.Fade, 0, 1) else 1
+					-- the color alpha is how see-through the color is, 0 is solid, same as the FOV circle
+					local Color = Tracer.Color or Toggle.Color.Value
+					local Opacity = (1 - (Tracer.Alpha or Toggle.Color.Alpha)) * Fade
+
+					local Style = Tracer.Style
+
+					local Custom = Styles[Style]
+
+					if Custom then
+						Custom.Update(Tracer, Camera, Age, Color, Opacity)
+					elseif Style == "Beam" then
+						-- it looks the same every frame until it fades
+						if Tracer.ShownColor ~= Color then
+							Tracer.ShownColor = Color
+							Tracer.Glow.Color = ColorSequence.new(Color)
+							Tracer.Core.Color = ColorSequence.new(Color:Lerp(White, 0.75))
+						end
+
+						if Tracer.ShownOpacity ~= Opacity then
+							Tracer.ShownOpacity = Opacity
+							Tracer.Glow.Transparency = NumberSequence.new({
+								NumberSequenceKeypoint.new(0, 1),
+								NumberSequenceKeypoint.new(0.3, 1 - Opacity * 0.55),
+								NumberSequenceKeypoint.new(1, 1 - Opacity * 0.8),
+							})
+							Tracer.Core.Transparency = NumberSequence.new({
+								NumberSequenceKeypoint.new(0, 1),
+								NumberSequenceKeypoint.new(0.3, 1 - Opacity * 0.8),
+								NumberSequenceKeypoint.new(1, 1 - Opacity),
+							})
+						end
+					elseif Style == "Lightning" and Tracer.Lightning then
+						-- a new picture and a slightly different width every few frames so it crackles
+						local Frame = math.floor(Age * 18)
+						local Width = Tracer.Width * (1 + math.noise(Frame * 1.7, Tracer.Born) * 0.35)
+
+						Tracer.Lightning.Texture = Textures[Frame % Variants + 1]
+						Tracer.Lightning.Width0, Tracer.Lightning.Width1 = Width, Width
+						Tracer.Lightning.TextureLength = Width * TextureAspect
+						Tracer.Lightning.Color = ColorSequence.new(Color)
+						Tracer.Lightning.Transparency = NumberSequence.new(1 - Opacity)
+					elseif Style == "Lightning" then
+						for Segment, Object in Tracer.Objects do
+							if Tracer.Points[Segment + 1] then
+								Place(
+									Camera,
+									Object,
+									Tracer.Points[Segment],
+									Tracer.Points[Segment + 1],
+									Color,
+									Opacity
+								)
+							end
+						end
+					elseif Style == "Dashed" then
+						local Period = DashLength + DashGap
+						local Phase = (Age * Tracer.Speed) % Period
+
+						for Dash, Object in Tracer.Objects do
+							if Object ~= Tracer.Marker then
+								-- the dashes march forward from the gun
+								local Start = (Dash - 2) * Period + Phase
+								local Finish = Start + DashLength
+
+								if Finish > 0 and Start < Tracer.Length then
+									Place(
+										Camera,
+										Object,
+										Tracer.From + Tracer.Direction * math.max(Start, 0),
+										Tracer.From + Tracer.Direction * math.min(Finish, Tracer.Length),
+										Color,
+										Opacity
+									)
+								else
+									Put(Object, "Visible", false)
+								end
+							end
+						end
+					elseif Style == "Comet" then
+						local Head = math.min(Age * Tracer.Speed, Tracer.Length)
+						local Step = math.min(Head, TrailLength) / TrailParts
+
+						for Part = 1, TrailParts do
+							local Object = Tracer.Objects[Part]
+							local Back, Front = Head - Part * Step, Head - (Part - 1) * Step
+
+							if Step > 0 then
+								Place(
+									Camera,
+									Object,
+									Tracer.From + Tracer.Direction * Back,
+									Tracer.From + Tracer.Direction * Front,
+									if Part == 1 then Color:Lerp(White, 0.6) else Color,
+									Opacity * (1 - (Part - 1) / TrailParts)
+								)
+							else
+								Put(Object, "Visible", false)
+							end
+						end
+					else
+						Place(Camera, Tracer.Objects[1], Tracer.From, Tracer.To, Color, Opacity)
+					end
+
+					if Tracer.Marker then
+						local Point = Camera:WorldToViewportPoint(Tracer.To)
+
+						Put(Tracer.Marker, "Visible", Point.Z > 0)
+						Put(Tracer.Marker, "Position", Vector2.new(Point.X, Point.Y))
+						Put(Tracer.Marker, "Color", Color)
+						Put(Tracer.Marker, "Transparency", Opacity)
+					end
+				end
+			end))
+
+			Base.OnCleanup(function()
+				for _, Tracer in Active do
+					Remove(Tracer)
+				end
+				table.clear(Active)
 			end)
 		end
 	end
 	function OnyxBundle.aT()
-		local RunService = game:GetService("RunService")
-		local Players = game:GetService("Players")
-		local UserInputService = game:GetService("UserInputService")
-		local GuiService = game:GetService("GuiService")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Targeting = OnyxBundle.load("ab")
-		local Game = OnyxBundle.load("ae")
-		local ZombieKinds = OnyxBundle.load("ai")
+		local Skins = OnyxBundle.load("aL")
+
 		local States = Base.Flags
 
-		local LocalPlayer = Players.LocalPlayer
+		local RarityColors = {
+			["Very Rare"] = Color3.fromRGB(235, 75, 75),
+			["Rare"] = Color3.fromRGB(170, 85, 240),
+			["Uncommon"] = Color3.fromRGB(75, 140, 255),
+			["Common"] = Color3.fromRGB(150, 165, 185),
+			["No Drop Chance"] = Color3.fromRGB(230, 185, 60),
+		}
 
-		local GatherEvery = 0.1 -- seconds between new looks at who and what is there
-		local SquadEvery = 1 -- seconds a squad answer is kept
-		local HoverReach = 8 -- pixels from the pointer within which a map dot gives its name
-		local SquadColor = Color3.fromRGB(96, 200, 120)
-		local Black = Color3.new(0, 0, 0)
-		local White = Color3.new(1, 1, 1)
+		-- 0.025 -> "2.5%"
+		local function Percent(Chance)
+			local Number = Chance * 100
+			return if Number >= 10 then `{math.round(Number)}%` else `{math.round(Number * 10) / 10}%`
+		end
 
-		-- What is around you, in two places: dots on the game's own map for vehicles and zombies (players are on it with the
-		-- game's own markers, Visuals > Players > Players On Map), and a radar of your own. Both are drawn in the menu's
-		-- ScreenGui, never in the game's interface.
-		return function()
-			local Panel, Layer = Base.RadarPanel, Base.MapLayer
-			if not Panel or not Layer then
-				return
+		-- true when A goes before B. Ties, and the plain name sort, go by name
+		local function ByName(A, B)
+			return A.Name < B.Name
+		end
+
+		local function ByChance(A, B, RarestFirst)
+			-- skins with no chance go last either way: there is nothing to rank them by
+			if (A.Chance == nil) ~= (B.Chance == nil) then
+				return A.Chance ~= nil
 			end
-
-			local function New(Class, Properties, Parent)
-				local Object = Instance.new(Class)
-				for Key, Value in Properties do
-					Object[Key] = Value
+			if A.Chance ~= B.Chance then
+				if RarestFirst then
+					return A.Chance < B.Chance
 				end
-				Object.Parent = Parent
-				return Object
+				return A.Chance > B.Chance
 			end
+			return ByName(A, B)
+		end
 
-			-- dots, kept and reused: only what differs from last time is written
-			local function Pool(Parent)
-				local Dots, Used = {}, 0
-				local Kept = {}
-
-				function Kept.Begin()
-					Used = 0
+		local Sorts = {
+			["Rarest First"] = function(A, B)
+				return ByChance(A, B, true)
+			end,
+			["Most Common First"] = function(A, B)
+				return ByChance(A, B, false)
+			end,
+			["Name A to Z"] = ByName,
+			["Name Z to A"] = function(A, B)
+				return ByName(B, A)
+			end,
+			["Color"] = function(A, B)
+				local HueA, SaturationA = A.Color:ToHSV()
+				local HueB, SaturationB = B.Color:ToHSV()
+				-- greys have no real hue, they go after the colors
+				local GreyA, GreyB = SaturationA < 0.15, SaturationB < 0.15
+				if GreyA ~= GreyB then
+					return GreyB
 				end
-
-				function Kept.Put(X, Y, Size, Color, Transparency, Round)
-					Used += 1
-					local Dot = Dots[Used]
-
-					if not Dot then
-						local Frame = New(
-							"Frame",
-							{ AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, ZIndex = 3 },
-							Parent
-						)
-						Dot = {
-							Frame = Frame,
-							Corner = New("UICorner", { CornerRadius = UDim.new(0, 0) }, Frame),
-							Stroke = New("UIStroke", { Color = Black, Thickness = 1 }, Frame),
-						}
-						Dots[Used] = Dot
-					end
-
-					X, Y = math.round(X), math.round(Y)
-
-					if Dot.X ~= X or Dot.Y ~= Y then
-						Dot.X, Dot.Y = X, Y
-						Dot.Frame.Position = UDim2.fromOffset(X, Y)
-					end
-					if Dot.Size ~= Size then
-						Dot.Size = Size
-						Dot.Frame.Size = UDim2.fromOffset(Size, Size)
-					end
-					if Dot.Color ~= Color then
-						Dot.Color = Color
-						Dot.Frame.BackgroundColor3 = Color
-					end
-					if Dot.Transparency ~= Transparency then
-						Dot.Transparency = Transparency
-						Dot.Frame.BackgroundTransparency = Transparency
-						Dot.Stroke.Transparency = Transparency
-					end
-					if Dot.Round ~= Round then
-						Dot.Round = Round
-						Dot.Corner.CornerRadius = UDim.new(if Round then 1 else 0, 0)
-					end
-					if not Dot.Shown then
-						Dot.Shown = true
-						Dot.Frame.Visible = true
-					end
+				if not GreyA and HueA ~= HueB then
+					return HueA < HueB
 				end
-
-				-- the ones this time had no use for
-				function Kept.End()
-					for Index = Used + 1, #Dots do
-						local Dot = Dots[Index]
-						if Dot.Shown then
-							Dot.Shown = false
-							Dot.Frame.Visible = false
-						end
-					end
+				return ByName(A, B)
+			end,
+			["Owned First"] = function(A, B)
+				if A.Owned ~= B.Owned then
+					return A.Owned
 				end
+				return ByName(A, B)
+			end,
+		}
 
-				return Kept
-			end
+		-- The skin changer's page. Painting your guns is Skins.luau's work, this only picks.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Skins",
+				Icon = "brush",
+				Wide = true,
+			})
 
-			-- the radar's face, placed by scale so that it follows the size
-			local Face = New("Frame", {
-				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Color3.fromRGB(14, 14, 16),
-				BackgroundTransparency = 0.3,
-				BorderSizePixel = 0,
-			}, Panel)
-			New("UICorner", { CornerRadius = UDim.new(1, 0) }, Face)
-			New("UIStroke", { Color = Black, Thickness = 2 }, Face)
+			-- the weapon and the cards first, so a whole page of them is in view, the rest under
+			local Section = Tab:Section({ Name = "Weapon Skins", Icon = "cube" })
 
-			local Ring = New("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.5, 0.5),
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-			}, Panel)
-			New("UICorner", { CornerRadius = UDim.new(1, 0) }, Ring)
-			New("UIStroke", { Color = White, Transparency = 0.85, Thickness = 1 }, Ring)
+			local First = Section:Row()
+			local Weapon = First:Dropdown({
+				Name = "Weapon",
+				Options = {},
+				Multi = false,
+				MaxRows = 8,
+				Tooltip = "The gun the cards below are for.",
+				Flag = "Skins/Weapon",
+			})
+			local Sort = First:Dropdown({
+				Name = "Sort By",
+				Options = { "Rarest First", "Most Common First", "Name A to Z", "Name Z to A", "Color", "Owned First" },
+				Default = "Rarest First",
+				Multi = false,
+				Flag = "Skins/Sort",
+			})
+			local Second = Section:Row()
+			local Rarity = Second:Dropdown({
+				Name = "Rarity",
+				Options = { "All", "Very Rare", "Rare", "Uncommon", "Common", "No Drop Chance" },
+				Default = "All",
+				Multi = false,
+				Tooltip = "By the skin's chance in its shop pack. No Drop Chance: not rolled by any pack.",
+				Flag = "Skins/Rarity",
+			})
+			local Pack = Second:Dropdown({
+				Name = "Pack",
+				Options = { "All Packs" },
+				Default = "All Packs",
+				Multi = false,
+				MaxRows = 8,
+				Flag = "Skins/Pack",
+			})
+			local Third = Section:Row()
+			local Show = Third:Dropdown({
+				Name = "Show",
+				Options = { "Everything", "Owned", "Not Owned", "Favorites" },
+				Default = "Everything",
+				Multi = false,
+				Flag = "Skins/Show",
+			})
+			local Search = Third:Textbox({ Name = "Search", Placeholder = "Search skins", NoSave = true })
 
-			for _, Line in
-				{
-					{ UDim2.fromScale(0.5, 0.03), UDim2.new(0, 1, 0.94, 0) },
-					{ UDim2.fromScale(0.03, 0.5), UDim2.new(0.94, 0, 0, 1) },
-				}
-			do
-				New("Frame", {
-					Position = Line[1],
-					Size = Line[2],
-					BackgroundColor3 = White,
-					BackgroundTransparency = 0.85,
-					BorderSizePixel = 0,
-				}, Panel)
-			end
+			local Gallery
+			local Chosen = nil -- the weapon's item name
 
-			-- you, in the middle, with a tick the way you look (which is always up)
-			New("Frame", {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(2, 10),
-				BackgroundColor3 = White,
-				BorderSizePixel = 0,
-				ZIndex = 4,
-			}, Panel)
-			local Me = New("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(6, 6),
-				BackgroundColor3 = White,
-				BorderSizePixel = 0,
-				ZIndex = 4,
-			}, Panel)
-			New("UICorner", { CornerRadius = UDim.new(1, 0) }, Me)
-			New("UIStroke", { Color = Black, Thickness = 1 }, Me)
+			-- Previews
+			local Clean = {} -- item name -> a copy of the gun made ready to be looked at
 
-			local RadarDots = Pool(Panel)
-
-			-- the map's marks: a window over the game's map window, which cuts off what is outside it
-			local Window =
-				New("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true }, Layer)
-			local MapDots = Pool(Window)
-			local Tip = New("TextLabel", {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Size = UDim2.fromOffset(200, 16),
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				TextColor3 = White,
-				TextStrokeColor3 = Black,
-				TextStrokeTransparency = 0,
-				Font = Enum.Font.GothamMedium,
-				TextSize = 13,
-				Visible = false,
-				ZIndex = 5,
-			}, Window)
-
-			-- who and what is there
-			-- Read on a thread of its own, since it calls into the game and a thread that has can lose the access the menu needs.
-			local Things = {}
-			local Squad = {} -- character -> { answer, when to ask again }
-			local Names = {} -- vehicle -> its name
-			local Map = nil -- { Gui, Clip, Drag, Origin, East, South }
-
-			local function IsSquad(Character, Now)
-				local Known = Squad[Character]
-
-				if not Known or Now >= Known[2] then
-					local Ok, Result = pcall(function()
-						return Game.Interface.PlayerList:IsSquadCharacter(Character)
-					end)
-					Known = { Ok and Result == true, Now + SquadEvery }
-					Squad[Character] = Known
+			local function Prepared(Entry)
+				local Model = Clean[Entry.Name]
+				if Model then
+					return Model
 				end
 
-				return Known[1]
-			end
+				Model = Entry.Template:Clone()
 
-			local function VehicleName(Model)
-				local Name = Names[Model]
-
-				if not Name then
-					local Ok, Result = pcall(function()
-						return Game.Interface.Vehicle:GetDisplayName(Model)
-					end)
-					Name = if Ok and type(Result) == "string" then Result else Model.Name
-					Names[Model] = Name
+				-- what the game hides when it shows a gun: the handle and the spare magazine its reload moves
+				local Animation = Model:FindFirstChild("AmmoAnimation")
+				for _, Part in if Animation then Animation:GetDescendants() else {} do
+					if Part:IsA("BasePart") then
+						Part.Transparency = 1
+					end
+				end
+				if Model.PrimaryPart then
+					Model.PrimaryPart.Transparency = 1
 				end
 
-				return Name
+				Clean[Entry.Name] = Model
+				return Model
 			end
 
-			-- the map places a world point by a straight rule (Interface/Map.lua getMapPos), so three points give all of it
-			local function FindMap()
-				local Module = Game.Interface.Map
-				local Clip = Module.Gui:FindFirstChild("ClipBin")
-				local Drag = Clip and Clip:FindFirstChild("DragBin")
+			-- the gun side on, filling the card
+			local function Frame(Viewport, Model)
+				local Box, Size = Model:GetBoundingBox()
+				local Side = if Size.X <= Size.Z then Box.RightVector else Box.LookVector
+				local Long, Thick = math.max(Size.X, Size.Z), math.min(Size.X, Size.Z)
 
-				if not Drag then
+				local Camera = Instance.new("Camera")
+				Camera.FieldOfView = 30
+				local Half = math.tan(math.rad(Camera.FieldOfView / 2))
+				local Aspect = 1.6 -- the cards are wider than tall
+				local Distance = math.max(Long / 2 / (Half * Aspect), Size.Y / 2 / Half) * 1.08 + Thick / 2
+
+				Camera.CFrame = CFrame.lookAt(Box.Position + Side * Distance, Box.Position)
+				Camera.Parent = Viewport
+				Viewport.CurrentCamera = Camera
+			end
+
+			local function Draw(Entry, Skin)
+				return function(Viewport)
+					local Model = Prepared(Entry):Clone()
+					if Skin then
+						Skins.Paint(Model, Skin.Data)
+					end
+					Viewport.Ambient = Color3.fromRGB(200, 200, 200)
+					Viewport.LightColor = Color3.fromRGB(255, 255, 255)
+					Viewport.LightDirection = Vector3.new(-1, -2, -1)
+					Model.Parent = Viewport
+					Frame(Viewport, Model)
+				end
+			end
+
+			-- Cards
+			-- every card is a painted 3D model, so a list is only built while the page can be seen (the gun you hold changes
+			-- it, menu open or not). One left over is built when the page is next looked at
+			local CardsDue, WardrobeDue = false, false
+
+			local function Shown()
+				return Base.Window.Visible and Base.Window.CurrentTab == Tab
+			end
+
+			local function Cards()
+				CardsDue = not Shown()
+				if CardsDue then
 					return
 				end
 
-				local Origin = Module.getMapPos(Vector3.zero)
-				Map = {
-					Gui = Module.Gui,
-					Clip = Clip,
-					Drag = Drag,
-					Origin = Origin,
-					East = (Module.getMapPos(Vector3.new(1000, 0, 0)) - Origin) / 1000,
-					South = (Module.getMapPos(Vector3.new(0, 0, 1000)) - Origin) / 1000,
-				}
-			end
+				local Entry = Chosen and Skins.ByName[Chosen]
+				if not Entry then
+					Gallery:SetItems({})
+					return
+				end
 
-			local function Gather(Wanted)
+				local Filter = string.lower(Search.Value or "")
+				local Wanted, Kind, From = Show.Value, Rarity.Value, Pack.Value
 				local Found = {}
-				local Now = os.clock()
 
-				if Wanted.Players then
-					for _, Player in Players:GetPlayers() do
-						local Character = Player ~= LocalPlayer and Player.Character
-						local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+				for _, Skin in Skins.List do
+					local Owned = Skins.Owned(Skin.Id)
 
-						if Root then
-							table.insert(
-								Found,
-								{ Kind = "Players", Part = Root, Color = IsSquad(Character, Now) and SquadColor or nil }
-							)
-						end
+					if Filter ~= "" and not string.find(string.lower(Skin.Name), Filter, 1, true) then
+						continue
+					end
+					if Kind ~= "All" and Skins.Rarity(Skin.Chance) ~= Kind then
+						continue
+					end
+					if From ~= "All Packs" and not Skin.Packs[From] then
+						continue
+					end
+					if (Wanted == "Owned" and not Owned) or (Wanted == "Not Owned" and Owned) then
+						continue
+					end
+					if Wanted == "Favorites" and not Skins.Favorite(Skin.Id) then
+						continue
 					end
 
-					for Character in Squad do
-						if not Character.Parent then
-							Squad[Character] = nil
-						end
-					end
+					table.insert(
+						Found,
+						{ Skin = Skin, Name = Skin.Name, Chance = Skin.Chance, Color = Skin.Color, Owned = Owned }
+					)
+				end
+				table.sort(Found, Sorts[Sort.Value] or Sorts["Rarest First"])
+
+				local Items = {}
+				-- Default takes the skin off, it is there whatever is filtered out
+				if Filter == "" then
+					table.insert(Items, { Key = false, Name = "Default", Draw = Draw(Entry, nil) })
 				end
 
-				if Wanted.Zombies then
-					local Folder = workspace:FindFirstChild("Zombies")
-
-					for _, Model in if Folder then Folder:GetChildren() else {} do
-						local Root = Model:IsA("Model")
-							and (Model:FindFirstChild("HumanoidRootPart") or Model.PrimaryPart)
-
-						if Root then
-							local Kind = ZombieKinds.Of(Model.Name)
-
-							if ZombieKinds.Passes(Kind) then
-								table.insert(
-									Found,
-									{ Kind = "Zombies", Part = Root, Name = Kind.Label, Unusual = next(Kind.Is) ~= nil }
-								)
-							end
-						end
-					end
+				for _, One in Found do
+					local Skin = One.Skin
+					table.insert(Items, {
+						Key = Skin.Id,
+						Name = Skin.Name,
+						Color = RarityColors[Skins.Rarity(Skin.Chance)],
+						Tag = if One.Owned then "OWNED" else nil,
+						Note = Skin.Chance and Percent(Skin.Chance),
+						Draw = Draw(Entry, Skin),
+					})
 				end
 
-				if Wanted.Vehicles then
-					local Folder = workspace:FindFirstChild("Vehicles")
-
-					for _, Model in if Folder then Folder:GetChildren() else {} do
-						if Model:IsA("Model") and Model ~= Targeting.Vehicle then
-							local Part = Model.PrimaryPart
-
-							table.insert(Found, {
-								Kind = "Vehicles",
-								Part = Part,
-								Model = Model,
-								Position = if Part then nil else Model:GetPivot().Position,
-								Name = VehicleName(Model),
-							})
-						end
-					end
-
-					for Model in Names do
-						if not Model.Parent then
-							Names[Model] = nil
-						end
-					end
-				end
-
-				Things = Found
+				Gallery:SetItems(Items)
+				Gallery:SetSelected(Skins.Get(Chosen) or false)
 			end
 
-			local function Where(Thing)
-				local Part = Thing.Part
+			Gallery = Section:Gallery({
+				Name = "Skin Cards",
+				Columns = 4,
+				CellHeight = 78,
+				Height = 246,
+				Empty = "Waiting for the game to load its skins",
+				Callback = function(Id)
+					if not Chosen then
+						return
+					end
 
-				if Part then
-					return if Part.Parent then Part.Position else nil
+					Skins.Set(Chosen, Id or nil)
+					if Id and States["Skins/Real"].Value then
+						Skins.PaintReal(Chosen, Id)
+					end
+				end,
+			})
+
+			-- character skins
+			local Character = Tab:Section({ Name = "Character Skins", Icon = "smile" })
+
+			local Top = Character:Row()
+			local Slot = Top:Dropdown({
+				Name = "Slot",
+				Options = table.clone(Skins.Slots),
+				Default = "Hat",
+				Multi = false,
+				MaxRows = 8,
+				Tooltip = "Where it is worn. Top and Bottom list the 3D pieces: plain shirts and trousers cannot be shown.",
+				Flag = "Skins/Slot",
+			})
+			local Find = Top:Textbox({ Name = "Search", Placeholder = "Search items", NoSave = true })
+
+			local Outfit
+			local Items = nil -- what can be worn, once read
+
+			-- the item seen from the front, filling the card
+			local function Wear(Template)
+				return function(Viewport)
+					local Model = Template:Clone()
+					Viewport.Ambient = Color3.fromRGB(200, 200, 200)
+					Viewport.LightColor = Color3.fromRGB(255, 255, 255)
+					Viewport.LightDirection = Vector3.new(-1, -2, 1)
+					Model.Parent = Viewport
+
+					-- the primary parts are only what the rest hangs on, and the game hides them
+					for _, Part in Model:GetDescendants() do
+						if Part:IsA("BasePart") and Part.Parent:IsA("Model") and Part.Parent.PrimaryPart == Part then
+							Part.Transparency = 1
+						end
+					end
+
+					local Box, Size = Model:GetBoundingBox()
+					local Camera = Instance.new("Camera")
+					Camera.FieldOfView = 30
+					local Half = math.tan(math.rad(Camera.FieldOfView / 2))
+					local Distance = math.max(Size.X / 2 / (Half * 1.6), Size.Y / 2 / Half) * 1.15 + Size.Z / 2
+					Camera.CFrame =
+						CFrame.lookAt(Box.Position + Vector3.new(0.35, 0.15, -1).Unit * Distance, Box.Position)
+					Camera.Parent = Viewport
+					Viewport.CurrentCamera = Camera
 				end
-
-				return if Thing.Model.Parent then Thing.Position else nil
 			end
 
-			local function ColorOf(Flag)
-				local Toggle = States[Flag]
-				return Toggle.Color.Value, 1 - Toggle.Color.Alpha
-			end
-
-			-- radar
-			local ShownSize = nil
-
-			local function DrawRadar()
-				local Size = States["Visuals/Radar/Size"].Value
-				if Size ~= ShownSize then
-					ShownSize = Size
-					Panel.Size = UDim2.fromOffset(Size, Size)
-				end
-
-				local Camera = workspace.CurrentCamera
-				if not Camera then
+			local function Wardrobe()
+				WardrobeDue = Items ~= nil and not Shown()
+				if not Items or WardrobeDue then
 					return
 				end
 
-				local Root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-				local Origin = if Root then Root.Position else Camera.CFrame.Position
-
-				-- up on the radar is the way the camera faces; its right vector stays level even when it looks straight down
-				local Right = Camera.CFrame.RightVector * Vector3.new(1, 0, 1)
-				if Right.Magnitude < 1e-3 then
-					return
+				local Wanted = string.lower(Find.Value or "")
+				local List = {}
+				if Wanted == "" then
+					table.insert(List, { Key = false, Name = "Your Own" })
 				end
-				Right = Right.Unit
-				local Forward = Vector3.new(Right.Z, 0, -Right.X)
-
-				local Half = Size / 2
-				local Reach = Half - 5
-				local Scale = Reach / States["Visuals/Radar/Range"].Value
-
-				local Looks = {}
-				for Kind, Flag in
-					{
-						Players = "Visuals/Radar/Players",
-						Zombies = "Visuals/Radar/Zombies",
-						Vehicles = "Visuals/Radar/Vehicles",
-					}
-				do
-					if States[Flag].Value then
-						local Color, Transparency = ColorOf(Flag)
-						Looks[Kind] = { Color = Color, Transparency = Transparency }
+				for _, Item in Items[Slot.Value] or {} do
+					if Wanted == "" or string.find(string.lower(Item.Label), Wanted, 1, true) then
+						table.insert(List, { Key = Item.Name, Name = Item.Label, Draw = Wear(Item.Template) })
 					end
 				end
 
-				RadarDots.Begin()
-
-				for _, Thing in Things do
-					local Look = Looks[Thing.Kind]
-					local Position = Look and Where(Thing)
-
-					if Position then
-						local Offset = Position - Origin
-						local X, Y = Offset:Dot(Right) * Scale, -Offset:Dot(Forward) * Scale
-
-						if X * X + Y * Y <= Reach * Reach then
-							local Width = if Thing.Kind == "Zombies" then (if Thing.Unusual then 7 else 4) else 6
-							RadarDots.Put(
-								Half + X,
-								Half + Y,
-								Width,
-								Thing.Color or Look.Color,
-								Look.Transparency,
-								Thing.Kind ~= "Vehicles"
-							)
-						end
-					end
-				end
-
-				RadarDots.End()
+				Outfit:SetItems(List)
+				Outfit:SetSelected(Skins.Outfit()[Slot.Value] or false)
 			end
 
-			-- map
-			local function DrawMap(Zombies, Vehicles)
-				local Corner, Size = Map.Clip.AbsolutePosition, Map.Clip.AbsoluteSize
-				local Inside = Corner - Layer.AbsolutePosition
-				Window.Position = UDim2.fromOffset(Inside.X, Inside.Y)
-				Window.Size = UDim2.fromOffset(Size.X, Size.Y)
+			Outfit = Character:Gallery({
+				Name = "Outfit Cards",
+				Columns = 4,
+				CellHeight = 78,
+				Height = 246,
+				Empty = "Waiting for the game to load its items",
+				Callback = function(Name)
+					Skins.Wear(Slot.Value, Name or nil)
+				end,
+			})
+			Character:Button({
+				Name = "Take Everything Off",
+				Tooltip = "Back to what you really wear. Character skins only change what you see.",
+				Callback = function()
+					Skins.Undress()
+				end,
+			})
 
-				-- the map itself, which is moved and zoomed inside that window
-				local Start, Span = Map.Drag.AbsolutePosition - Corner, Map.Drag.AbsoluteSize
-				local Mouse = UserInputService:GetMouseLocation() - GuiService:GetGuiInset() - Corner
+			Slot:OnChanged(Wardrobe)
+			Find:OnChanged(Wardrobe)
+			Skins.OnOutfit(function()
+				Outfit:SetSelected(Skins.Outfit()[Slot.Value] or false)
+			end)
 
-				local Looks = {}
-				if Zombies then
-					local Color, Transparency = ColorOf("Visuals/Zombies/Map")
-					Looks.Zombies = { Color = Color, Transparency = Transparency }
-				end
-				if Vehicles then
-					local Color, Transparency = ColorOf("Visuals/Vehicles/Map")
-					Looks.Vehicles = { Color = Color, Transparency = Transparency }
-				end
-
-				local Near, NearAt, NearDistance = nil, nil, HoverReach
-
-				MapDots.Begin()
-
-				for _, Thing in Things do
-					local Look = Looks[Thing.Kind]
-					local Position = Look and Where(Thing)
-
-					if Position then
-						local At = Map.Origin + Map.East * Position.X + Map.South * Position.Z
-						local X, Y = Start.X + At.X * Span.X, Start.Y + At.Y * Span.Y
-
-						if X >= 0 and Y >= 0 and X <= Size.X and Y <= Size.Y then
-							local Vehicle = Thing.Kind == "Vehicles"
-							local Width = if Vehicle then 8 elseif Thing.Unusual then 8 else 5
-							MapDots.Put(X, Y, Width, Look.Color, Look.Transparency, not Vehicle)
-
-							local Distance = (Vector2.new(X, Y) - Mouse).Magnitude
-							if Distance <= NearDistance then
-								Near, NearAt, NearDistance = Thing, Vector2.new(X, Y), Distance
-							end
-						end
+			local Loader = task.spawn(function()
+				repeat
+					Items = Skins.Wearables()
+					if not Items then
+						task.wait(1)
 					end
-				end
+				until Items
+				Wardrobe()
+			end)
 
-				MapDots.End()
+			-- options
+			local Options = Tab:Section({ Name = "Options", Icon = "gear" })
 
-				if Near then
-					Tip.Text = Near.Name
-					Tip.Position = UDim2.fromOffset(math.round(NearAt.X), math.round(NearAt.Y) - 6)
-				end
-				Tip.Visible = Near ~= nil
-			end
+			Options:Toggle({
+				Name = "Follow Held Weapon",
+				Default = true,
+				Tooltip = "Picks the gun you are holding in the list above.",
+				Flag = "Skins/Follow",
+			})
+			Options:Toggle({
+				Name = "Real Skin When Owned",
+				Default = true,
+				Tooltip = "For skins marked OWNED the game is asked to paint your gun, so everyone sees it. Any other skin shows on your screen only.",
+				Flag = "Skins/Real",
+			})
+			Options:Button({
+				Name = "Use This Skin On Every Gun",
+				Callback = function()
+					local Id = Chosen and Skins.Get(Chosen)
+					if not Id then
+						Base.Notify({ Text = "Pick a skin first.", Icon = "cube" })
+						return
+					end
+					Skins.SetAll(Id)
+				end,
+			})
+			Options:Button({
+				Name = "Clear All Skins",
+				Confirm = true,
+				Callback = function()
+					Skins.SetAll(nil)
+				end,
+			})
 
-			local NextGather = 0
+			-- Keeping the page in step
+			local NameOf = {} -- label in the list -> item name
 
-			Tracker.Connection(RunService.RenderStepped:Connect(function()
-				local Radar = States["Visuals/Radar/Enabled"].Value
-				local ZombieMap = States["Visuals/Zombies/Map"].Value
-				local VehicleMap = States["Visuals/Vehicles/Map"].Value
-				local OnMap = Map ~= nil and (ZombieMap or VehicleMap) and Map.Gui.Enabled
-
-				Panel.Visible = Radar
-				Layer.Visible = OnMap
-
-				if not Radar and not ZombieMap and not VehicleMap then
+			local function Pick(Name)
+				if Name == Chosen or not Skins.ByName[Name] then
 					return
 				end
 
-				local Now = os.clock()
-				if Now >= NextGather then
-					NextGather = Now + GatherEvery
+				Chosen = Name
+				Cards()
+			end
 
-					if not Map and (ZombieMap or VehicleMap) then
-						task.spawn(pcall, FindMap)
+			Weapon:OnChanged(function(Label)
+				if NameOf[Label] then
+					Pick(NameOf[Label])
+				end
+			end)
+			for _, Control in { Search, Sort, Rarity, Pack, Show } do
+				Control:OnChanged(Cards)
+			end
+			Skins.OnChanged(function()
+				if Chosen then
+					Gallery:SetSelected(Skins.Get(Chosen) or false)
+				end
+			end)
+
+			local Follower = task.spawn(function()
+				while not Skins.Load() do
+					task.wait(1)
+				end
+
+				local Labels = {}
+				for _, Entry in Skins.Weapons do
+					table.insert(Labels, Entry.Label)
+					NameOf[Entry.Label] = Entry.Name
+				end
+				Weapon:SetOptions(Labels)
+
+				local Packs = table.clone(Skins.Packs)
+				table.insert(Packs, 1, "All Packs")
+				Pack:SetOptions(Packs)
+
+				local Held = nil
+				local First = NameOf[Weapon.Value] or (Skins.Weapons[1] and Skins.Weapons[1].Name)
+				if First then
+					Pick(First)
+					Weapon:Set(Skins.ByName[First].Label)
+				end
+
+				while true do
+					-- only when what you hold changes, so another gun can be picked from the list while you hold one
+					local Now = Skins.Held()
+					if States["Skins/Follow"].Value and Now ~= Held and Skins.ByName[Now] then
+						Weapon:Set(Skins.ByName[Now].Label)
+						Pick(Now)
 					end
+					Held = Now
+					task.wait(0.25)
+				end
+			end)
 
-					-- nothing is read while there is nothing to draw it on
-					if Radar or OnMap then
-						task.spawn(Gather, {
-							Players = Radar and States["Visuals/Radar/Players"].Value,
-							Zombies = (Radar and States["Visuals/Radar/Zombies"].Value) or (OnMap and ZombieMap),
-							Vehicles = (Radar and States["Visuals/Radar/Vehicles"].Value) or (OnMap and VehicleMap),
-						})
+			local Builder = task.spawn(function()
+				while true do
+					task.wait(0.1)
+
+					if (CardsDue or WardrobeDue) and Shown() then
+						if CardsDue then
+							Cards()
+						end
+						if WardrobeDue then
+							Wardrobe()
+						end
 					end
 				end
-
-				if Radar then
-					DrawRadar()
-				end
-
-				if OnMap then
-					DrawMap(ZombieMap, VehicleMap)
-				end
-			end))
+			end)
 
 			Base.OnCleanup(function()
-				Panel.Visible = false
-				Layer.Visible = false
+				task.cancel(Follower)
+				task.cancel(Loader)
+				task.cancel(Builder)
 			end)
 		end
 	end
 	function OnyxBundle.aU()
-		local RunService = game:GetService("RunService")
-		local Players = game:GetService("Players")
-		local CoreGui = game:GetService("CoreGui")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Esp = OnyxBundle.load("aJ")
-		local Targeting = OnyxBundle.load("ab")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
 
-		local LocalPlayer = Players.LocalPlayer
+		-- Read by Tabs/Extras/Extras.luau. Nothing here needs AR2's own modules, so the Test build shows it in any game.
+		return function()
+			local Tab = Base.Window:Tab({
+				Name = "Extras",
+				Icon = "plus",
+			})
 
-		local NearPlane = 0.1 -- studs in front of the camera, anything closer cannot be projected
-		local MaxHighlights = 25 -- Roblox draws at most 31 highlights at once, the player and zombie chams use none
-		local Muted = Color3.fromRGB(210, 210, 210)
+			do
+				local Section = Tab:Section({ Name = "Aspect Ratio", Icon = "layout", Side = 1 })
 
-		-- Every vehicle is a model in workspace.Vehicles (the server keeps them all there, up to Configs/VehicleLimits.MaxVehicles).
-		-- The box is the model's own bounding box, which turns with the vehicle, so it fits from every angle.
-		return function(self)
-			local ChamsParent = CoreGui
-			if typeof(gethui) == "function" then
-				pcall(function()
-					ChamsParent = gethui()
-				end)
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Aspect Ratio",
+					Tooltip = "Stretches the picture.",
+					Flag = "Extras/Aspect/Enabled",
+				})
+				Section:Slider({
+					Name = "Width",
+					Min = 50,
+					Max = 150,
+					Default = 100,
+					Suffix = "%",
+					Flag = "Extras/Aspect/Width",
+				})
+				Section:Slider({
+					Name = "Height",
+					Min = 50,
+					Max = 150,
+					Default = 75,
+					Suffix = "%",
+					Flag = "Extras/Aspect/Height",
+				})
 			end
 
-			-- the same drawing kit as the player ESP, see Core/Esp
-			local Kit = Esp(States, Base.OnCleanup, 0)
+			do
+				local Section = Tab:Section({ Name = "Server", Icon = "user", Side = 2 })
 
-			if not Kit.Ready then
-				warn("[Onyx] vehicle ESP: this executor cannot draw, only the highlight will work")
+				Section:Toggle({
+					Name = "Join/Leave Logs",
+					Default = false,
+					Tooltip = "Says when a player joins or leaves.",
+					Flag = "Extras/JoinLeave",
+				})
 			end
-
-			-- Names, from the vehicle's own Config module, the same way the game's mouse-over text gets them
-			local Names = {}
-
-			local function NameOf(Model)
-				local Name = Names[Model]
-				if not Name then
-					local Ok, Result = pcall(function()
-						return Game.Interface.Vehicle:GetDisplayName(Model)
-					end)
-					Name = if Ok and type(Result) == "string" then Result else Model.Name
-					Names[Model] = Name
-				end
-				return Name
-			end
-
-			-- Highlights, one per vehicle in range
-			local Highlights = {}
-			local Shown = {} -- highlight -> what was last written to it, so that only changes are written
-
-			local function ShowHighlight(Model, Color, Opacity)
-				local Highlight = Highlights[Model]
-
-				if not Highlight or not Highlight.Parent then
-					Highlight = Instance.new("Highlight")
-					Highlight.Name = "OnyxVehicle"
-					Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-					Highlight.OutlineTransparency = 0
-					Highlight.Parent = ChamsParent
-					Highlights[Model] = Highlight
-				end
-
-				local Last = Shown[Highlight]
-				if not Last then
-					Last = {}
-					Shown[Highlight] = Last
-					Highlight.Adornee = Model
-				end
-
-				if Last.Color ~= Color then
-					Last.Color = Color
-					Highlight.FillColor = Color
-					Highlight.OutlineColor = Color
-				end
-
-				if Last.Opacity ~= Opacity then
-					Last.Opacity = Opacity
-					Highlight.FillTransparency = 1 - Opacity * 0.35
-				end
-
-				if not Last.Enabled then
-					Last.Enabled = true
-					Highlight.Enabled = true
-				end
-			end
-
-			local function HideHighlight(Model)
-				local Highlight = Highlights[Model]
-				local Last = Highlight and Shown[Highlight]
-				if Last and Last.Enabled then
-					Last.Enabled = false
-					Highlight.Enabled = false
-				end
-			end
-
-			-- Projection, the same hand-made projection as the player ESP
-			local Inverse = CFrame.identity
-			local HalfW, HalfH, Scale = 0, 0, 1
-
-			-- the screen box around an oriented box, or nil when any corner is behind the camera
-			local function FitBox(Frame, Size)
-				local Relative = Inverse * Frame
-				local Half = Size * 0.5
-				local Centre = Relative.Position
-				local X = Relative.XVector * Half.X
-				local Y = Relative.YVector * Half.Y
-				local Z = Relative.ZVector * Half.Z
-
-				local MinX, MinY, MaxX, MaxY = math.huge, math.huge, -math.huge, -math.huge
-
-				for Corner = 0, 7 do
-					local Point = Centre
-						+ (if Corner % 2 == 0 then X else -X)
-						+ (if Corner % 4 < 2 then Y else -Y)
-						+ (if Corner < 4 then Z else -Z)
-
-					local Depth = -Point.Z
-					if Depth <= NearPlane then
-						return nil
-					end
-
-					local ScreenX = HalfW + Point.X / Depth * Scale
-					local ScreenY = HalfH - Point.Y / Depth * Scale
-
-					if ScreenX < MinX then
-						MinX = ScreenX
-					end
-					if ScreenX > MaxX then
-						MaxX = ScreenX
-					end
-					if ScreenY < MinY then
-						MinY = ScreenY
-					end
-					if ScreenY > MaxY then
-						MaxY = ScreenY
-					end
-				end
-
-				return MinX, MinY, MaxX, MaxY
-			end
-
-			-- one point on the screen, nil when it is behind the camera
-			local function Project(Position)
-				local Point = Inverse * Position
-				local Depth = -Point.Z
-				if Depth <= NearPlane then
-					return nil
-				end
-				return Vector2.new(HalfW + Point.X / Depth * Scale, HalfH - Point.Y / Depth * Scale)
-			end
-
-			-- Pieces
-			local function ToggleColor(Flag)
-				local Toggle = States[Flag]
-				return Toggle.Color.Value, 1 - Toggle.Color.Alpha
-			end
-
-			-- One vehicle
-			local function Draw(Model, Frame, Size, Distance, Settings)
-				Kit.Body(Model)
-
-				local Left, Top, Right, Bottom = FitBox(Frame, Size)
-				local Fade = Kit.Fade(Distance, Settings.MaxDistance)
-
-				if not Left then
-					-- the box reaches behind the camera: the name is still shown where the middle of the vehicle is
-					local Middle = Project(Frame.Position)
-					if Middle and Settings.Names then
-						Kit.Text(NameOf(Model), Middle, Settings.NameColor, Settings.NameOpacity * Fade)
-					end
-					return
-				end
-
-				if Right < 0 or Left > HalfW * 2 or Bottom < 0 or Top > HalfH * 2 then
-					return
-				end
-
-				Left, Top = math.floor(Left) - 1, math.floor(Top) - 1
-				Right, Bottom = math.ceil(Right) + 1, math.ceil(Bottom) + 1
-				local Middle = (Left + Right) / 2
-
-				if Settings.Boxes then
-					Kit.Box(
-						Left,
-						Top,
-						Right,
-						Bottom,
-						Settings.BoxColor,
-						Settings.BoxOpacity * Fade,
-						Settings.BoxStyle,
-						Settings.BoxFill
-					)
-				end
-
-				if Settings.Tracers then
-					Kit.Snapline(
-						Vector2.new(HalfW, HalfH * 2),
-						Vector2.new(Middle, Bottom),
-						Settings.TracerColor,
-						Settings.TracerOpacity * Fade
-					)
-				end
-
-				if Settings.Names then
-					Kit.Text(
-						NameOf(Model),
-						Vector2.new(Middle, Top - Kit.TextSize - 2),
-						Settings.NameColor,
-						Settings.NameOpacity * Fade
-					)
-				end
-
-				if Settings.Distance then
-					Kit.Text(
-						string.format("%d studs", math.round(Distance)),
-						Vector2.new(Middle, Bottom + 2),
-						Muted,
-						Fade
-					)
-				end
-			end
-
-			-- Model:GetBoundingBox walks every part of the model, and a vehicle has hundreds, so it was the most expensive thing
-			-- in the frame. The box is measured once a second and in between it is carried along by the primary part (the
-			-- shape of a vehicle does not change, its position does). One without a primary part is measured more often.
-			local Boxes = {}
-
-			-- a vehicle that is gone takes its highlight and what was kept about it
-			local SweptAt = 0
-
-			local function Sweep(Now)
-				if Now - SweptAt < 1 then
-					return
-				end
-				SweptAt = Now
-
-				local Folder = workspace:FindFirstChild("Vehicles")
-
-				for _, Kept in { Names, Highlights, Boxes } do
-					for Model, Value in Kept do
-						if Model.Parent ~= Folder then
-							if Kept == Highlights then
-								Shown[Value] = nil
-								pcall(Value.Destroy, Value)
-							end
-							Kept[Model] = nil
-						end
-					end
-				end
-			end
-
-			local function BoxOf(Model, Now)
-				local Cached = Boxes[Model]
-				local Primary = Model.PrimaryPart
-
-				if Cached and Now < Cached.Until then
-					if Cached.Offset and Primary and Primary.Parent then
-						return Primary.CFrame * Cached.Offset, Cached.Size
-					elseif not Cached.Offset then
-						return Cached.Frame, Cached.Size
-					end
-				end
-
-				local Frame, Size = Model:GetBoundingBox()
-
-				if Cached then
-					table.clear(Cached)
-				else
-					Cached = {}
-					Boxes[Model] = Cached
-				end
-
-				Cached.Size = Size
-				if Primary and Primary.Parent then
-					Cached.Offset = Primary.CFrame:ToObjectSpace(Frame)
-					Cached.Until = Now + 1 + math.random()
-				else
-					Cached.Frame = Frame
-					Cached.Until = Now + 0.2
-				end
-
-				return Frame, Size
-			end
-
-			-- Every frame
-			local Settings = {}
-			local Candidates = {}
-			local Hidden = false
-
-			local function ByDistance(A, B)
-				return A.Distance < B.Distance
-			end
-
-			local function HideAll()
-				for Model in Highlights do
-					HideHighlight(Model)
-				end
-			end
-
-			Tracker.Connection(RunService.RenderStepped:Connect(function()
-				Kit.Begin()
-				Sweep(os.clock())
-
-				if not States["Visuals/Vehicles/Enabled"].Value then
-					if not Hidden then
-						HideAll()
-						Hidden = true
-					end
-					return
-				end
-				Hidden = false
-
-				local Camera = workspace.CurrentCamera
-				local Folder = workspace:FindFirstChild("Vehicles")
-				if not Camera or not Folder then
-					return
-				end
-
-				local Viewport = Camera.ViewportSize
-				Inverse = Camera.CFrame:Inverse()
-				HalfW, HalfH = Viewport.X / 2, Viewport.Y / 2
-				Scale = HalfH / math.tan(math.rad(Camera.FieldOfView) / 2)
-
-				Settings.Boxes = States["Visuals/Vehicles/Boxes"].Value
-				Settings.BoxColor, Settings.BoxOpacity = ToggleColor("Visuals/Vehicles/Boxes")
-				Settings.BoxStyle = States["Visuals/Vehicles/BoxStyle"].Value
-				Settings.Names = States["Visuals/Vehicles/Names"].Value
-				Settings.NameColor, Settings.NameOpacity = ToggleColor("Visuals/Vehicles/Names")
-				Settings.Distance = States["Visuals/Vehicles/Distance"].Value
-				Settings.Tracers = States["Visuals/Vehicles/Tracers"].Value
-				Settings.TracerColor, Settings.TracerOpacity = ToggleColor("Visuals/Vehicles/Tracers")
-				local Highlight = States["Visuals/Vehicles/Highlight"].Value
-				local HighlightColor, HighlightOpacity = ToggleColor("Visuals/Vehicles/Highlight")
-				local MaxDistance = States["Visuals/Vehicles/MaxDistance"].Value
-				Settings.MaxDistance = MaxDistance
-				Settings.BoxFill = States["Visuals/Vehicles/BoxFill"].Value
-
-				local Mine = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-				local Origin = if Mine then Mine.Position else Camera.CFrame.Position
-				local Now = os.clock()
-
-				-- every vehicle in range, the rest is never projected
-				table.clear(Candidates)
-
-				for _, Model in Folder:GetChildren() do
-					local Primary = Model:IsA("Model") and Model.PrimaryPart
-					local Far = Primary and (Primary.Position - Origin).Magnitude > MaxDistance + 100
-
-					if Model:IsA("Model") and Model ~= Targeting.Vehicle and not Far then
-						local Frame, Size = BoxOf(Model, Now)
-						local Distance = (Frame.Position - Origin).Magnitude
-
-						if Distance <= MaxDistance then
-							table.insert(Candidates, { Model = Model, Frame = Frame, Size = Size, Distance = Distance })
-							continue
-						end
-					end
-
-					HideHighlight(Model)
-				end
-
-				table.sort(Candidates, ByDistance)
-
-				for Index, Candidate in Candidates do
-					if Highlight and Index <= MaxHighlights then
-						ShowHighlight(Candidate.Model, HighlightColor, HighlightOpacity)
-					else
-						HideHighlight(Candidate.Model)
-					end
-				end
-
-				-- farthest first, so that nearer ones are drawn over them
-				for Index = #Candidates, 1, -1 do
-					local Candidate = Candidates[Index]
-					Draw(Candidate.Model, Candidate.Frame, Candidate.Size, Candidate.Distance, Settings)
-				end
-			end))
-
-			Base.OnCleanup(function()
-				for _, Highlight in Highlights do
-					pcall(Highlight.Destroy, Highlight)
-				end
-				table.clear(Highlights)
-				table.clear(Shown)
-			end)
 		end
 	end
 	function OnyxBundle.aV()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
+		local Base = OnyxBundle.load("aa")
+		local States = Base.Flags
+
+		return function()
+			local Step = "Onyx Aspect Ratio"
+
+			-- after the game's camera step, which rewrites the CFrame every frame, so nothing has to be restored
+			RunService:BindToRenderStep(Step, Enum.RenderPriority.Last.Value + 1, function()
+				local Camera = workspace.CurrentCamera
+				if not Camera or not States["Extras/Aspect/Enabled"].Value then
+					return
+				end
+
+				local Width = States["Extras/Aspect/Width"].Value / 100
+				local Height = States["Extras/Aspect/Height"].Value / 100
+				Camera.CFrame *= CFrame.new(0, 0, 0, Width, 0, 0, 0, Height, 0, 0, 0, 1)
+			end)
+
+			local function Announce(Player, Verb)
+				if States["Extras/JoinLeave"].Value then
+					Base.Notify(`{Player.Name} {Verb}`, "info")
+				end
+			end
+
+			local Joined = Players.PlayerAdded:Connect(function(Player)
+				Announce(Player, "joined")
+			end)
+			local Left = Players.PlayerRemoving:Connect(function(Player)
+				Announce(Player, "left")
+			end)
+
+			Base.OnCleanup(function()
+				RunService:UnbindFromRenderStep(Step)
+				Joined:Disconnect()
+				Left:Disconnect()
+			end)
+		end
+	end
+	function OnyxBundle.aW()
+		local Base = OnyxBundle.load("aa")
+
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Movement",
+				Icon = "forward",
+			})
+
+			-- sprinting and aiming
+			do
+				local Section = Tab:Section({ Name = "Sprint and Aim", Icon = "target", Side = 1 })
+
+				Section:Toggle({
+					Name = "Always Sprint",
+					Default = false,
+					KeybindName = "Always Sprint",
+					Tooltip = "Sprints whenever you move, unless you are crouching or aiming.",
+					Warning = true,
+					Flag = "Misc/Actions/AlwaysSprint",
+				})
+				Section:Toggle({
+					Name = "Shoot While Sprinting",
+					Default = false,
+					Tooltip = "Using a weapon no longer stops your sprint.",
+					Warning = true,
+					Flag = "Misc/Actions/ShootSprint",
+				})
+				Section:Toggle({
+					Name = "Aim While Sprinting",
+					Default = false,
+					Tooltip = "Aiming keeps sprint speed, if you were sprinting or hold the sprint key. The server may check the speed.",
+					Warning = true,
+					Needs = "Hooks",
+					Flag = "Misc/Actions/AimSprint",
+				})
+				Section:Toggle({
+					Name = "Aim While Jumping",
+					Default = false,
+					Tooltip = "Jumping and falling no longer take you out of aim. The server may notice aiming in the air.",
+					Warning = true,
+					Flag = "Misc/Actions/JumpAim",
+				})
+				Section:Toggle({
+					Name = "Instant Aim",
+					Default = false,
+					Tooltip = "The gun and the view snap into aim. Applies to a weapon from the moment you hold it with this on.",
+					Needs = "Readonly",
+					Flag = "Misc/Actions/InstantAim",
+				})
+			end
+
+			-- limits
+			do
+				local Section = Tab:Section({ Name = "No Limits", Icon = "gear", Side = 1 })
+
+				Section:Toggle({
+					Name = "No Stagger",
+					Default = false,
+					Tooltip = "Being staggered no longer stops you.",
+					Warning = true,
+					Needs = "Hooks",
+					Flag = "Misc/Actions/NoStagger",
+				})
+				Section:Toggle({
+					Name = "No Fall Stun",
+					Default = false,
+					Tooltip = "No landing animation, so no stop after a long drop. Fall damage is unchanged.",
+					Warning = true,
+					Needs = "Hooks",
+					Flag = "Misc/Actions/NoFallStun",
+				})
+				Section:Toggle({
+					Name = "Bunny Hop",
+					Default = false,
+					KeybindName = "Bunny Hop",
+					Tooltip = "Hold jump to keep jumping, with no pause between jumps. The server may count them.",
+					Warning = true,
+					Flag = "Misc/Actions/BunnyHop",
+				})
+				Section:Toggle({
+					Name = "Air Jump",
+					Default = false,
+					KeybindName = "Air Jump",
+					Tooltip = "Press jump again while you are in the air for a second jump. Once until you land. The server may put you back, and counts a fall as it always does.",
+					Warning = true,
+					Flag = "Misc/Actions/AirJump",
+				})
+				Section:Toggle({
+					Name = "No Jump Cooldown",
+					Default = false,
+					Tooltip = "No pause between jumps, also not the longer one in a fight. The server may count them.",
+					Warning = true,
+					Flag = "Misc/Actions/NoJumpCooldown",
+				})
+				Section:Toggle({
+					Name = "Inventory Move",
+					Default = false,
+					Tooltip = "Walk, sprint and jump with the inventory open. The server may notice movement while a menu is up.",
+					Warning = true,
+					Flag = "Misc/Actions/InventoryMove",
+				})
+				Section:Toggle({
+					Name = "Instant Vault",
+					Default = false,
+					Tooltip = "Vaults and ledge climbs finish much faster.",
+					Warning = true,
+					Flag = "Misc/Actions/InstantVault",
+				})
+				Section:Toggle({
+					Name = "Ladder And Seat Equip",
+					Default = false,
+					Tooltip = "Keeps what you hold when you get on a ladder or into a vehicle, and lets you take out, use, aim and reload there. The server may refuse what you take out or reload there; a gun already in your hands is the safest.",
+					Warning = true,
+					Flag = "Misc/Actions/LadderEquip",
+				})
+				Section:Toggle({
+					Name = "Use While Falling",
+					Default = false,
+					Tooltip = "Falling no longer cancels reloads and consumables.",
+					Flag = "Misc/Actions/UseFalling",
+				})
+				Section:Toggle({
+					Name = "No Swim Limits",
+					Default = false,
+					Tooltip = "Water is treated as ground: shoot, aim and use items in it. Others see you walk, and the server may refuse.",
+					Warning = true,
+					Flag = "Misc/Actions/NoSwim",
+				})
+
+				local Water = Section:Toggle({
+					Name = "Walk On Water",
+					Default = false,
+					KeybindName = "Walk On Water",
+					Tooltip = "Puts a floor only you have on the water, so you walk, shoot and use items on it. The server has no floor there and may put you back: it then stops until you have been on land.",
+					Warning = true,
+					Flag = "Misc/WaterWalk/Enabled",
+				})
+				Water:Settings():Slider({
+					Name = "Sink",
+					Min = 0,
+					Max = 5,
+					Default = 0,
+					Decimals = 1,
+					Suffix = " st",
+					Tooltip = "How far under the surface you walk. 0 is on top. The server judges your height over the floor under the water, so sink more if it puts you back.",
+					Flag = "Misc/WaterWalk/Sink",
+				})
+			end
+
+			-- fly
+			do
+				local Section = Tab:Section({ Name = "Fly", Icon = "globe", Side = 2 })
+
+				local Fly = Section:Toggle({
+					Name = "Fly",
+					Default = false,
+					KeybindName = "Fly",
+					Tooltip = "Move where you look. Jump goes up, Left Ctrl goes down, Shift is faster. Turning it off in the air sets you down slowly.",
+					Warning = true,
+					Flag = "Misc/Fly/Enabled",
+				})
+
+				Section:Toggle({
+					Name = "Safe Takeoff",
+					Default = true,
+					Tooltip = "Taking off from the ground, vaults and holds your flight to Takeoff Speed until you have been 50 studs up, falling, for Takeoff Wait. Switched on in the air it is full speed at once. A fall of 2 seconds starts fly by itself. Off: no takeoff, which can get you put back, and that fall kills.",
+					Flag = "Misc/Fly/SafeTakeoff",
+				})
+
+				Section:Slider({
+					Name = "Takeoff Speed",
+					Min = 16,
+					Max = 24,
+					Default = 24,
+					Suffix = " st/s",
+					Tooltip = "The fastest you can fly while taking off.",
+					Flag = "Misc/Fly/TakeoffSpeed",
+				})
+
+				Section:Slider({
+					Name = "Takeoff Wait",
+					Min = 1,
+					Max = 20,
+					Default = 3,
+					Suffix = " s",
+					Tooltip = "How long you have to be up before the takeoff limit ends.",
+					Flag = "Misc/Fly/TakeoffWait",
+				})
+
+				Section:Slider({
+					Name = "Speed",
+					Min = 10,
+					Max = 2000,
+					Default = 16,
+					Suffix = " st/s",
+					Flag = "Misc/Fly/Speed",
+				})
+
+				Section:Slider({
+					Name = "Shift Multiplier",
+					Min = 1.5,
+					Max = 20,
+					Default = 3,
+					Decimals = 1,
+					Suffix = "x",
+					Flag = "Misc/Fly/Boost",
+				})
+
+				local Spider = Section:Toggle({
+					Name = "Spider",
+					Default = false,
+					KeybindName = "Spider",
+					Tooltip = "Hold forwards against a wall to climb it.",
+					Warning = true,
+					Flag = "Misc/Spider/Enabled",
+				})
+
+				Section:Slider({
+					Name = "Climb Speed",
+					Min = 6,
+					Max = 30,
+					Default = 14,
+					Suffix = "st/s",
+					Flag = "Misc/Spider/Speed",
+				})
+			end
+
+			-- spin bot
+			do
+				local Section = Tab:Section({ Name = "Spin Bot", Icon = "reset", Side = 2, Needs = "Hooks" })
+
+				local Spin = Section:Toggle({
+					Name = "Spin Bot",
+					Default = false,
+					KeybindName = "Spin Bot",
+					Tooltip = "Spins your character on the spot, and turns the look direction your client reports. Whether the server shows it to others is its call, and it may notice.",
+					Warning = true,
+					Flag = "Misc/Spin/Enabled",
+				})
+
+				Section:Slider({
+					Name = "Spin Speed",
+					Min = 60,
+					Max = 3600,
+					Default = 720,
+					Suffix = " deg/s",
+					Tooltip = "How fast it turns. 360 is one turn a second.",
+					Flag = "Misc/Spin/Speed",
+				})
+			end
+		end
+	end
+	function OnyxBundle.aX()
+		local Players = game:GetService("Players")
+		local RunService = game:GetService("RunService")
+		local UserInputService = game:GetService("UserInputService")
+		local CollectionService = game:GetService("CollectionService")
+		local Base = OnyxBundle.load("aa")
+		local Support = OnyxBundle.load("b")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		-- Movement and action limits of the character (Classes/Characters.lua). Nothing here replaces a function of the game
+		-- with hookfunction: the game looks these up on the character, its signals, its springs and a library table each time
+		-- it uses them, so a function placed there takes its place and removing it puts the game's back. The animation side
+		-- (stagger, fall stun, flinch) is in Hooks.luau, on the RunAction hook that no recoil already uses.
+		return function(self)
+			local function GetCharacter()
+				local Current = Game.Classes.Players.get()
+				local Character = Current and Current.Character
+
+				if Character and not Character.Destroyed then
+					return Character
+				end
+
+				return nil
+			end
+
+			local function IsDown(Key)
+				if typeof(Key) ~= "EnumItem" then
+					return false
+				end
+
+				if Key.EnumType == Enum.KeyCode then
+					return UserInputService:IsKeyDown(Key)
+				end
+
+				return UserInputService:IsMouseButtonPressed(Key)
+			end
+
+			local function MenuOpen()
+				return Game.Libraries.Interface:IsVisible("MainMenu") == true
+			end
+
+			-- whether the player is asking to sprint, kept apart from the game's RunningInput: aiming and using an item turn
+			-- that off themselves
+			local SprintWanted = false
+			local FiredAt = 0
+
+			-- Some guns push you backwards while you fire (Firearm.lua adds KickbackWalk to MoveImpulses), which takes away from
+			-- the speed of a sprint forwards. Those pushes are taken out; the lunge of a melee swing is left alone.
+			local function DropKickback(Character)
+				local Item = Character.EquippedItem
+				local Kick = Item and Item.Type == "Firearm" and Item.KickbackWalk
+				local Impulses = Character.MoveImpulses
+
+				if not Kick or not Impulses then
+					return
+				end
+
+				for Index = #Impulses, 1, -1 do
+					if math.abs(Impulses[Index].Direction.Magnitude - Kick.Speed) < 1e-3 then
+						table.remove(Impulses, Index)
+					end
+				end
+			end
+
+			-- the game's own sprint rule: some held items only let you run forwards
+			local function CanRun(Character)
+				local Item = Character.EquippedItem
+
+				return not (
+					Item
+					and Item.CanTurnCharacter
+					and not Character.AtEaseInput
+					and Character.MoveVector.Z > -0.707
+				)
+			end
+
+			-- shooting with sprint held: the sprint speed is given to the spring whatever the game made of RunningInput
+			local function SprintShooting(Character)
+				return States["Misc/Actions/ShootSprint"].Value
+					and SprintWanted
+					and os.clock() - FiredAt < 0.4
+					and not (Character.Zooming or Character.CrouchingInput or Character.Climbing or Character.Sitting)
+					and not (Character.Shoving or Character.Staggered or Character.FallImpacting or Character.UsingItem == true and Character.EquippedItem and Character.EquippedItem.ConsumeConfig)
+					and Character.MoveVector.Magnitude > 0.01
+					and CanRun(Character)
+			end
+
+			-- The logic step turns the zoom off whenever there is no ground under you (in the air, up a ladder, in some seats),
+			-- with the aim button still down. This is what it would be on the ground: the same checks as characterLogicStep
+			-- (Classes/Characters.lua).
+			local function StillAiming(Character)
+				local Item = Character.EquippedItem
+
+				local Airborne = Character.MoveState == "Falling" and States["Misc/Actions/JumpAim"].Value
+				local OffGround = (Character.MoveState == "Climbing" or Character.MoveState == "Sitting")
+					and States["Misc/Actions/LadderEquip"].Value
+
+				if not ((Airborne or OffGround) and Character.AimingInput and Item and Item.AimFieldOfView) then
+					return false
+				end
+
+				-- sprinting takes you out of aim on the ground too, unless the gun cannot sprint in this direction
+				if
+					Character.RunningInput
+					and not (Item.CanTurnCharacter and not Character.AtEaseInput and Character.MoveVector.Z > -0.707)
+				then
+					return false
+				end
+
+				-- guns that leave aim while they work the next round
+				if Item.FireRateReloadingDisablesADS then
+					local Now = workspace:GetServerTimeNow()
+
+					if
+						(Item.FireRateReloadDisablesADSDelay or 0) < Now - Item.LastShot
+						and Now < Item.NextShotValid
+					then
+						return false
+					end
+				end
+
+				return true
+			end
+
+			local HoppedAt = 0 -- os.clock() of the last bunny hop
+
+			-- ladders and seats
+			-- Getting on a ladder or into a seat puts your item away, and the game then refuses to take one out (and, in a
+			-- seat, to reload). Both are lifted the same way, whatever the item: nothing is put away, so the server is never
+			-- told you let go of it, and the calls that refuse are made as if you stood on the ground.
+
+			-- runs Call with Character:Unequip doing nothing
+			local function KeepHeld(Character, Call, ...)
+				local Unequip = rawget(Character, "Unequip")
+
+				rawset(Character, "Unequip", function() end)
+				local Ok, Result = pcall(Call, ...)
+				rawset(Character, "Unequip", Unequip)
+
+				if not Ok then
+					error(Result, 0)
+				end
+
+				return Result
+			end
+
+			-- runs Call with the character neither on a ladder nor in a seat
+			local function Grounded(Character, Call, ...)
+				local Climbing, Mounting = Character.Climbing, Character.Mounting
+				local Dismounting, Sitting = Character.Dismounting, Character.Sitting
+
+				Character.Climbing, Character.Mounting, Character.Dismounting, Character.Sitting =
+					false, false, false, false
+				local Ok, Result = pcall(Call, ...)
+				Character.Climbing, Character.Mounting = Climbing, Mounting
+				Character.Dismounting, Character.Sitting = Dismounting, Sitting
+
+				if not Ok then
+					error(Result, 0)
+				end
+
+				return Result
+			end
+
+			local function OffGroundEquip(Character)
+				return States["Misc/Actions/LadderEquip"].Value
+					and (Character.Climbing or Character.Mounting or Character.Dismounting or Character.Sitting)
+			end
+
+			-- per character
+			-- MoveSpeedSpring:StepTo is given the walk speed the logic step worked out, right before the physics step writes it
+			-- to the humanoid, so that is where the speed is changed. The game's checks allow up to 30, and nothing here goes over
+			-- the game's own sprint speed.
+			local Wrapped = nil
+
+			local function Unwrap()
+				local Old = Wrapped
+				if not Old then
+					return
+				end
+				Wrapped = nil
+
+				-- the game empties a character when it destroys it (Characters.lua Destroy clears the table), so the spring and
+				-- the signal are the ones kept from when they were wrapped, not read off the character again
+				rawset(Old.Spring, "StepTo", nil)
+				rawset(Old.Falling, "Fire", nil)
+				rawset(Old.Character, "Equip", nil)
+				rawset(Old.Character, "TryClimbing", nil)
+				rawset(Old.Character, "TryVaulting", nil)
+				rawset(Old.Character, "SetSitting", nil)
+				Old.Actions.Reload = Old.Reload
+				pcall(function()
+					Old.Sprinting:Disconnect()
+				end)
+			end
+
+			local function Wrap(Character)
+				Unwrap()
+
+				local Spring = Character.MoveSpeedSpring
+				local Falling = Character.Falling
+				local StepTo = Spring.StepTo
+				local Fire = Falling.Fire
+
+				rawset(Spring, "StepTo", function(Self, Goal, ...)
+					local Speeds = Game.Configs.Character.MoveSpeeds
+
+					-- put back here, between the game turning it off and it telling the camera and animations that it changed
+					if StillAiming(Character) then
+						Character.Zooming = true
+					end
+
+					-- the camera is off flying: the keys move it, not you
+					if Game.FreeCamActive then
+						Goal = 0
+					elseif not Character.Rubberbanding then
+						if
+							States["Misc/Actions/InventoryMove"].Value
+							and MenuOpen()
+							and not (Character.Shoving or Character.Staggered or Character.FallImpacting)
+						then
+							local State = if Character.CrouchingInput
+								then "Crouching"
+								elseif Character.RunningInput then "Running"
+								else "Walking"
+							Goal = Speeds[State]
+						end
+
+						if
+							States["Misc/Actions/AimSprint"].Value
+							and Character.Zooming
+							and SprintWanted
+							and Character.MoveVector.Magnitude > 0.01
+						then
+							Goal = Speeds.Running
+						end
+
+						if SprintShooting(Character) and not MenuOpen() then
+							Goal = math.max(Goal, Speeds.Running)
+							DropKickback(Character)
+						end
+					end
+
+					return StepTo(Self, Goal, ...)
+				end)
+
+				-- the Falling signal is only listened to by the items: consumables, reloads and emotes stop after 0.7 s of fall
+				rawset(Falling, "Fire", function(Signal, ...)
+					-- fly keeps you in the fall state, which would cancel every reload and consumable
+					if States["Misc/Actions/UseFalling"].Value or (Game.Flying and Game.Flying()) then
+						return
+					end
+
+					return Fire(Signal, ...)
+				end)
+
+				local Equip = Character.Equip
+
+				rawset(Character, "Equip", function(Self, Item, ...)
+					if not OffGroundEquip(Self) then
+						return Equip(Self, Item, ...)
+					end
+
+					local Done = Grounded(Self, Equip, Self, Item, ...)
+
+					-- getting off a ladder puts back what was put away when you got on, which is no longer what you chose
+					if Done then
+						Self.ClimbingReEquip = nil
+					end
+
+					return Done
+				end)
+
+				local TryClimbing = Character.TryClimbing
+
+				rawset(Character, "TryClimbing", function(Self, ...)
+					-- flying: grabbing a ladder or vaulting halfway through a move puts your gun away, and fly cutting it short
+					-- leaves the gun not working
+					if Game.Flying and Game.Flying() then
+						return false
+					end
+
+					if not States["Misc/Actions/LadderEquip"].Value then
+						return TryClimbing(Self, ...)
+					end
+
+					local Climbed = KeepHeld(Self, TryClimbing, Self, ...)
+
+					-- nothing was put away, so there is nothing to take out again when you get off
+					if Climbed then
+						Self.ClimbingReEquip = nil
+					end
+
+					return Climbed
+				end)
+
+				local TryVaulting = Character.TryVaulting
+
+				rawset(Character, "TryVaulting", function(Self, ...)
+					if Game.Flying and Game.Flying() then
+						return false
+					end
+
+					return TryVaulting(Self, ...)
+				end)
+
+				-- the server calls this to seat you and to let you out, and both put your item away
+				local SetSitting = Character.SetSitting
+
+				rawset(Character, "SetSitting", function(Self, ...)
+					if not States["Misc/Actions/LadderEquip"].Value then
+						return SetSitting(Self, ...)
+					end
+
+					return KeepHeld(Self, SetSitting, Self, ...)
+				end)
+
+				-- a gun refuses to reload in a seat. The reload has decided that before it first waits for anything
+				local Actions = Character.Actions
+				local Reload = Actions.Reload
+
+				Actions.Reload = function(Self, ...)
+					if not OffGroundEquip(Self) then
+						return Reload(Self, ...)
+					end
+
+					return Grounded(Self, Reload, Self, ...)
+				end
+
+				SprintWanted = Character.RunningInput == true
+				Wrapped = {
+					Character = Character,
+					Spring = Spring,
+					Falling = Falling,
+					Actions = Actions,
+					Reload = Reload,
+					Sprinting = Character.SprintInputChanged:Connect(function(Value)
+						SprintWanted = Value == true
+					end),
+				}
+			end
+
+			-- instant vault
+			-- A vault lasts its animation time times the length modifier passed here (Climbing Gear uses it), and the animation
+			-- is played at one over it. A smaller modifier makes the whole vault faster.
+			local Vaulting = Game.Libraries.Vaulting
+			local Sequence = Vaulting.GetVaultSequence
+
+			Vaulting.GetVaultSequence = function(Self, Root, Height, Config, Ledge, High, Length, ...)
+				if States["Misc/Actions/InstantVault"].Value then
+					Length = (Length or 1) * 0.15
+				end
+
+				return Sequence(Self, Root, Height, Config, Ledge, High, Length, ...)
+			end
+
+			-- no swim limits
+			-- Swimming is nothing more than standing on a part tagged "Swim Surface": that tag is what unequips your item, stops
+			-- reloads and consumables and refuses aiming. It is taken off here, on your side only, and put back when turned off.
+			local Untagged = {}
+
+			local function Untag(Part)
+				if not Untagged[Part] then
+					Untagged[Part] = true
+					CollectionService:RemoveTag(Part, "Swim Surface")
+				end
+			end
+
+			local function Retag()
+				for Part in Untagged do
+					CollectionService:AddTag(Part, "Swim Surface")
+				end
+				table.clear(Untagged)
+			end
+
+			local function DrivingBoat()
+				local Character = GetCharacter()
+				if not Character or not Character.IsVehicleDriver or not Character.Vehicle then
+					return false
+				end
+
+				local Controller = Game.Classes.VehicleControler.get(Character.Vehicle)
+				return Controller ~= nil
+					and Controller.Config ~= nil
+					and Controller.Config.Physics ~= nil
+					and Controller.Config.Physics.BoatMode == true
+			end
+
+			local function ApplySwim()
+				if States["Misc/Actions/NoSwim"].Value and not DrivingBoat() then
+					for _, Part in CollectionService:GetTagged("Swim Surface") do
+						Untag(Part)
+					end
+				elseif next(Untagged) then
+					Retag()
+				end
+			end
+
+			-- instant aim
+			-- Aiming takes no time for the game's rules (spread uses the Zooming flag at once). What takes time is what you see:
+			-- the springs for the gun's pose (Handling.AimSpeed, Abstracts/Animators/Character) and for the field of view
+			-- (Handling.CameraZoom, Abstracts/Cameras/Character). Both are item data, made stiff here and put back.
+			local Stiffened = {} -- Handling table -> { AimSpeed, CameraZoom }
+
+			-- item data is frozen (Configs/ItemData): opened for the write and frozen again
+			local function Retune(Handling, AimSpeed, CameraZoom)
+				local Frozen = table.isfrozen(Handling)
+				if Frozen and not Support.Readonly then
+					return
+				end
+				if Frozen then
+					setreadonly(Handling, false)
+				end
+				Handling.AimSpeed, Handling.CameraZoom = AimSpeed, CameraZoom
+				if Frozen then
+					setreadonly(Handling, true)
+				end
+			end
+
+			local function RestoreHandling()
+				for Handling, Saved in Stiffened do
+					pcall(Retune, Handling, Saved[1], Saved[2])
+				end
+				table.clear(Stiffened)
+			end
+
+			local function ApplyAim(Character)
+				if not States["Misc/Actions/InstantAim"].Value then
+					if next(Stiffened) then
+						RestoreHandling()
+						-- the gun in your hands was tuned stiff: tune it again from the values put back
+						pcall(Character.Animator.RunAction, Character.Animator, "Refresh Tool Data")
+					end
+					return
+				end
+
+				local Item = Character.EquippedItem
+				local Handling = Item and Item.Handling
+
+				if not Handling or Stiffened[Handling] or not (Handling.AimSpeed and Handling.CameraZoom) then
+					return
+				end
+
+				local Saved = { Handling.AimSpeed, Handling.CameraZoom }
+				Retune(Handling, { 60, 1 }, { 60, 1 })
+				Stiffened[Handling] = Saved
+
+				-- the held item's springs were tuned when it came out: tune them again
+				Character.Animator:RunAction("Refresh Tool Data")
+
+				local Camera = Game.Libraries.Cameras:GetCamera("Character")
+				if Camera and Camera.FovSpring then
+					Camera.FovSpring:Retune(60, 1)
+				end
+			end
+
+			-- spider
+			-- Walking into a wall goes up it: while you press forwards and a ray from your waist, knees or feet hits something
+			-- solid ahead, the root is given upward speed. The feet ray keeps it going until you are over the edge.
+			local Heights = { 0, -1.4, -2.6 }
+
+			local function Climb(Character)
+				local Root = Character.RootPart
+				local Camera = workspace.CurrentCamera
+
+				if
+					Character.MoveVector.Z >= 0
+					or Character.Climbing
+					or Character.Sitting
+					or Character.Vehicle
+					or Character.Vaulting
+				then
+					return
+				end
+
+				local Look = Camera.CFrame.LookVector
+				local Flat = Vector3.new(Look.X, 0, Look.Z)
+				if Flat.Magnitude < 1e-3 then
+					return
+				end
+
+				local Params = RaycastParams.new()
+				Params.FilterType = Enum.RaycastFilterType.Exclude
+				Params.FilterDescendantsInstances = { Character.Instance, workspace:FindFirstChild("Effects") }
+				Params.RespectCanCollide = true
+
+				for _, Height in Heights do
+					if workspace:Raycast(Root.Position + Vector3.new(0, Height, 0), Flat.Unit * 2.5, Params) then
+						local Humanoid = Character.Humanoid
+						if Humanoid:GetState() == Enum.HumanoidStateType.Running then
+							Humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+						end
+
+						local Velocity = Root.AssemblyLinearVelocity
+						Root.AssemblyLinearVelocity =
+							Vector3.new(Velocity.X, States["Misc/Spider/Speed"].Value, Velocity.Z)
+						return
+					end
+				end
+			end
+
+			Tracker.Connection(RunService.Stepped:Connect(function()
+				local Character = GetCharacter()
+
+				if Character and Character.RootPart and States["Misc/Spider/Enabled"].Value then
+					Climb(Character)
+				end
+			end))
+
+			-- every frame, after the game's logic step (which runs on Stepped)
+			local Boosting = false
+
+			Game.SprintReport = function()
+				return Boosting
+			end
+
+			local function Step()
+				local Character = GetCharacter()
+				ApplySwim()
+
+				if not Character then
+					Boosting = false
+					Unwrap()
+					return
+				end
+
+				if not Wrapped or Wrapped.Character ~= Character then
+					Wrap(Character)
+				end
+
+				ApplyAim(Character)
+
+				local Binds = Game.Configs.Keybinds.Character
+				local Menu = MenuOpen()
+				local Busy = Character.Climbing or Character.Sitting or Character.Vehicle
+
+				-- inventory move
+				-- the movement code itself only reads the keys, but with the inventory open the key bindings may not reach it
+				-- and the walk speed is zero (handled on the spring above)
+				if States["Misc/Actions/InventoryMove"].Value and Menu and not UserInputService:GetFocusedTextBox() then
+					local X = (if IsDown(Binds.MoveRight.Key) then 1 else 0)
+						- (if IsDown(Binds.MoveLeft.Key) then 1 else 0)
+					local Z = (if IsDown(Binds.MoveBackwards.Key) then 1 else 0)
+						- (if IsDown(Binds.MoveForwards.Key) then 1 else 0)
+					Character.MoveVector = Vector3.new(X, 0, Z)
+
+					if Binds.Sprint.Mechanism.Value == "Hold" then
+						Character.RunningInput = IsDown(Binds.Sprint.Key)
+					end
+				end
+
+				-- sprinting
+				local Firing, Aiming = Character.UseItemInput, Character.AimingInput
+				local Item = Character.EquippedItem
+
+				if Firing and Item and Item.Type == "Firearm" then
+					FiredAt = os.clock()
+				end
+
+				-- Firing turns RunningInput off without saying so, while the player's own sprint key goes through
+				-- SprintInputChanged: that is what is followed, so a quick click does not lose the sprint.
+				if Binds.Sprint.Mechanism.Value == "Hold" then
+					SprintWanted = IsDown(Binds.Sprint.Key)
+				end
+
+				local Always = States["Misc/Actions/AlwaysSprint"].Value
+				if Always then
+					SprintWanted = not Character.CrouchingInput
+				end
+
+				local Moving = Character.MoveVector.Magnitude > 0.01
+
+				if not Busy and not Character.CrouchingInput then
+					if Aiming then
+						-- the game drops the zoom while sprinting, so while aiming it stays off and the speed is given by the
+						-- spring instead
+						if States["Misc/Actions/AimSprint"].Value then
+							Character.RunningInput = false
+						end
+					elseif SprintWanted and States["Misc/Actions/ShootSprint"].Value then
+						Character.RunningInput = true
+					elseif Always and Moving and not Firing then
+						Character.RunningInput = true
+					end
+				end
+
+				if SprintShooting(Character) then
+					DropKickback(Character)
+				end
+
+				Boosting = SprintShooting(Character)
+					or States["Misc/Actions/AimSprint"].Value and Character.Zooming and SprintWanted and Moving
+
+				-- bunny hop
+				-- Jump held: the game's own jump is asked for again as soon as you are back on your feet, without the pause it
+				-- puts between jumps. Speed is whatever you were walking or sprinting at, which the game keeps through the air.
+				-- Seats, ladders and vaults are left alone: there the jump key gets you out, or does nothing.
+				if
+					States["Misc/Actions/BunnyHop"].Value
+					and not Game.FreeCamActive
+					and not Busy
+					and not Menu
+					and not (Character.Mounting or Character.Vaulting or Character.Rubberbanding)
+					and not UserInputService:GetFocusedTextBox()
+					and IsDown(Binds.Jump.Key)
+				then
+					local State = Character.Humanoid:GetState()
+					local Standing = State == Enum.HumanoidStateType.Running
+						or State == Enum.HumanoidStateType.RunningNoPhysics
+						or State == Enum.HumanoidStateType.Landed
+
+					-- the short wait covers the frames where the humanoid has not left the ground yet
+					if Standing and os.clock() - HoppedAt > 0.2 then
+						HoppedAt = os.clock()
+						Character.JumpDebounce = 0
+						Character.JumpCharges = 0
+
+						local Ok, Problem = pcall(Character.Actions.Jump, Character, "Begin")
+						if not Ok then
+							warn("[Onyx] bunny hop: " .. tostring(Problem))
+						end
+					end
+				end
+
+				-- jump
+				-- the pause between jumps and the longer one after three in a fight
+				if Game.FreeCamActive then
+					Character.JumpDebounce = 1
+				elseif States["Misc/Actions/NoJumpCooldown"].Value then
+					Character.JumpDebounce = 0
+					Character.JumpCharges = 0
+				end
+			end
+
+			Tracker.Connection(RunService.Heartbeat:Connect(Step))
+
+			-- air jump
+			-- The game only jumps from the ground (Classes/Characters.lua attemptJump refuses in Freefall), so the second jump
+			-- is made here the way it makes the first one: the same power, the humanoid told to jump, and its animation. No jump
+			-- message is sent. Once until you are on something again.
+			local AirSince, AirJumped = nil, false
+			local Grounded = {
+				[Enum.HumanoidStateType.Running] = true,
+				[Enum.HumanoidStateType.RunningNoPhysics] = true,
+				[Enum.HumanoidStateType.Landed] = true,
+				[Enum.HumanoidStateType.Climbing] = true,
+				[Enum.HumanoidStateType.Seated] = true,
+				[Enum.HumanoidStateType.Swimming] = true,
+			}
+
+			Tracker.Connection(RunService.Heartbeat:Connect(function()
+				local Character = GetCharacter()
+				if not Character or Grounded[Character.Humanoid:GetState()] then
+					AirSince, AirJumped = nil, false
+				else
+					AirSince = AirSince or os.clock()
+				end
+			end))
+
+			-- an item that stops the game's own jump stops this one too
+			local function HandsFree(Character)
+				local Item = Character.EquippedItem
+				if not Item then
+					return true
+				end
+
+				if Item.BlocksJumpWhileHeld then
+					return false
+				end
+
+				return not (Item.BlocksJumpWhileUsed and (Character.UsingItem or Item.Reloading))
+			end
+
+			local function AirJump()
+				local Character = GetCharacter()
+				if not Character or AirJumped or not States["Misc/Actions/AirJump"].Value then
+					return
+				end
+
+				-- a moment in the air first, so the press that left the ground is not also the second jump
+				if not AirSince or os.clock() - AirSince < 0.15 then
+					return
+				end
+
+				if
+					Game.FreeCamActive
+					or (Game.Flying and Game.Flying())
+					or Character.Sitting
+					or Character.Vehicle
+					or Character.Climbing
+					or Character.Vaulting
+					or Character.Mounting
+					or Character.Rubberbanding
+					or (MenuOpen() and not States["Misc/Actions/InventoryMove"].Value)
+					or UserInputService:GetFocusedTextBox()
+					or not HandsFree(Character)
+				then
+					return
+				end
+
+				local Humanoid = Character.Humanoid
+				if Humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then
+					return
+				end
+
+				local Power = Game.Configs.Character.Jump.JumpPower
+				local Ok, Perk = pcall(function()
+					return Character:HasPerk("Athletic Gear")
+						and Game.Configs.PerkTuning("Athletic Gear").JumpPowerBoost
+				end)
+				if Ok and type(Perk) == "number" then
+					Power += Perk
+				end
+
+				AirJumped = true
+				Humanoid.JumpPower = Power
+				Humanoid.UseJumpPower = true
+				Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+				pcall(function()
+					Character.Animator:RunAction("Jump", Character.MoveState)
+				end)
+			end
+
+			Tracker.Connection(UserInputService.InputBegan:Connect(function(Input)
+				if
+					Input.KeyCode ~= Enum.KeyCode.Unknown
+					and Input.KeyCode == Game.Configs.Keybinds.Character.Jump.Key
+				then
+					AirJump()
+				end
+			end))
+
+			-- the jump action refuses while the inventory is open: for this one call the game is told it is shut
+			Tracker.Connection(UserInputService.InputBegan:Connect(function(Input)
+				if Input.KeyCode == Enum.KeyCode.Unknown or not States["Misc/Actions/InventoryMove"].Value then
+					return
+				end
+
+				local Character = GetCharacter()
+				if not Character or Input.KeyCode ~= Game.Configs.Keybinds.Character.Jump.Key then
+					return
+				end
+
+				-- the jump action leaves a vehicle when you are seated, which is not what a key pressed in a menu should do
+				if
+					not MenuOpen()
+					or UserInputService:GetFocusedTextBox()
+					or Character.Sitting
+					or Character.Climbing
+				then
+					return
+				end
+
+				local Interface = Game.Libraries.Interface
+				local IsVisible = Interface.IsVisible
+
+				Interface.IsVisible = function(Self, Name, ...)
+					if Name == "MainMenu" then
+						return false
+					end
+					return IsVisible(Self, Name, ...)
+				end
+
+				local Ok, Problem = pcall(function()
+					Character.Actions.Jump(Character, "Begin")
+					Character.Actions.Jump(Character, "End")
+				end)
+
+				Interface.IsVisible = IsVisible
+
+				if not Ok then
+					warn("[Onyx] inventory jump: " .. tostring(Problem))
+				end
+			end))
+
+			Base.OnCleanup(function()
+				Game.SprintReport = nil
+				Unwrap()
+				Vaulting.GetVaultSequence = Sequence
+				Retag()
+				RestoreHandling()
+			end)
+		end
+	end
+	function OnyxBundle.aY()
+		local Players = game:GetService("Players")
+		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local MinDistance = 4 -- studs, the closest the third person lock lets the camera come
@@ -35140,13 +35492,1130 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aW()
+	function OnyxBundle.aZ()
+		local RunService = game:GetService("RunService")
+		local CollectionService = game:GetService("CollectionService")
+		local Base = OnyxBundle.load("aa")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		local Width = 8 -- of the floor that goes under your feet
+		local Snap = 0.6 -- how far under it your feet may be and still step up onto it
+		local HeadRoom = 5 -- the height of a character: the room it takes to come up out of the water
+		local SettleTime = 0.6 -- standing in the water this long before you are brought up
+		local PutBackWithin = 4 -- seconds: a put-back this soon after walking on water is put down to it
+		local ListEvery = 0.25 -- seconds between looks at what the rays are to see: every water part there is, and the folders
+
+		-- Water is something you go through (tag "Water Part", Workspace.Map.Water) with a floor under it tagged "Swim
+		-- Surface": swimming is nothing but standing on that floor (Configs/Character moveStateSolve). Walking on water is a
+		-- floor of our own under your feet at the surface. The game's ground cast finds it, so you walk, sprint, jump and shoot
+		-- as on land. Only you have it, and it sits in Workspace.Effects, which the game's bullet, camera, interact and throw
+		-- casts all leave out while the ground cast does not (Libraries/Raycasting). The server does not have it: it gets your
+		-- real position, that much above its own floor, and may put you back for it.
+		return function(self)
+			local Floor = nil -- the part, parented only while it is under you
+			local Links = {} -- vehicle part -> the constraint that keeps it from colliding with the floor
+			local Owner = nil -- the character the three below are about
+			local Since = nil -- since when you have been standing under the surface
+			local WalkedAt = -math.huge -- when you last stood on the water
+			local Over = nil -- and how far above the floor under it that was
+			local Blocked = false -- the server put you back: off until you have been on land
+
+			local function Remove()
+				if not Floor or not Floor.Parent then
+					return
+				end
+				Floor.Parent = nil
+
+				for _, Link in Links do
+					Link:Destroy()
+				end
+				table.clear(Links)
+			end
+
+			local WaterParams = RaycastParams.new()
+			WaterParams.FilterType = Enum.RaycastFilterType.Include
+
+			local SolidParams = RaycastParams.new()
+			SolidParams.FilterType = Enum.RaycastFilterType.Exclude
+			SolidParams.RespectCanCollide = true
+			SolidParams.IgnoreWater = true
+
+			local BoatParams = OverlapParams.new()
+			BoatParams.FilterType = Enum.RaycastFilterType.Include
+
+			local ListedFor, ListedAt = nil, 0
+
+			local function List(Character)
+				if ListedFor == Character and os.clock() - ListedAt < ListEvery then
+					return
+				end
+				ListedFor, ListedAt = Character, os.clock()
+
+				local Include = CollectionService:GetTagged("Water Part")
+				local Exclude = table.clone(Include)
+
+				-- terrain water counts too, as in the game's own water test (Placed Explosive isWaterHit)
+				table.insert(Include, workspace.Terrain)
+
+				local Map = workspace:FindFirstChild("Map")
+				local Water = Map and Map:FindFirstChild("Water")
+				if Water then
+					table.insert(Include, Water)
+				end
+				WaterParams.FilterDescendantsInstances = Include
+
+				table.insert(Exclude, Character.Instance)
+				for _, Name in { "Effects", "Characters", "Zombies", "Corpses" } do
+					local Folder = workspace:FindFirstChild(Name)
+					if Folder then
+						table.insert(Exclude, Folder)
+					end
+				end
+				SolidParams.FilterDescendantsInstances = Exclude
+			end
+
+			-- the height of the water's surface at Position, nil when there is none under it
+			local function WaterTop(Position)
+				local From = Position + Vector3.new(0, 8, 0)
+
+				-- the water folder holds other parts than water, they are passed through (as Libraries/Throwables does)
+				for _ = 1, 4 do
+					local Hit = workspace:Raycast(From, Vector3.new(0, -500, 0), WaterParams)
+					if not Hit then
+						return nil
+					end
+
+					if
+						Hit.Material == Enum.Material.Water
+						or Hit.Instance:HasTag("Water Part")
+						or Hit.Instance.Name == "Water"
+					then
+						return Hit.Position.Y
+					end
+
+					if Hit.Instance == workspace.Terrain then
+						return nil
+					end
+
+					From = Vector3.new(From.X, Hit.Position.Y - 0.05, From.Z)
+				end
+
+				return nil
+			end
+
+			-- a ray that sees what a character can stand on or bump into, water and our own floor left out
+			local function Solid(From, Direction)
+				return workspace:Raycast(From, Direction, SolidParams)
+			end
+
+			-- where the floor goes: Sink under the surface, but never into the ground under it
+			local function FloorTop(Surface, GroundY)
+				local Top = Surface - States["Misc/WaterWalk/Sink"].Value
+				return if GroundY then math.max(Top, GroundY + 0.1) else Top
+			end
+
+			-- the floor is not to shove a boat whose hull it passes through
+			local function Unhook()
+				local Vehicles = workspace:FindFirstChild("Vehicles")
+				if not Vehicles then
+					return
+				end
+
+				BoatParams.FilterDescendantsInstances = { Vehicles }
+
+				for _, Part in workspace:GetPartBoundsInBox(Floor.CFrame, Floor.Size + Vector3.new(4, 4, 4), BoatParams) do
+					if not Links[Part] then
+						local Link = Instance.new("NoCollisionConstraint")
+						Link.Part0 = Floor
+						Link.Part1 = Part
+						Link.Parent = Floor
+						Links[Part] = Link
+					end
+				end
+			end
+
+			local function Place(Position, Top, Ground)
+				local Effects = if Game.Missing then workspace else workspace:FindFirstChild("Effects")
+				if not Effects then
+					return Remove()
+				end
+
+				if not Floor then
+					Floor = Instance.new("Part")
+					Floor.Name = "Water" -- the game takes the footstep sound from the name (Libraries/Raycasting)
+					Floor.Size = Vector3.new(Width, 1, Width)
+					Floor.Anchored = true
+					Floor.CanCollide = true
+					Floor.CanTouch = false
+					Floor.CastShadow = false
+					Floor.Transparency = 1
+				end
+
+				-- the group of the floor under the water, which your character is known to collide with
+				local Group = if Ground then Ground.CollisionGroup else "Default"
+				if Floor.CollisionGroup ~= Group then
+					Floor.CollisionGroup = Group
+				end
+				Floor.CFrame = CFrame.new(Position.X, Top - 0.5, Position.Z)
+				Floor.Parent = Effects
+				Unhook()
+			end
+
+			local function Step()
+				if not States["Misc/WaterWalk/Enabled"].Value then
+					Since, Blocked = nil, false
+					return Remove()
+				end
+
+				local Current = Game.Classes.Players.get()
+				local Character = Current and Current.Character
+				local Root = Character and Character.RootPart
+
+				if Character ~= Owner then
+					Owner, Since, WalkedAt, Blocked = Character, nil, -math.huge, false
+				end
+
+				if not Root or not Root.Parent or Character.Health:Get() <= 0 then
+					Since = nil
+					return Remove()
+				end
+
+				if Character.Rubberbanding then
+					if not Blocked and os.clock() - WalkedAt < PutBackWithin then
+						Blocked = true
+						local Height = if Over
+							then string.format(" You were %.1f studs above the floor under the water.", Over)
+							else ""
+						Base.Notify(
+							`Walk On Water: the server put you back.{Height} A higher Sink may pass. It starts again once you have stood on land.`,
+							"info"
+						)
+					end
+
+					Since = nil
+					return Remove()
+				end
+
+				-- something else has you: the game's teleport or spawn, a seat, a ladder, a vault, or fly
+				if
+					Root.Anchored
+					or Character.Sitting
+					or Character.Vehicle
+					or Character.Climbing
+					or Character.Mounting
+					or Character.Dismounting
+					or Character.Vaulting
+					or (Game.Flying and Game.Flying())
+				then
+					Since, WalkedAt = nil, -math.huge
+					return Remove()
+				end
+
+				-- how high the root part of a standing character is above the floor
+				local Stand = Character.Humanoid.HipHeight + Root.Size.Y / 2
+				local Position = Root.Position
+				local Feet = Position.Y - Stand
+
+				List(Character)
+				local Hit = Solid(Position, Vector3.new(0, -500, 0))
+				local Ground = Hit and Hit.Instance
+				local GroundY = Hit and Hit.Position.Y
+				local Grounded = GroundY ~= nil and Feet - GroundY < 0.5
+
+				local Vehicles = workspace:FindFirstChild("Vehicles")
+				if Ground and Vehicles and Ground:IsDescendantOf(Vehicles) then
+					-- standing on a boat is left alone, one passing under you is not a floor
+					if Grounded then
+						Since = nil
+						return Remove()
+					end
+					Ground, GroundY = nil, nil
+				end
+
+				local Surface = WaterTop(Position)
+
+				-- dry land, or no water
+				if not Surface or (GroundY and GroundY >= Surface - 0.1) then
+					if Grounded then
+						Blocked = false
+					end
+					Since = nil
+					return Remove()
+				end
+
+				if Blocked then
+					return Remove()
+				end
+
+				local Top = FloorTop(Surface, GroundY)
+
+				-- a long fall ends in the water as it always does: the game plays no hard landing in water, and on a floor it would
+				local Limit = Game.Configs.Globals.FallDamageStart
+				if Limit and Character.MoveState == "Falling" and Character.FallingStarted - (Top + Stand) > Limit then
+					Since = nil
+					return Remove()
+				end
+
+				local Under = Floor ~= nil and Floor.Parent ~= nil
+
+				if Feet < Top - 0.05 and not (Under and Feet >= Top - Snap) then
+					-- under a pier, or inside something that reaches below the water: nothing is put into you
+					local Rise = Top + HeadRoom - Position.Y
+					if Rise > 0 and Solid(Position, Vector3.new(0, Rise, 0)) then
+						Since = nil
+						return Remove()
+					end
+
+					if Feet < Top - Snap then
+						-- in the water: brought up once you have stood there a moment, not in the middle of a jump or a fall
+						if not Grounded then
+							Since = nil
+							return Remove()
+						end
+
+						Since = Since or os.clock()
+						if os.clock() - Since < SettleTime then
+							return Remove()
+						end
+
+						local Frame = Root.CFrame + Vector3.new(0, Top + Stand + 0.05 - Position.Y, 0)
+						Root.CFrame = Frame
+						Character.RenderCFrame = Frame
+						Root.AssemblyLinearVelocity *= Vector3.new(1, 0, 1)
+						Character.FallingStarted = Frame.Position.Y
+						Position, Feet = Frame.Position, Top + 0.05
+					end
+				end
+
+				Since = nil
+
+				if math.abs(Feet - Top) < Snap then
+					WalkedAt, Over = os.clock(), GroundY and Top - GroundY
+				end
+
+				Place(Position, Top, Ground)
+			end
+
+			Tracker.Connection(RunService.Heartbeat:Connect(Step))
+
+			-- whether this floor had you on the water a moment ago (Fly: that is a takeoff from your feet)
+			Game.OnWater = function()
+				return os.clock() - WalkedAt < 0.25
+			end
+
+			-- the height this floor would have you standing at below Position, nil where there would be none (Fly: what to set you
+			-- down on)
+			Game.WaterFloor = function(Position)
+				if not States["Misc/WaterWalk/Enabled"].Value or Blocked or not Owner then
+					return nil
+				end
+
+				List(Owner)
+				local Surface = WaterTop(Position)
+				local Hit = Surface and Solid(Position, Vector3.new(0, -500, 0))
+				local GroundY = Hit and Hit.Position.Y
+
+				if not Surface or (GroundY and GroundY >= Surface - 0.1) then
+					return nil
+				end
+
+				return FloorTop(Surface, GroundY)
+			end
+
+			Base.OnCleanup(function()
+				Game.OnWater, Game.WaterFloor = nil, nil
+				Remove()
+				if Floor then
+					Floor:Destroy()
+					Floor = nil
+				end
+			end)
+		end
+	end
+	function OnyxBundle.a_()
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+
+		return function()
+			local Tab = Base.Window:Tab({
+				Name = "Teleport",
+				Icon = "pin",
+			})
+
+			-- teleport
+			do
+				local Section = Tab:Section({ Name = "To Player", Icon = "globe", Side = 1, Needs = "Upvalues" })
+
+				-- the list's own button: kill you, and take you to the selected player once you have respawned, with the game's
+				-- own teleport. A jump right after a spawn is the one the server does not fight. Asked about every time, as it kills.
+				Section:PlayerList({
+					Name = "Teleport Players",
+					NoSave = true,
+					Actions = { "Teleport" },
+					Momentary = { "Teleport" },
+					Callback = function(Player)
+						-- nothing outside AR2 needs the respawn
+						if Game.Missing then
+							Game.Teleport.Visit(Player)
+							return
+						end
+
+						Base.Window:Dialog({
+							Title = "Teleport",
+							Text = "To get you there, this kills you first (it keeps trying until the fall counts), and you lose what you carry. "
+								.. "Once you have respawned you are taken to where the player is. Respawn yourself if you are not on Instant Respawn.",
+							Confirm = "Kill And Teleport",
+							Cancel = "Cancel",
+							Callback = function(Accepted)
+								if Accepted and Game.Teleport then
+									Game.Teleport.Visit(Player)
+								end
+							end,
+						})
+					end,
+				})
+			end
+
+			-- map teleport
+			do
+				local Section = Tab:Section({ Name = "To Map Spot", Icon = "globe", Side = 1, Needs = "Upvalues" })
+
+				Section:Toggle({
+					Name = "Click Map Teleport",
+					Default = false,
+					Tooltip = "Right click a spot or an event on the game's map (with this menu closed) to go there. It asks first, then kills you, and you lose what you carry. If your ping key is the right mouse button, hold Left Ctrl too.",
+					Warning = true,
+					Flag = "Misc/MapTeleport",
+				})
+			end
+
+			-- vehicle teleport
+			do
+				local Section = Tab:Section({ Name = "To Vehicle", Icon = "globe", Side = 2, Needs = "Upvalues" })
+
+				local Names = {}
+				for _, Entry in (if Game.Teleport then Game.Teleport.Vehicles() else {}) do
+					table.insert(Names, Entry.Label)
+				end
+
+				local Chosen = Section:Dropdown({
+					Name = "Vehicle",
+					Options = Names,
+					Default = Names[1],
+					Empty = "No vehicles found",
+					Multi = false,
+					NoSave = true,
+					MaxRows = 8,
+					Tooltip = "Every vehicle in the world. The list refreshes while the menu is open.",
+				})
+				Game.VehicleDropdown = Chosen
+
+				local function Pick()
+					if not Game.Teleport then
+						return nil
+					end
+
+					for _, Entry in Game.Teleport.Vehicles() do
+						if Entry.Label == Chosen.Value then
+							return Entry.Model
+						end
+					end
+
+					Base.Notify("Pick a vehicle first.", "info")
+					return nil
+				end
+
+				Section:Button({
+					Name = "Kill And Teleport To Vehicle",
+					Tooltip = "Kills you first, then you spawn at the vehicle. A jump right after a spawn is the one the server does not fight. You lose what you carry.",
+					Callback = function()
+						local Model = Pick()
+						if not Model then
+							return
+						end
+						if Game.Missing then
+							Game.Teleport.VisitVehicle(Model)
+							return
+						end
+
+						Base.Window:Dialog({
+							Title = "Teleport To Vehicle",
+							Text = "This kills you first (it keeps trying until the fall counts), and you lose what you carry. "
+								.. "Once you have respawned you are taken to the vehicle.",
+							Confirm = "Kill And Teleport",
+							Cancel = "Cancel",
+							Callback = function(Accepted)
+								if Accepted and Game.Teleport then
+									Game.Teleport.VisitVehicle(Model)
+								end
+							end,
+						})
+					end,
+				})
+
+				Base.OnCleanup(function()
+					Game.VehicleDropdown = nil
+				end)
+			end
+
+			-- respawn
+			do
+				local Section = Tab:Section({ Name = "Respawn", Icon = "reset", Side = 2 })
+
+				local Fast = Section:Toggle({
+					Name = "Instant Respawn",
+					Default = false,
+					Description = "Replaces the death screen: you respawn as soon as you die, looking at your body until you are back. You do not see who killed you, and how soon you return is up to the server.",
+					Flag = "Misc/FastRespawn",
+				})
+				Fast:Settings():Slider({
+					Name = "Death Camera",
+					Min = 0.5,
+					Max = 5,
+					Default = 0.5,
+					Decimals = 1,
+					Suffix = " s",
+					Tooltip = "How long you stay on your body before the respawn is asked for.",
+					Flag = "Misc/FastRespawn/Delay",
+				})
+
+				Section:Toggle({
+					Name = "Auto Fix Loading Screen",
+					Default = true,
+					Description = "If the loading screen stays up after you spawn, clears it. With no character for a while it opens the Play menu.",
+					Flag = "Misc/AutoFixLoading",
+				})
+				Section:Button({
+					Name = "Fix Respawn Screen",
+					Tooltip = "For when you are stuck on the loading screen after dying. Clears it, and if you have no character, opens the Play menu so you can spawn again.",
+					Callback = function()
+						if Game.FixRespawn then
+							Game.FixRespawn()
+						end
+					end,
+				})
+
+				Section:Toggle({
+					Name = "Respawn Teleport",
+					Default = false,
+					Tooltip = "After you die and respawn, moves you back to where you died. The server may refuse a jump that far.",
+					Warning = true,
+					Needs = "Upvalues",
+					Flag = "Misc/Respawn/Enabled",
+				})
+				Section:Slider({
+					Name = "Fall Height",
+					Min = 100,
+					Max = 1500,
+					Default = 300,
+					Suffix = " st",
+					Tooltip = "How high you are thrown. A smaller jump is less likely to be rubberbanded, a bigger fall hurts more.",
+					Flag = "Misc/Kill/Height",
+				})
+				Section:Slider({
+					Name = "Fall Speed",
+					Min = 100,
+					Max = 800,
+					Default = 400,
+					Suffix = " st/s",
+					Tooltip = "How fast you are thrown down, and the least speed you keep until you land. Faster kills sooner and in fewer tries, a speed the server will not accept is rubberbanded.",
+					Flag = "Misc/Kill/Speed",
+				})
+				Section:Button({
+					Name = "Force Kill",
+					Tooltip = "Throws you far up and lets you fall, trying again when the server puts you back. The game has no way to die on request.",
+					Callback = function()
+						Base.Window:Dialog({
+							Title = "Force Kill",
+							Text = "You will be thrown into the air and fall, again and again (up to 10 times) until it counts and you die. "
+								.. "You lose what you carry. Get out of any vehicle first.",
+							Confirm = "Kill Me",
+							Cancel = "Cancel",
+							Callback = function(Accepted)
+								if Accepted and Game.Teleport then
+									Game.Teleport.Kill()
+								end
+							end,
+						})
+					end,
+				})
+			end
+		end
+	end
+	function OnyxBundle.a0()
+		local GuiService = game:GetService("GuiService")
+		local UserInputService = game:GetService("UserInputService")
+		local Base = OnyxBundle.load("aa")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
+		local States = Base.Flags
+
+		-- a right click is the one button neither the map (Interface/Map.lua: left drags, the wheel zooms) nor the character
+		-- does anything with while the map is open (aiming is refused there, Classes/Characters.lua setAimInput)
+		local Button = Enum.UserInputType.MouseButton2
+		local Slack, Longest = 6, 0.5 -- pixels and seconds: more than this is not a click
+		local Stand = 3 -- the root's height above the floor, well inside the 10 studs the game's spawn looks for ground in
+		local Sky = 5000 -- above anything on the map
+		local Source, Weight = "Onyx Map Teleport", 100 -- our request to the game's map loader, weighed as its teleport's
+		local LoadWait = 15
+
+		return function()
+			local Stopped, Busy = false, false
+			local Press, Pending, Held
+
+			-- calls into the game are made on a thread of their own, as a thread that has run the game's code can lose the
+			-- access the menu needs
+			local function InGame(Callback, ...)
+				local Results
+
+				task.spawn(function(...)
+					Results = table.pack(pcall(Callback, ...))
+				end, ...)
+
+				if not Results then
+					return nil
+				end
+
+				if not Results[1] then
+					warn(`[Onyx] map teleport: {Results[2]}`)
+					return nil
+				end
+
+				return table.unpack(Results, 2, Results.n)
+			end
+
+			local function Current()
+				local Player = Game.Classes.Players.get()
+				return Player and Player.Character
+			end
+
+			local function Alive(Character)
+				return Current() == Character and Character.Health:Get() > 0
+			end
+
+			-- what was clicked
+			local function Inside(Object, Point)
+				local Corner, Size = Object.AbsolutePosition, Object.AbsoluteSize
+				return Point.X >= Corner.X
+					and Point.Y >= Corner.Y
+					and Point.X <= Corner.X + Size.X
+					and Point.Y <= Corner.Y + Size.Y
+			end
+
+			-- The world point under the pointer, asked of the map as a ping asks it (GetWorldPointAt), and nil off the map. On
+			-- an event's marker it is the event's own place and name: the marker sits at getMapPos of it ("Add Map Marker").
+			local function Picked(Mouse)
+				return InGame(function()
+					local Map = Game.Interface.Map
+					local Point = Map:GetWorldPointAt(Mouse)
+
+					if not Point then
+						return nil
+					end
+
+					local Pointer = Mouse - GuiService:GetGuiInset()
+					local DragBin = Map.Gui:FindFirstChild("DragBin", true)
+					local Marker, Text, Nearest = nil, nil, math.huge
+
+					for _, Child in (if DragBin then DragBin:GetChildren() else {}) do
+						-- only the event markers have a text with a bright copy of it
+						local Label = Child:FindFirstChild("TextLabel")
+
+						if
+							Label
+							and Label:FindFirstChild("Bright")
+							and Child.Visible
+							and (Inside(Child, Pointer) or Inside(Label, Pointer))
+						then
+							local Away = (Child.AbsolutePosition + Child.AbsoluteSize * Child.AnchorPoint - Pointer).Magnitude
+
+							if Away < Nearest then
+								Marker, Text, Nearest = Child, Label.Text, Away
+							end
+						end
+					end
+
+					if not Marker then
+						return Point, nil
+					end
+
+					-- the game's projection is a straight line each way, so two points of it give it backwards
+					local Zero, Far = Map.getMapPos(Vector3.zero), Map.getMapPos(Vector3.new(10000, 0, 10000))
+					local At = Marker.Position
+					local Event = Vector3.new(
+						(At.X.Scale - Zero.X) / (Far.X - Zero.X) * 10000,
+						0,
+						(At.Y.Scale - Zero.Y) / (Far.Y - Zero.Y) * 10000
+					)
+
+					Text = string.gsub(string.gsub(Text, "<[^>]->", ""), "%s+", " ")
+					return Event, string.match(Text, "^%s*(.-)%s*$")
+				end)
+			end
+
+			-- where you would stand there
+			-- the ground is Map.Elements and Map.Terrain, what the game's own spawn and teleport wait for
+			local function GroundAt(Spot)
+				local Map = workspace.Map
+				local Params = RaycastParams.new()
+				Params.FilterType = Enum.RaycastFilterType.Include
+				Params.FilterDescendantsInstances = { Map.Elements, Map.Terrain }
+				Params.RespectCanCollide = true
+
+				local From, Down = Vector3.new(Spot.X, Sky, Spot.Z), Vector3.new(0, -2 * Sky, 0)
+				local Floor = workspace:Raycast(From, Down, Params)
+
+				if not Floor then
+					return nil, "There is no ground there."
+				end
+
+				local Water = Map:FindFirstChild("Water")
+
+				if Water then
+					local Wet = RaycastParams.new()
+					Wet.FilterType = Enum.RaycastFilterType.Include
+					Wet.FilterDescendantsInstances = { Water }
+
+					local Surface = workspace:Raycast(From, Down, Wet)
+
+					if Surface and Surface.Position.Y > Floor.Position.Y + Stand then
+						return nil, "That spot is water."
+					end
+				end
+
+				if Floor.Normal.Y < 0.6 then
+					return nil, "That spot is too steep to stand on."
+				end
+
+				return Floor.Position + Vector3.new(0, Stand, 0)
+			end
+
+			-- Asks the game's map loader (World:Set, what its teleport asks) for the area around a point. Callback runs the
+			-- moment it is there, before anything else can load another, or with false when it did not come. Returns a wait.
+			local function Load(Point, Callback)
+				local Finished = false
+
+				local function Finish(Loaded)
+					if Finished then
+						return
+					end
+					Finished = true
+
+					local Ok, Error = pcall(Callback, Loaded)
+					if not Ok then
+						warn(`[Onyx] map teleport: {Error}`)
+					end
+				end
+
+				local Asked = InGame(function()
+					Game.Libraries.World:Set(Point, Source, Weight, true):Connect(function()
+						Finish(true)
+					end)
+					return true
+				end)
+
+				if Asked then
+					task.delay(LoadWait, Finish, false)
+				else
+					Finish(false)
+				end
+
+				return function()
+					while not Finished do
+						task.wait()
+					end
+				end
+			end
+
+			-- puts your own surroundings back and only then lets go of you
+			local function Release()
+				local Hold = Held
+				if not Hold then
+					return nil
+				end
+				Held = nil
+
+				local function Free()
+					if Hold.Root.Parent then
+						Hold.Root.Anchored = Hold.Anchored
+					end
+					Hold.Teleport.Hold(false)
+				end
+
+				-- dead, the spawn loads its own area, which this must not replace
+				if not Alive(Hold.Character) then
+					Free()
+					return nil
+				end
+
+				return Load(Hold.Root.Position, Free)
+			end
+
+			-- go
+			-- The spot is looked at before you are killed: its area is loaded and the floor found, and with no floor nothing is
+			-- done. Loading it unloads the buildings around you, so you are held in place until they are back.
+			local function Go(Spot, Name, Asked)
+				local Character, Teleport = Current(), Game.Teleport
+
+				if Busy or Stopped or not States["Misc/MapTeleport"].Value then
+					return
+				end
+
+				if not Teleport then
+					Base.Notify("The teleport is not ready yet.", "info")
+					return
+				elseif not Character or not Character.RootPart or Character.Health:Get() <= 0 then
+					Base.Notify("Spawn in first.", "info")
+					return
+				elseif Character ~= Asked then
+					-- the question was about the life you had then, and what you carried in it
+					Base.Notify("You died since you asked, pick the spot again.", "info")
+					return
+				elseif Character.Sitting or Character.Vehicle then
+					Base.Notify("Get out of the vehicle first.", "info")
+					return
+				end
+
+				Busy = true
+				Base.Notify("Looking at that spot. Nothing is lost yet.", "info")
+
+				local Root = Character.RootPart
+				Held = { Character = Character, Teleport = Teleport, Root = Root, Anchored = Root.Anchored }
+				Teleport.Hold(true)
+				Root.Anchored = true
+				Root.AssemblyLinearVelocity = Vector3.zero
+
+				local Loaded, Point, Problem = false, nil, nil
+
+				Load(Spot, function(Arrived)
+					Loaded = Arrived
+					if Arrived then
+						Point, Problem = GroundAt(Spot)
+					end
+				end)()
+
+				local Wait = Release()
+				if Wait then
+					Wait()
+				end
+				Busy = false
+
+				if Stopped or not States["Misc/MapTeleport"].Value then
+					return
+				end
+
+				if not Alive(Character) then
+					Base.Notify("You died first, the teleport is off.", "info")
+				elseif not Loaded then
+					Base.Notify("The map there did not load, nothing was done.", "info")
+				elseif not Point then
+					Base.Notify(`{Problem or "That spot could not be read."} Nothing was done.`, "info")
+				else
+					Teleport.VisitPoint(Point, if Name then `the {Name}` else "that spot")
+				end
+			end
+
+			-- ask
+			-- the game's own map toggle. Opening it puts away the inventory and binoculars, so with either out it is left shut.
+			local function SetMap(Character, Open)
+				InGame(function()
+					if
+						Open
+						and (
+							Game.Libraries.Interface:IsVisible("MainMenu")
+							or (Character.BinocularsEnabled or "") ~= ""
+						)
+					then
+						return
+					end
+
+					Character:RunInputActionIf("MapToggle", true, Open)
+				end)
+			end
+
+			-- The map is closed for the question: its cursor is drawn under the menu. Cancel brings it back.
+			local function Confirm(Spot, Name)
+				local Character = Current()
+
+				if Stopped or not Character or not Character.RootPart then
+					return
+				end
+
+				if Pending then
+					Pending.Close()
+					Pending = nil
+				end
+
+				local Away = (Spot - Character.RootPart.Position) * Vector3.new(1, 0, 1)
+
+				SetMap(Character, false)
+				Base.Window:SetVisible(true)
+
+				Pending = Base.Window:Dialog({
+					Title = if Name then "Teleport To Event" else "Teleport To Map Spot",
+					Text = (if Name then `{Name}, ` else "The spot you clicked, ")
+						.. `{math.floor(Away.Magnitude + 0.5)} studs away.\n\n`
+						.. "This kills you first (it keeps trying until the fall counts), and you lose what you carry. "
+						.. "Once you have respawned you are taken there, on top of whatever is there, a roof included. "
+						.. "Respawn yourself if you are not on Instant Respawn.",
+					Confirm = "Kill And Teleport",
+					Cancel = "Cancel",
+					Callback = function(Accepted)
+						Pending = nil
+						Base.Window:SetVisible(false)
+
+						if Accepted then
+							task.spawn(Go, Spot, Name, Character)
+						elseif Alive(Character) then
+							SetMap(Character, true)
+						end
+					end,
+				})
+			end
+
+			-- the click
+			local function Listening()
+				if
+					not States["Misc/MapTeleport"].Value
+					or Busy
+					or Base.Window.Visible
+					or GuiService.MenuIsOpen
+					or (Base.Window.ActiveDialog and Base.Window.ActiveDialog ~= Pending)
+					or UserInputService:GetFocusedTextBox()
+					or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) -- dragging the map
+				then
+					return false
+				end
+
+				return InGame(function()
+					-- someone whose ping key is this button pings with it, and teleports with Left Ctrl held
+					local Ping = Game.Configs.Keybinds.Character.Ping
+					if Ping and Ping.Key == Button and not UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+						return false
+					end
+
+					return Game.Libraries.Interface:IsVisible("Map") and not Game.Interface.RadialMenu:IsBusy()
+				end) == true
+			end
+
+			Tracker.Connection(UserInputService.InputBegan:Connect(function(Input)
+				if Input.UserInputType == Button then
+					Press = if Listening() then { At = UserInputService:GetMouseLocation(), Time = os.clock() } else nil
+				end
+			end))
+
+			Tracker.Connection(UserInputService.InputEnded:Connect(function(Input)
+				local Began = Press
+
+				if Input.UserInputType ~= Button or not Began then
+					return
+				end
+				Press = nil
+
+				local Mouse = UserInputService:GetMouseLocation()
+
+				if (Mouse - Began.At).Magnitude > Slack or os.clock() - Began.Time > Longest or not Listening() then
+					return
+				end
+
+				local Spot, Name = Picked(Mouse)
+
+				if Spot then
+					-- after the game has had the button's release too
+					task.defer(Confirm, Spot, Name)
+				end
+			end))
+
+			Base.OnCleanup(function()
+				Stopped, Press = true, nil
+
+				-- you are let go first, whatever becomes of the dialog
+				Release()
+
+				if Pending then
+					Pending.Close()
+					Pending = nil
+				end
+			end)
+		end
+	end
+	function OnyxBundle.a1()
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+
+		-- Everything here works only from the driver's seat: that is when the game gives you control of the vehicle's physics.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Vehicle",
+				Icon = "car",
+			})
+
+			-- fly
+			do
+				local Section = Tab:Section({ Name = "Vehicle Fly", Icon = "globe", Side = 1 })
+
+				local Fly = Section:Toggle({
+					Name = "Vehicle Fly",
+					Default = false,
+					KeybindName = "Vehicle Fly",
+					Tooltip = "W and S fly where you look, A and D sideways, Space up, Left Control down. The server may notice a flying vehicle.",
+					Warning = true,
+					Flag = "Misc/Vehicle/Fly/Enabled",
+				})
+				Section:Slider({
+					Name = "Fly Speed",
+					Min = 10,
+					Max = 1000,
+					Default = 80,
+					Suffix = " st/s",
+					Tooltip = "How fast the vehicle flies.",
+					Flag = "Misc/Vehicle/Fly/Speed",
+				})
+				Section:Slider({
+					Name = "Ramp Time",
+					Min = 0.1,
+					Max = 5,
+					Default = 1.5,
+					Decimals = 1,
+					Suffix = " s",
+					Tooltip = "How long going from standing still to full speed takes, and the same to stop. Applies with Safe Flight off too. The server hurt the engine when the vehicle stopped dead from a very high speed, so a longer time is gentler.",
+					Flag = "Misc/Vehicle/Fly/Ramp",
+				})
+
+				local Limit = Section:Toggle({
+					Name = "Height Limit",
+					Default = true,
+					Tooltip = "Keeps the vehicle from rising more than this far above the ground, and brings it back down if it is higher. In case the server cannot take a vehicle that high.",
+					Flag = "Misc/Vehicle/Fly/Limit",
+				})
+				Section:Slider({
+					Name = "Max Height",
+					Min = 5,
+					Max = 300,
+					Default = 20,
+					Suffix = " st",
+					Tooltip = "How far above the ground the vehicle may go.",
+					Flag = "Misc/Vehicle/Fly/Height",
+				})
+				Section:Toggle({
+					Name = "Lower On Damage",
+					Default = true,
+					Tooltip = "When the vehicle is hurt while flying, lowers Max Height by a third (down to 5), at most every few seconds, and brings it down to that height. Keeps lowering until the hits stop.",
+					Flag = "Misc/Vehicle/Fly/LowerOnHit",
+				})
+				Section:Toggle({
+					Name = "Safe Flight",
+					Default = false,
+					Tooltip = "Stops in front of walls and the ground instead of hitting them, turns gently and lands softly when you turn fly off. Hard impacts and sudden stops are what wreck a vehicle.",
+					Flag = "Misc/Vehicle/Fly/Safe",
+				})
+				Section:Toggle({
+					Name = "Suppress Vehicle Step",
+					Default = false,
+					Tooltip = "Stops the game's own driving step while you fly. The game moves the wheels, steers and adds drag to your vehicle every frame. Off for the length of the flight, the wheels stand still and nothing drags on it. It is switched back on when you land or leave the seat.",
+					Flag = "Misc/Vehicle/Fly/NoStep",
+				})
+			end
+
+			-- handling
+			do
+				local Section = Tab:Section({ Name = "Handling", Icon = "gear", Side = 2 })
+
+				Section:Slider({
+					Name = "Top Speed",
+					Min = 0.5,
+					Max = 5,
+					Default = 1,
+					Decimals = 1,
+					Suffix = "x",
+					Tooltip = "Multiplies the top speed, forwards and in reverse. The server may notice speeds the vehicle cannot reach.",
+					Warning = true,
+					Flag = "Misc/Vehicle/Speed",
+				})
+				Section:Slider({
+					Name = "Acceleration",
+					Min = 0.5,
+					Max = 5,
+					Default = 1,
+					Decimals = 1,
+					Suffix = "x",
+					Tooltip = "Motor strength: how fast it gets up to speed and climbs hills.",
+					Warning = true,
+					Flag = "Misc/Vehicle/Torque",
+				})
+				Section:Slider({
+					Name = "Grip",
+					Min = 0.5,
+					Max = 3,
+					Default = 1,
+					Decimals = 1,
+					Suffix = "x",
+					Tooltip = "Tyre friction. Higher slides less in turns.",
+					Warning = true,
+					Flag = "Misc/Vehicle/Grip",
+				})
+				Section:Toggle({
+					Name = "All Terrain",
+					Default = false,
+					Tooltip = "Sand, mud and grass drive like a road.",
+					Warning = true,
+					Flag = "Misc/Vehicle/AllTerrain",
+				})
+				Section:Toggle({
+					Name = "Full Steering",
+					Default = false,
+					Tooltip = "Keeps the full turning angle at high speed.",
+					Warning = true,
+					Flag = "Misc/Vehicle/FullSteering",
+				})
+			end
+
+			-- utility
+			do
+				local Section = Tab:Section({ Name = "Driving Aids", Icon = "reset", Side = 2 })
+
+				Section:Toggle({
+					Name = "Keep Upright",
+					Default = false,
+					Tooltip = "Turns the vehicle back onto its wheels when it tips over.",
+					Warning = true,
+					Flag = "Misc/Vehicle/Upright",
+				})
+				Section:Toggle({
+					Name = "Always Drivable",
+					Default = false,
+					Tooltip = "Keeps the throttle working when the server says the vehicle can't drive, most likely no fuel or a broken engine. The server may notice.",
+					Warning = true,
+					Flag = "Misc/Vehicle/AlwaysDrivable",
+				})
+				Section:Toggle({
+					Name = "Ignore Tire Damage",
+					Default = false,
+					Tooltip = "Damaged wheels drive at full speed. Only the slowdown your own game applies is removed.",
+					Warning = true,
+					Needs = { "Hooks", "Upvalues" },
+					Flag = "Misc/Vehicle/NoTireDamage",
+				})
+				Section:Button({
+					Name = "Flip Upright",
+					Callback = function()
+						if Game.Vehicle then
+							Game.Vehicle.FlipUpright()
+						end
+					end,
+				})
+			end
+		end
+	end
+	function OnyxBundle.a2()
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local Base = OnyxBundle.load("aa")
-		local Hooks = OnyxBundle.load("aC")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Hooks = OnyxBundle.load("aP")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		-- How AR2 vehicles work (Classes/VehicleControler.lua):
@@ -35952,7 +37421,178 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.aX()
+	function OnyxBundle.a3()
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Inventory",
+				Icon = "bag",
+			})
+
+			-- auto loot
+			do
+				local Section = Tab:Section({ Name = "Auto Loot", Icon = "cube", Side = 1 })
+
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Auto Loot",
+					Tooltip = "Takes what you are short of from the ground and from searched containers in the inventory's list. Turn on Auto Search and Instant Interact to have them searched for you. The server decides what you get.",
+					Flag = "Misc/Loot/Enabled",
+				})
+				Section:Toggle({
+					Name = "Floor Loot",
+					Default = true,
+					Tooltip = "Also takes what lies on the ground nearby.",
+					Flag = "Misc/Loot/Ground",
+				})
+				local Upgrade = Section:Toggle({
+					Name = "Upgrade Weapons",
+					Default = true,
+					Tooltip = "Swaps a held gun for one that scores at least 10% higher.",
+					Flag = "Misc/Loot/Upgrade",
+				})
+				Section:Dropdown({
+					Name = "Rank By",
+					Options = { "Damage Per Second", "Damage Per Shot", "Muzzle Velocity" },
+					Default = "Damage Per Second",
+					Flag = "Misc/Loot/RankBy",
+				})
+				Section:Toggle({
+					Name = "Gear And Clothing",
+					Default = true,
+					Tooltip = "Fills empty clothing and bag slots, and takes perk gear you don't have.",
+					Flag = "Misc/Loot/Gear",
+				})
+				Section:Slider({ Name = "Magazines Per Gun", Min = 0, Max = 10, Default = 3, Flag = "Misc/Loot/Mags" })
+				Section:Slider({ Name = "Loose Rounds", Min = 0, Max = 500, Default = 90, Flag = "Misc/Loot/Rounds" })
+				Section:Slider({ Name = "Medical Items", Min = 0, Max = 20, Default = 3, Flag = "Misc/Loot/Meds" })
+				Section:Slider({ Name = "Food", Min = 0, Max = 10, Default = 2, Flag = "Misc/Loot/Food" })
+				Section:Slider({ Name = "Drinks", Min = 0, Max = 10, Default = 2, Flag = "Misc/Loot/Drinks" })
+				Section:Slider({
+					Name = "Spare Guns",
+					Min = 0,
+					Max = 5,
+					Default = 0,
+					Tooltip = "Extra guns to carry in your bags, to sell or hand out.",
+					Flag = "Misc/Loot/SpareGuns",
+				})
+				Section:Slider({
+					Name = "Grab Delay",
+					Min = 0.2,
+					Max = 3,
+					Default = 0.6,
+					Decimals = 1,
+					Suffix = "s",
+					Flag = "Misc/Loot/Delay",
+				})
+			end
+
+			-- interact
+			do
+				local Section = Tab:Section({ Name = "Interact", Icon = "key", Side = 1 })
+
+				local Instant = Section:Toggle({
+					Name = "Instant Interact",
+					Default = false,
+					Tooltip = "No hold time on interaction prompts. Containers in the inventory's list start searching with a click, with no need to hold, and keep searching if you let go. The server times the search itself, so it can still take a moment.",
+					Needs = "Hooks",
+					Flag = "Misc/InstantUse",
+				})
+				Section:Toggle({
+					Name = "Auto Search",
+					Default = false,
+					Tooltip = "Starts searching each container in the inventory's list by itself while the inventory is open, one after another. Needs Instant Interact on.",
+					Needs = { "Hooks", "Modules" },
+					Flag = "Misc/Interact/AutoSearch",
+				})
+
+				Section:Toggle({
+					Name = "Interact Through Walls",
+					Default = false,
+					Tooltip = "Prompts stay available behind walls.",
+					Flag = "Misc/Interact/Walls",
+				})
+				Section:Toggle({
+					Name = "No Inventory Blur",
+					Default = false,
+					Tooltip = "Keeps the world sharp behind the inventory.",
+					Flag = "Misc/Interact/NoBlur",
+				})
+
+				Section:Button({
+					Name = "Organize Inventory",
+					Callback = function()
+						Game.Inventory.Organize()
+					end,
+				})
+
+				Section:Button({
+					Name = "Drop Everything",
+					Confirm = "Drop all items?",
+					Callback = function()
+						Game.Inventory.DumpAll()
+					end,
+				})
+			end
+
+			-- auto consume
+			do
+				local Section = Tab:Section({ Name = "Auto Consume", Icon = "check", Side = 2 })
+
+				local Enabled = Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Auto Consume",
+					Tooltip = "Eats, drinks and heals for you when a bar drops low enough.",
+					Flag = "Misc/Consume/Enabled",
+				})
+				Enabled:Settings():Toggle({
+					Name = "Notify On Use",
+					Default = true,
+					Tooltip = "A notification each time something is used.",
+					Flag = "Misc/Consume/Notify",
+				})
+
+				Section:Slider({
+					Name = "Drink Below",
+					Min = 5,
+					Max = 95,
+					Default = 40,
+					Suffix = "%",
+					Tooltip = "Drinks when hydration drops under this.",
+					Flag = "Misc/Consume/Drink",
+				})
+				Section:Slider({
+					Name = "Eat Below",
+					Min = 5,
+					Max = 95,
+					Default = 40,
+					Suffix = "%",
+					Tooltip = "Eats when energy drops under this.",
+					Flag = "Misc/Consume/Eat",
+				})
+				Section:Slider({
+					Name = "Heal Below",
+					Min = 5,
+					Max = 95,
+					Default = 50,
+					Suffix = "%",
+					Tooltip = "Heals when health drops under this.",
+					Flag = "Misc/Consume/Heal",
+				})
+				Section:Toggle({
+					Name = "Use Medical Too",
+					Default = false,
+					Tooltip = "Heals with bandages and medical items, not only food and drink.",
+					Flag = "Misc/Consume/Medical",
+				})
+			end
+		end
+	end
+	function OnyxBundle.a4()
 		-- Works out where everything should sit in a set of inventory grids, and the order to move it there so that no move
 		-- lands on something still in the way. It knows nothing of the game: cells are counted from 1.
 		--
@@ -36361,15 +38001,15 @@ do
 
 		return Packing
 	end
-	function OnyxBundle.aY()
+	function OnyxBundle.a5()
 		local Lighting = game:GetService("Lighting")
 		local RunService = game:GetService("RunService")
 		local CollectionService = game:GetService("CollectionService")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Hooks = OnyxBundle.load("aC")
-		local Packing = OnyxBundle.load("aX")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Hooks = OnyxBundle.load("aP")
+		local Packing = OnyxBundle.load("a4")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local function GetCharacter()
@@ -37236,14 +38876,293 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aZ()
+	function OnyxBundle.a6()
+		local Base = OnyxBundle.load("aa")
+		local Game = OnyxBundle.load("ai")
+
+		-- Read by Tabs/Utility/Alerts.luau.
+		-- The menu's own watermark and hotkey list are switched in Settings > Menu, so they are not repeated here.
+		-- Rejoin and server hop are left out: AR2 servers are reserved servers, which a client cannot teleport into, and the
+		-- game's own "Return To Lobby" request is checked for who called it.
+		return function(self)
+			local Tab = Base.Window:Tab({
+				Name = "Utility",
+				Icon = "sliders",
+			})
+
+			-- session
+			do
+				local Section = Tab:Section({ Name = "Alerts", Icon = "gear", Side = 1 })
+				Section:Toggle({
+					Name = "Shot At Warning",
+					Default = false,
+					Color = Color3.fromRGB(255, 90, 60),
+					Tooltip = "An arrow and a notice when someone's shot passes close to your head. Squad mates and whitelisted players are left out.",
+					Needs = { "Upvalues", "Drawing" },
+					Flag = "Misc/ShotWarning",
+				})
+
+				Section:Toggle({
+					Name = "Join Alerts",
+					Default = false,
+					Tooltip = "A notification when someone joins or leaves.",
+					Flag = "Misc/JoinAlerts",
+				})
+				local Staff = Section:Toggle({
+					Name = "Staff Alert",
+					Default = true,
+					Tooltip = "A notification when a moderator, administrator, developer or tester is in your server, with their rank.",
+					Flag = "Misc/Staff/Alert",
+					Callback = function(Value)
+						-- switched on: look at everyone again and announce the staff who are here now
+						if Value and Game.StaffCheck then
+							Game.StaffCheck()
+						end
+					end,
+				})
+				local StaffSettings = Staff:Settings()
+				StaffSettings:Toggle({
+					Name = "Leave Server",
+					Default = false,
+					Tooltip = "Leaves the game as soon as one is found. Testers count too.",
+					Flag = "Misc/Staff/Leave",
+				})
+				StaffSettings:Toggle({
+					Name = "Unload On Detection",
+					Default = false,
+					Tooltip = "Unloads the script when one is found or already here. Testers count too.",
+					Flag = "Misc/Staff/Unload",
+				})
+
+				local Nearby = Section:Toggle({
+					Name = "Nearby Player Alert",
+					Default = true,
+					Tooltip = "A notification when a player comes within range. Squad mates are left out.",
+					Flag = "Misc/NearbyPlayer",
+				})
+				Nearby:Settings():Slider({
+					Name = "Range",
+					Min = 20,
+					Max = 500,
+					Default = 120,
+					Suffix = " st",
+					Tooltip = "How close a player has to get.",
+					Flag = "Misc/NearbyPlayer/Range",
+				})
+
+				local Low = Section:Toggle({
+					Name = "Low Health Alert",
+					Default = true,
+					Tooltip = "A notification when your health drops under the set share.",
+					Flag = "Misc/LowHealth",
+				})
+				Low:Settings():Slider({
+					Name = "Threshold",
+					Min = 5,
+					Max = 80,
+					Default = 35,
+					Suffix = "%",
+					Tooltip = "The share of full health.",
+					Flag = "Misc/LowHealth/Threshold",
+				})
+			end
+
+			-- auto ping
+			do
+				local Section = Tab:Section({ Name = "Auto Ping", Icon = "search", Side = 1 })
+				Section:Toggle({
+					Name = "Enabled",
+					Default = false,
+					KeybindName = "Auto Ping",
+					Tooltip = "Pings silent aim's target for your squad when you can see them, with the ping type you last used.",
+					Flag = "Combat/Ping/Enabled",
+				})
+				Section:Slider({
+					Name = "Max Distance",
+					Min = 50,
+					Max = 1000,
+					Default = 300,
+					Suffix = "st",
+					Flag = "Combat/Ping/Distance",
+				})
+				Section:Slider({
+					Name = "Interval",
+					Min = 1,
+					Max = 15,
+					Default = 4,
+					Suffix = "s",
+					Flag = "Combat/Ping/Interval",
+				})
+			end
+
+			-- privacy
+			do
+				local Section = Tab:Section({ Name = "Privacy", Icon = "user", Side = 1 })
+
+				local Hide = Section:Toggle({
+					Name = "Hide Name",
+					Default = false,
+					Tooltip = "Swaps your name in the game's and Roblox's menus, chat and player list. Only on your screen: everyone else still sees the real one.",
+					Flag = "Misc/Privacy",
+				})
+				Hide:Settings():Toggle({
+					Name = "Hide Avatar",
+					Default = true,
+					Tooltip = "Blanks your profile picture in the menus too. Your character looks the same.",
+					Flag = "Misc/Privacy/Avatar",
+				})
+				Section:Textbox({
+					Name = "Shown As",
+					Placeholder = "Player",
+					Default = "Player",
+					Tooltip = "The name shown in place of yours.",
+					Flag = "Misc/Privacy/Name",
+				})
+
+				local Others = Section:Toggle({
+					Name = "Hide Other Names",
+					Default = false,
+					Tooltip = "Everyone else shows as Player 1, Player 2 and so on, on your screen only. ESP and this menu too.",
+					Flag = "Misc/Privacy/Others",
+				})
+				Others:Settings():Toggle({
+					Name = "Hide Their Avatars",
+					Default = true,
+					Tooltip = "Blanks their profile pictures in the menus too.",
+					Flag = "Misc/Privacy/Faces",
+				})
+				Section:Toggle({
+					Name = "Hide Server Name",
+					Default = false,
+					Tooltip = "Hides this server's name, ID and location on your screen, so a video or stream does not give it away.",
+					Flag = "Misc/Privacy/Server",
+				})
+				Section:Toggle({
+					Name = "Invite Blocker",
+					Default = false,
+					Tooltip = "Declines squad invites as they arrive: no invite card, no sound, and the squad list stays closed.",
+					Needs = "Upvalues",
+					Flag = "Misc/InviteBlocker",
+				})
+			end
+
+			-- staff
+			do
+				local Section = Tab:Section({ Name = "Staff", Icon = "user", Side = 1 })
+
+				-- shows only players the lookup in Tabs/Utility/Alerts found a staff rank for, with the rank on their row. Not
+				-- saved in configs: it is who is here right now.
+				Game.StaffList = Section:PlayerList({
+					Name = "Staff",
+					Actions = {},
+					Search = false,
+					Height = 4 * 30 + 4,
+					Empty = "No staff in the server",
+					NoSave = true,
+					Filter = function(Player)
+						return Game.StaffRanks ~= nil and Game.StaffRanks[Player] ~= nil
+					end,
+					TagColors = {
+						Contractor = Color3.fromRGB(120, 170, 220),
+						Tester = Color3.fromRGB(120, 170, 220),
+						Moderator = Color3.fromRGB(240, 170, 80),
+						["Senior Moderator"] = Color3.fromRGB(240, 170, 80),
+						Administrator = Color3.fromRGB(230, 88, 88),
+						["Chief Administrator"] = Color3.fromRGB(230, 88, 88),
+						Developer = Color3.fromRGB(230, 88, 88),
+					},
+				})
+			end
+
+			-- spectate
+			do
+				local Section = Tab:Section({ Name = "Spectate", Icon = "user", Side = 2, Needs = "Hooks" })
+
+				-- spectating is on while Game.SpectateTarget is set: the Spectate button sets it and Stop clears it
+				Section:PlayerList({
+					Name = "Players",
+					Actions = { "Spectate" },
+					Momentary = { "Spectate" },
+					Callback = function(Player)
+						-- already watching someone: switching players needs no new warning
+						if Game.SpectateTarget then
+							Game.SpectateTarget = Player
+							return
+						end
+
+						Base.Window:Dialog({
+							Title = "Spectate",
+							Text = "Spectating loads the map around the other player while your own character stays where it is. "
+								.. "This can cause lag, missing or late rendering and brief frame drops, especially when they are far away. "
+								.. "Press Stop Spectating to bring your view back.",
+							Confirm = "Continue",
+							Cancel = "Cancel",
+							Callback = function(Accepted)
+								if Accepted then
+									Game.SpectateTarget = Player
+								end
+							end,
+						})
+					end,
+				})
+
+				Section:Segmented({
+					Name = "View",
+					Options = { "Third Person", "First Person" },
+					Default = "Third Person",
+					Tooltip = "Watch from behind them or through their eyes.",
+					Flag = "Misc/Spectate/View",
+				})
+				Section:Slider({
+					Name = "Distance",
+					Min = 4,
+					Max = 40,
+					Default = 12,
+					Suffix = "st",
+					Tooltip = "How far behind them the camera sits.",
+					Flag = "Misc/Spectate/Distance",
+					DependsOn = "Misc/Spectate/View",
+					DependsValue = "Third Person",
+				})
+
+				Section:Toggle({
+					Name = "Info Panel",
+					Default = true,
+					Tooltip = "Everything the server sends about them, on screen while you watch. Their inventory is not asked for.",
+					Flag = "Misc/Spectate/Info",
+				})
+
+				Base.SpectateCard = Base.Window:Card({
+					Title = "Spectating",
+					Icon = "user",
+					Width = 260,
+					Rows = 48,
+					LabelWidth = 104,
+					Top = 0.08,
+					Empty = "Not spectating anyone",
+					Shown = function()
+						return Base.Flags["Misc/Spectate/Info"].Value == true
+					end,
+				})
+
+				-- the list's own buttons only work with someone selected, this one always does
+				Section:Button({
+					Name = "Stop Spectating",
+					Callback = function()
+						Game.SpectateTarget = nil
+					end,
+				})
+			end
+		end
+	end
+	function OnyxBundle.a7()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local GuiService = game:GetService("GuiService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -37664,7 +39583,7 @@ do
 						Handlers["Load Character"] = Load
 					end
 				end)
-			else
+			elseif not Game.Missing then
 				warn("[Onyx] respawn: the game's load message was not found")
 			end
 
@@ -37898,1202 +39817,19 @@ do
 						Handlers["Prompt Invite To Squad"] = Invite
 					end
 				end)
-			else
+			elseif not Game.Missing then
 				warn("[Onyx] invite blocker: the game's invite handling was not found")
 			end
 		end
 	end
-	function OnyxBundle.a_()
-		local Players = game:GetService("Players")
-		local RunService = game:GetService("RunService")
-		local UserInputService = game:GetService("UserInputService")
-		local CollectionService = game:GetService("CollectionService")
-		local Base = OnyxBundle.load("aa")
-		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
-
-		-- Movement and action limits of the character (Classes/Characters.lua). Nothing here replaces a function of the game
-		-- with hookfunction: the game looks these up on the character, its signals, its springs and a library table each time
-		-- it uses them, so a function placed there takes its place and removing it puts the game's back. The animation side
-		-- (stagger, fall stun, flinch) is in Hooks.luau, on the RunAction hook that no recoil already uses.
-		return function(self)
-			local function GetCharacter()
-				local Current = Game.Classes.Players.get()
-				local Character = Current and Current.Character
-
-				if Character and not Character.Destroyed then
-					return Character
-				end
-
-				return nil
-			end
-
-			local function IsDown(Key)
-				if typeof(Key) ~= "EnumItem" then
-					return false
-				end
-
-				if Key.EnumType == Enum.KeyCode then
-					return UserInputService:IsKeyDown(Key)
-				end
-
-				return UserInputService:IsMouseButtonPressed(Key)
-			end
-
-			local function MenuOpen()
-				return Game.Libraries.Interface:IsVisible("MainMenu") == true
-			end
-
-			-- whether the player is asking to sprint, kept apart from the game's RunningInput: aiming and using an item turn
-			-- that off themselves
-			local SprintWanted = false
-			local FiredAt = 0
-
-			-- Some guns push you backwards while you fire (Firearm.lua adds KickbackWalk to MoveImpulses), which takes away from
-			-- the speed of a sprint forwards. Those pushes are taken out; the lunge of a melee swing is left alone.
-			local function DropKickback(Character)
-				local Item = Character.EquippedItem
-				local Kick = Item and Item.Type == "Firearm" and Item.KickbackWalk
-				local Impulses = Character.MoveImpulses
-
-				if not Kick or not Impulses then
-					return
-				end
-
-				for Index = #Impulses, 1, -1 do
-					if math.abs(Impulses[Index].Direction.Magnitude - Kick.Speed) < 1e-3 then
-						table.remove(Impulses, Index)
-					end
-				end
-			end
-
-			-- the game's own sprint rule: some held items only let you run forwards
-			local function CanRun(Character)
-				local Item = Character.EquippedItem
-
-				return not (
-					Item
-					and Item.CanTurnCharacter
-					and not Character.AtEaseInput
-					and Character.MoveVector.Z > -0.707
-				)
-			end
-
-			-- shooting with sprint held: the sprint speed is given to the spring whatever the game made of RunningInput
-			local function SprintShooting(Character)
-				return States["Misc/Actions/ShootSprint"].Value
-					and SprintWanted
-					and os.clock() - FiredAt < 0.4
-					and not (Character.Zooming or Character.CrouchingInput or Character.Climbing or Character.Sitting)
-					and not (Character.Shoving or Character.Staggered or Character.FallImpacting or Character.UsingItem == true and Character.EquippedItem and Character.EquippedItem.ConsumeConfig)
-					and Character.MoveVector.Magnitude > 0.01
-					and CanRun(Character)
-			end
-
-			-- The logic step turns the zoom off whenever there is no ground under you (in the air, up a ladder, in some seats),
-			-- with the aim button still down. This is what it would be on the ground: the same checks as characterLogicStep
-			-- (Classes/Characters.lua).
-			local function StillAiming(Character)
-				local Item = Character.EquippedItem
-
-				local Airborne = Character.MoveState == "Falling" and States["Misc/Actions/JumpAim"].Value
-				local OffGround = (Character.MoveState == "Climbing" or Character.MoveState == "Sitting")
-					and States["Misc/Actions/LadderEquip"].Value
-
-				if not ((Airborne or OffGround) and Character.AimingInput and Item and Item.AimFieldOfView) then
-					return false
-				end
-
-				-- sprinting takes you out of aim on the ground too, unless the gun cannot sprint in this direction
-				if
-					Character.RunningInput
-					and not (Item.CanTurnCharacter and not Character.AtEaseInput and Character.MoveVector.Z > -0.707)
-				then
-					return false
-				end
-
-				-- guns that leave aim while they work the next round
-				if Item.FireRateReloadingDisablesADS then
-					local Now = workspace:GetServerTimeNow()
-
-					if
-						(Item.FireRateReloadDisablesADSDelay or 0) < Now - Item.LastShot
-						and Now < Item.NextShotValid
-					then
-						return false
-					end
-				end
-
-				return true
-			end
-
-			local HoppedAt = 0 -- os.clock() of the last bunny hop
-
-			-- ladders and seats
-			-- Getting on a ladder or into a seat puts your item away, and the game then refuses to take one out (and, in a
-			-- seat, to reload). Both are lifted the same way, whatever the item: nothing is put away, so the server is never
-			-- told you let go of it, and the calls that refuse are made as if you stood on the ground.
-
-			-- runs Call with Character:Unequip doing nothing
-			local function KeepHeld(Character, Call, ...)
-				local Unequip = rawget(Character, "Unequip")
-
-				rawset(Character, "Unequip", function() end)
-				local Ok, Result = pcall(Call, ...)
-				rawset(Character, "Unequip", Unequip)
-
-				if not Ok then
-					error(Result, 0)
-				end
-
-				return Result
-			end
-
-			-- runs Call with the character neither on a ladder nor in a seat
-			local function Grounded(Character, Call, ...)
-				local Climbing, Mounting = Character.Climbing, Character.Mounting
-				local Dismounting, Sitting = Character.Dismounting, Character.Sitting
-
-				Character.Climbing, Character.Mounting, Character.Dismounting, Character.Sitting =
-					false, false, false, false
-				local Ok, Result = pcall(Call, ...)
-				Character.Climbing, Character.Mounting = Climbing, Mounting
-				Character.Dismounting, Character.Sitting = Dismounting, Sitting
-
-				if not Ok then
-					error(Result, 0)
-				end
-
-				return Result
-			end
-
-			local function OffGroundEquip(Character)
-				return States["Misc/Actions/LadderEquip"].Value
-					and (Character.Climbing or Character.Mounting or Character.Dismounting or Character.Sitting)
-			end
-
-			-- per character
-			-- MoveSpeedSpring:StepTo is given the walk speed the logic step worked out, right before the physics step writes it
-			-- to the humanoid, so that is where the speed is changed. The game's checks allow up to 30, and nothing here goes over
-			-- the game's own sprint speed.
-			local Wrapped = nil
-
-			local function Unwrap()
-				local Old = Wrapped
-				if not Old then
-					return
-				end
-				Wrapped = nil
-
-				-- the game empties a character when it destroys it (Characters.lua Destroy clears the table), so the spring and
-				-- the signal are the ones kept from when they were wrapped, not read off the character again
-				rawset(Old.Spring, "StepTo", nil)
-				rawset(Old.Falling, "Fire", nil)
-				rawset(Old.Character, "Equip", nil)
-				rawset(Old.Character, "TryClimbing", nil)
-				rawset(Old.Character, "TryVaulting", nil)
-				rawset(Old.Character, "SetSitting", nil)
-				Old.Actions.Reload = Old.Reload
-				pcall(function()
-					Old.Sprinting:Disconnect()
-				end)
-			end
-
-			local function Wrap(Character)
-				Unwrap()
-
-				local Spring = Character.MoveSpeedSpring
-				local Falling = Character.Falling
-				local StepTo = Spring.StepTo
-				local Fire = Falling.Fire
-
-				rawset(Spring, "StepTo", function(Self, Goal, ...)
-					local Speeds = Game.Configs.Character.MoveSpeeds
-
-					-- put back here, between the game turning it off and it telling the camera and animations that it changed
-					if StillAiming(Character) then
-						Character.Zooming = true
-					end
-
-					-- the camera is off flying: the keys move it, not you
-					if Game.FreeCamActive then
-						Goal = 0
-					elseif not Character.Rubberbanding then
-						if
-							States["Misc/Actions/InventoryMove"].Value
-							and MenuOpen()
-							and not (Character.Shoving or Character.Staggered or Character.FallImpacting)
-						then
-							local State = if Character.CrouchingInput
-								then "Crouching"
-								elseif Character.RunningInput then "Running"
-								else "Walking"
-							Goal = Speeds[State]
-						end
-
-						if
-							States["Misc/Actions/AimSprint"].Value
-							and Character.Zooming
-							and SprintWanted
-							and Character.MoveVector.Magnitude > 0.01
-						then
-							Goal = Speeds.Running
-						end
-
-						if SprintShooting(Character) and not MenuOpen() then
-							Goal = math.max(Goal, Speeds.Running)
-							DropKickback(Character)
-						end
-					end
-
-					return StepTo(Self, Goal, ...)
-				end)
-
-				-- the Falling signal is only listened to by the items: consumables, reloads and emotes stop after 0.7 s of fall
-				rawset(Falling, "Fire", function(Signal, ...)
-					-- fly keeps you in the fall state, which would cancel every reload and consumable
-					if States["Misc/Actions/UseFalling"].Value or (Game.Flying and Game.Flying()) then
-						return
-					end
-
-					return Fire(Signal, ...)
-				end)
-
-				local Equip = Character.Equip
-
-				rawset(Character, "Equip", function(Self, Item, ...)
-					if not OffGroundEquip(Self) then
-						return Equip(Self, Item, ...)
-					end
-
-					local Done = Grounded(Self, Equip, Self, Item, ...)
-
-					-- getting off a ladder puts back what was put away when you got on, which is no longer what you chose
-					if Done then
-						Self.ClimbingReEquip = nil
-					end
-
-					return Done
-				end)
-
-				local TryClimbing = Character.TryClimbing
-
-				rawset(Character, "TryClimbing", function(Self, ...)
-					-- flying: grabbing a ladder or vaulting halfway through a move puts your gun away, and fly cutting it short
-					-- leaves the gun not working
-					if Game.Flying and Game.Flying() then
-						return false
-					end
-
-					if not States["Misc/Actions/LadderEquip"].Value then
-						return TryClimbing(Self, ...)
-					end
-
-					local Climbed = KeepHeld(Self, TryClimbing, Self, ...)
-
-					-- nothing was put away, so there is nothing to take out again when you get off
-					if Climbed then
-						Self.ClimbingReEquip = nil
-					end
-
-					return Climbed
-				end)
-
-				local TryVaulting = Character.TryVaulting
-
-				rawset(Character, "TryVaulting", function(Self, ...)
-					if Game.Flying and Game.Flying() then
-						return false
-					end
-
-					return TryVaulting(Self, ...)
-				end)
-
-				-- the server calls this to seat you and to let you out, and both put your item away
-				local SetSitting = Character.SetSitting
-
-				rawset(Character, "SetSitting", function(Self, ...)
-					if not States["Misc/Actions/LadderEquip"].Value then
-						return SetSitting(Self, ...)
-					end
-
-					return KeepHeld(Self, SetSitting, Self, ...)
-				end)
-
-				-- a gun refuses to reload in a seat. The reload has decided that before it first waits for anything
-				local Actions = Character.Actions
-				local Reload = Actions.Reload
-
-				Actions.Reload = function(Self, ...)
-					if not OffGroundEquip(Self) then
-						return Reload(Self, ...)
-					end
-
-					return Grounded(Self, Reload, Self, ...)
-				end
-
-				SprintWanted = Character.RunningInput == true
-				Wrapped = {
-					Character = Character,
-					Spring = Spring,
-					Falling = Falling,
-					Actions = Actions,
-					Reload = Reload,
-					Sprinting = Character.SprintInputChanged:Connect(function(Value)
-						SprintWanted = Value == true
-					end),
-				}
-			end
-
-			-- instant vault
-			-- A vault lasts its animation time times the length modifier passed here (Climbing Gear uses it), and the animation
-			-- is played at one over it. A smaller modifier makes the whole vault faster.
-			local Vaulting = Game.Libraries.Vaulting
-			local Sequence = Vaulting.GetVaultSequence
-
-			Vaulting.GetVaultSequence = function(Self, Root, Height, Config, Ledge, High, Length, ...)
-				if States["Misc/Actions/InstantVault"].Value then
-					Length = (Length or 1) * 0.15
-				end
-
-				return Sequence(Self, Root, Height, Config, Ledge, High, Length, ...)
-			end
-
-			-- no swim limits
-			-- Swimming is nothing more than standing on a part tagged "Swim Surface": that tag is what unequips your item, stops
-			-- reloads and consumables and refuses aiming. It is taken off here, on your side only, and put back when turned off.
-			local Untagged = {}
-
-			local function Untag(Part)
-				if not Untagged[Part] then
-					Untagged[Part] = true
-					CollectionService:RemoveTag(Part, "Swim Surface")
-				end
-			end
-
-			local function Retag()
-				for Part in Untagged do
-					CollectionService:AddTag(Part, "Swim Surface")
-				end
-				table.clear(Untagged)
-			end
-
-			local function DrivingBoat()
-				local Character = GetCharacter()
-				if not Character or not Character.IsVehicleDriver or not Character.Vehicle then
-					return false
-				end
-
-				local Controller = Game.Classes.VehicleControler.get(Character.Vehicle)
-				return Controller ~= nil
-					and Controller.Config ~= nil
-					and Controller.Config.Physics ~= nil
-					and Controller.Config.Physics.BoatMode == true
-			end
-
-			local function ApplySwim()
-				if States["Misc/Actions/NoSwim"].Value and not DrivingBoat() then
-					for _, Part in CollectionService:GetTagged("Swim Surface") do
-						Untag(Part)
-					end
-				elseif next(Untagged) then
-					Retag()
-				end
-			end
-
-			-- instant aim
-			-- Aiming takes no time for the game's rules (spread uses the Zooming flag at once). What takes time is what you see:
-			-- the springs for the gun's pose (Handling.AimSpeed, Abstracts/Animators/Character) and for the field of view
-			-- (Handling.CameraZoom, Abstracts/Cameras/Character). Both are item data, made stiff here and put back.
-			local Stiffened = {} -- Handling table -> { AimSpeed, CameraZoom }
-
-			-- item data is frozen (Configs/ItemData): opened for the write and frozen again
-			local function Retune(Handling, AimSpeed, CameraZoom)
-				local Frozen = table.isfrozen(Handling)
-				if Frozen and not Support.Readonly then
-					return
-				end
-				if Frozen then
-					setreadonly(Handling, false)
-				end
-				Handling.AimSpeed, Handling.CameraZoom = AimSpeed, CameraZoom
-				if Frozen then
-					setreadonly(Handling, true)
-				end
-			end
-
-			local function RestoreHandling()
-				for Handling, Saved in Stiffened do
-					pcall(Retune, Handling, Saved[1], Saved[2])
-				end
-				table.clear(Stiffened)
-			end
-
-			local function ApplyAim(Character)
-				if not States["Misc/Actions/InstantAim"].Value then
-					if next(Stiffened) then
-						RestoreHandling()
-						-- the gun in your hands was tuned stiff: tune it again from the values put back
-						pcall(Character.Animator.RunAction, Character.Animator, "Refresh Tool Data")
-					end
-					return
-				end
-
-				local Item = Character.EquippedItem
-				local Handling = Item and Item.Handling
-
-				if not Handling or Stiffened[Handling] or not (Handling.AimSpeed and Handling.CameraZoom) then
-					return
-				end
-
-				local Saved = { Handling.AimSpeed, Handling.CameraZoom }
-				Retune(Handling, { 60, 1 }, { 60, 1 })
-				Stiffened[Handling] = Saved
-
-				-- the held item's springs were tuned when it came out: tune them again
-				Character.Animator:RunAction("Refresh Tool Data")
-
-				local Camera = Game.Libraries.Cameras:GetCamera("Character")
-				if Camera and Camera.FovSpring then
-					Camera.FovSpring:Retune(60, 1)
-				end
-			end
-
-			-- spider
-			-- Walking into a wall goes up it: while you press forwards and a ray from your waist, knees or feet hits something
-			-- solid ahead, the root is given upward speed. The feet ray keeps it going until you are over the edge.
-			local Heights = { 0, -1.4, -2.6 }
-
-			local function Climb(Character)
-				local Root = Character.RootPart
-				local Camera = workspace.CurrentCamera
-
-				if
-					Character.MoveVector.Z >= 0
-					or Character.Climbing
-					or Character.Sitting
-					or Character.Vehicle
-					or Character.Vaulting
-				then
-					return
-				end
-
-				local Look = Camera.CFrame.LookVector
-				local Flat = Vector3.new(Look.X, 0, Look.Z)
-				if Flat.Magnitude < 1e-3 then
-					return
-				end
-
-				local Params = RaycastParams.new()
-				Params.FilterType = Enum.RaycastFilterType.Exclude
-				Params.FilterDescendantsInstances = { Character.Instance, workspace:FindFirstChild("Effects") }
-				Params.RespectCanCollide = true
-
-				for _, Height in Heights do
-					if workspace:Raycast(Root.Position + Vector3.new(0, Height, 0), Flat.Unit * 2.5, Params) then
-						local Humanoid = Character.Humanoid
-						if Humanoid:GetState() == Enum.HumanoidStateType.Running then
-							Humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-						end
-
-						local Velocity = Root.AssemblyLinearVelocity
-						Root.AssemblyLinearVelocity =
-							Vector3.new(Velocity.X, States["Misc/Spider/Speed"].Value, Velocity.Z)
-						return
-					end
-				end
-			end
-
-			Tracker.Connection(RunService.Stepped:Connect(function()
-				local Character = GetCharacter()
-
-				if Character and Character.RootPart and States["Misc/Spider/Enabled"].Value then
-					Climb(Character)
-				end
-			end))
-
-			-- every frame, after the game's logic step (which runs on Stepped)
-			local Boosting = false
-
-			Game.SprintReport = function()
-				return Boosting
-			end
-
-			local function Step()
-				local Character = GetCharacter()
-				ApplySwim()
-
-				if not Character then
-					Boosting = false
-					Unwrap()
-					return
-				end
-
-				if not Wrapped or Wrapped.Character ~= Character then
-					Wrap(Character)
-				end
-
-				ApplyAim(Character)
-
-				local Binds = Game.Configs.Keybinds.Character
-				local Menu = MenuOpen()
-				local Busy = Character.Climbing or Character.Sitting or Character.Vehicle
-
-				-- inventory move
-				-- the movement code itself only reads the keys, but with the inventory open the key bindings may not reach it
-				-- and the walk speed is zero (handled on the spring above)
-				if States["Misc/Actions/InventoryMove"].Value and Menu and not UserInputService:GetFocusedTextBox() then
-					local X = (if IsDown(Binds.MoveRight.Key) then 1 else 0)
-						- (if IsDown(Binds.MoveLeft.Key) then 1 else 0)
-					local Z = (if IsDown(Binds.MoveBackwards.Key) then 1 else 0)
-						- (if IsDown(Binds.MoveForwards.Key) then 1 else 0)
-					Character.MoveVector = Vector3.new(X, 0, Z)
-
-					if Binds.Sprint.Mechanism.Value == "Hold" then
-						Character.RunningInput = IsDown(Binds.Sprint.Key)
-					end
-				end
-
-				-- sprinting
-				local Firing, Aiming = Character.UseItemInput, Character.AimingInput
-				local Item = Character.EquippedItem
-
-				if Firing and Item and Item.Type == "Firearm" then
-					FiredAt = os.clock()
-				end
-
-				-- Firing turns RunningInput off without saying so, while the player's own sprint key goes through
-				-- SprintInputChanged: that is what is followed, so a quick click does not lose the sprint.
-				if Binds.Sprint.Mechanism.Value == "Hold" then
-					SprintWanted = IsDown(Binds.Sprint.Key)
-				end
-
-				local Always = States["Misc/Actions/AlwaysSprint"].Value
-				if Always then
-					SprintWanted = not Character.CrouchingInput
-				end
-
-				local Moving = Character.MoveVector.Magnitude > 0.01
-
-				if not Busy and not Character.CrouchingInput then
-					if Aiming then
-						-- the game drops the zoom while sprinting, so while aiming it stays off and the speed is given by the
-						-- spring instead
-						if States["Misc/Actions/AimSprint"].Value then
-							Character.RunningInput = false
-						end
-					elseif SprintWanted and States["Misc/Actions/ShootSprint"].Value then
-						Character.RunningInput = true
-					elseif Always and Moving and not Firing then
-						Character.RunningInput = true
-					end
-				end
-
-				if SprintShooting(Character) then
-					DropKickback(Character)
-				end
-
-				Boosting = SprintShooting(Character)
-					or States["Misc/Actions/AimSprint"].Value and Character.Zooming and SprintWanted and Moving
-
-				-- bunny hop
-				-- Jump held: the game's own jump is asked for again as soon as you are back on your feet, without the pause it
-				-- puts between jumps. Speed is whatever you were walking or sprinting at, which the game keeps through the air.
-				-- Seats, ladders and vaults are left alone: there the jump key gets you out, or does nothing.
-				if
-					States["Misc/Actions/BunnyHop"].Value
-					and not Game.FreeCamActive
-					and not Busy
-					and not Menu
-					and not (Character.Mounting or Character.Vaulting or Character.Rubberbanding)
-					and not UserInputService:GetFocusedTextBox()
-					and IsDown(Binds.Jump.Key)
-				then
-					local State = Character.Humanoid:GetState()
-					local Standing = State == Enum.HumanoidStateType.Running
-						or State == Enum.HumanoidStateType.RunningNoPhysics
-						or State == Enum.HumanoidStateType.Landed
-
-					-- the short wait covers the frames where the humanoid has not left the ground yet
-					if Standing and os.clock() - HoppedAt > 0.2 then
-						HoppedAt = os.clock()
-						Character.JumpDebounce = 0
-						Character.JumpCharges = 0
-
-						local Ok, Problem = pcall(Character.Actions.Jump, Character, "Begin")
-						if not Ok then
-							warn("[Onyx] bunny hop: " .. tostring(Problem))
-						end
-					end
-				end
-
-				-- jump
-				-- the pause between jumps and the longer one after three in a fight
-				if Game.FreeCamActive then
-					Character.JumpDebounce = 1
-				elseif States["Misc/Actions/NoJumpCooldown"].Value then
-					Character.JumpDebounce = 0
-					Character.JumpCharges = 0
-				end
-			end
-
-			Tracker.Connection(RunService.Heartbeat:Connect(Step))
-
-			-- air jump
-			-- The game only jumps from the ground (Classes/Characters.lua attemptJump refuses in Freefall), so the second jump
-			-- is made here the way it makes the first one: the same power, the humanoid told to jump, and its animation. No jump
-			-- message is sent. Once until you are on something again.
-			local AirSince, AirJumped = nil, false
-			local Grounded = {
-				[Enum.HumanoidStateType.Running] = true,
-				[Enum.HumanoidStateType.RunningNoPhysics] = true,
-				[Enum.HumanoidStateType.Landed] = true,
-				[Enum.HumanoidStateType.Climbing] = true,
-				[Enum.HumanoidStateType.Seated] = true,
-				[Enum.HumanoidStateType.Swimming] = true,
-			}
-
-			Tracker.Connection(RunService.Heartbeat:Connect(function()
-				local Character = GetCharacter()
-				if not Character or Grounded[Character.Humanoid:GetState()] then
-					AirSince, AirJumped = nil, false
-				else
-					AirSince = AirSince or os.clock()
-				end
-			end))
-
-			-- an item that stops the game's own jump stops this one too
-			local function HandsFree(Character)
-				local Item = Character.EquippedItem
-				if not Item then
-					return true
-				end
-
-				if Item.BlocksJumpWhileHeld then
-					return false
-				end
-
-				return not (Item.BlocksJumpWhileUsed and (Character.UsingItem or Item.Reloading))
-			end
-
-			local function AirJump()
-				local Character = GetCharacter()
-				if not Character or AirJumped or not States["Misc/Actions/AirJump"].Value then
-					return
-				end
-
-				-- a moment in the air first, so the press that left the ground is not also the second jump
-				if not AirSince or os.clock() - AirSince < 0.15 then
-					return
-				end
-
-				if
-					Game.FreeCamActive
-					or (Game.Flying and Game.Flying())
-					or Character.Sitting
-					or Character.Vehicle
-					or Character.Climbing
-					or Character.Vaulting
-					or Character.Mounting
-					or Character.Rubberbanding
-					or (MenuOpen() and not States["Misc/Actions/InventoryMove"].Value)
-					or UserInputService:GetFocusedTextBox()
-					or not HandsFree(Character)
-				then
-					return
-				end
-
-				local Humanoid = Character.Humanoid
-				if Humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then
-					return
-				end
-
-				local Power = Game.Configs.Character.Jump.JumpPower
-				local Ok, Perk = pcall(function()
-					return Character:HasPerk("Athletic Gear")
-						and Game.Configs.PerkTuning("Athletic Gear").JumpPowerBoost
-				end)
-				if Ok and type(Perk) == "number" then
-					Power += Perk
-				end
-
-				AirJumped = true
-				Humanoid.JumpPower = Power
-				Humanoid.UseJumpPower = true
-				Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-				pcall(function()
-					Character.Animator:RunAction("Jump", Character.MoveState)
-				end)
-			end
-
-			Tracker.Connection(UserInputService.InputBegan:Connect(function(Input)
-				if
-					Input.KeyCode ~= Enum.KeyCode.Unknown
-					and Input.KeyCode == Game.Configs.Keybinds.Character.Jump.Key
-				then
-					AirJump()
-				end
-			end))
-
-			-- the jump action refuses while the inventory is open: for this one call the game is told it is shut
-			Tracker.Connection(UserInputService.InputBegan:Connect(function(Input)
-				if Input.KeyCode == Enum.KeyCode.Unknown or not States["Misc/Actions/InventoryMove"].Value then
-					return
-				end
-
-				local Character = GetCharacter()
-				if not Character or Input.KeyCode ~= Game.Configs.Keybinds.Character.Jump.Key then
-					return
-				end
-
-				-- the jump action leaves a vehicle when you are seated, which is not what a key pressed in a menu should do
-				if
-					not MenuOpen()
-					or UserInputService:GetFocusedTextBox()
-					or Character.Sitting
-					or Character.Climbing
-				then
-					return
-				end
-
-				local Interface = Game.Libraries.Interface
-				local IsVisible = Interface.IsVisible
-
-				Interface.IsVisible = function(Self, Name, ...)
-					if Name == "MainMenu" then
-						return false
-					end
-					return IsVisible(Self, Name, ...)
-				end
-
-				local Ok, Problem = pcall(function()
-					Character.Actions.Jump(Character, "Begin")
-					Character.Actions.Jump(Character, "End")
-				end)
-
-				Interface.IsVisible = IsVisible
-
-				if not Ok then
-					warn("[Onyx] inventory jump: " .. tostring(Problem))
-				end
-			end))
-
-			Base.OnCleanup(function()
-				Game.SprintReport = nil
-				Unwrap()
-				Vaulting.GetVaultSequence = Sequence
-				Retag()
-				RestoreHandling()
-			end)
-		end
-	end
-	function OnyxBundle.a0()
-		local GuiService = game:GetService("GuiService")
-		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
-
-		-- a right click is the one button neither the map (Interface/Map.lua: left drags, the wheel zooms) nor the character
-		-- does anything with while the map is open (aiming is refused there, Classes/Characters.lua setAimInput)
-		local Button = Enum.UserInputType.MouseButton2
-		local Slack, Longest = 6, 0.5 -- pixels and seconds: more than this is not a click
-		local Stand = 3 -- the root's height above the floor, well inside the 10 studs the game's spawn looks for ground in
-		local Sky = 5000 -- above anything on the map
-		local Source, Weight = "Onyx Map Teleport", 100 -- our request to the game's map loader, weighed as its teleport's
-		local LoadWait = 15
-
-		return function()
-			local Stopped, Busy = false, false
-			local Press, Pending, Held
-
-			-- calls into the game are made on a thread of their own, as a thread that has run the game's code can lose the
-			-- access the menu needs
-			local function InGame(Callback, ...)
-				local Results
-
-				task.spawn(function(...)
-					Results = table.pack(pcall(Callback, ...))
-				end, ...)
-
-				if not Results then
-					return nil
-				end
-
-				if not Results[1] then
-					warn(`[Onyx] map teleport: {Results[2]}`)
-					return nil
-				end
-
-				return table.unpack(Results, 2, Results.n)
-			end
-
-			local function Current()
-				local Player = Game.Classes.Players.get()
-				return Player and Player.Character
-			end
-
-			local function Alive(Character)
-				return Current() == Character and Character.Health:Get() > 0
-			end
-
-			-- what was clicked
-			local function Inside(Object, Point)
-				local Corner, Size = Object.AbsolutePosition, Object.AbsoluteSize
-				return Point.X >= Corner.X
-					and Point.Y >= Corner.Y
-					and Point.X <= Corner.X + Size.X
-					and Point.Y <= Corner.Y + Size.Y
-			end
-
-			-- The world point under the pointer, asked of the map as a ping asks it (GetWorldPointAt), and nil off the map. On
-			-- an event's marker it is the event's own place and name: the marker sits at getMapPos of it ("Add Map Marker").
-			local function Picked(Mouse)
-				return InGame(function()
-					local Map = Game.Interface.Map
-					local Point = Map:GetWorldPointAt(Mouse)
-
-					if not Point then
-						return nil
-					end
-
-					local Pointer = Mouse - GuiService:GetGuiInset()
-					local DragBin = Map.Gui:FindFirstChild("DragBin", true)
-					local Marker, Text, Nearest = nil, nil, math.huge
-
-					for _, Child in (if DragBin then DragBin:GetChildren() else {}) do
-						-- only the event markers have a text with a bright copy of it
-						local Label = Child:FindFirstChild("TextLabel")
-
-						if
-							Label
-							and Label:FindFirstChild("Bright")
-							and Child.Visible
-							and (Inside(Child, Pointer) or Inside(Label, Pointer))
-						then
-							local Away = (Child.AbsolutePosition + Child.AbsoluteSize * Child.AnchorPoint - Pointer).Magnitude
-
-							if Away < Nearest then
-								Marker, Text, Nearest = Child, Label.Text, Away
-							end
-						end
-					end
-
-					if not Marker then
-						return Point, nil
-					end
-
-					-- the game's projection is a straight line each way, so two points of it give it backwards
-					local Zero, Far = Map.getMapPos(Vector3.zero), Map.getMapPos(Vector3.new(10000, 0, 10000))
-					local At = Marker.Position
-					local Event = Vector3.new(
-						(At.X.Scale - Zero.X) / (Far.X - Zero.X) * 10000,
-						0,
-						(At.Y.Scale - Zero.Y) / (Far.Y - Zero.Y) * 10000
-					)
-
-					Text = string.gsub(string.gsub(Text, "<[^>]->", ""), "%s+", " ")
-					return Event, string.match(Text, "^%s*(.-)%s*$")
-				end)
-			end
-
-			-- where you would stand there
-			-- the ground is Map.Elements and Map.Terrain, what the game's own spawn and teleport wait for
-			local function GroundAt(Spot)
-				local Map = workspace.Map
-				local Params = RaycastParams.new()
-				Params.FilterType = Enum.RaycastFilterType.Include
-				Params.FilterDescendantsInstances = { Map.Elements, Map.Terrain }
-				Params.RespectCanCollide = true
-
-				local From, Down = Vector3.new(Spot.X, Sky, Spot.Z), Vector3.new(0, -2 * Sky, 0)
-				local Floor = workspace:Raycast(From, Down, Params)
-
-				if not Floor then
-					return nil, "There is no ground there."
-				end
-
-				local Water = Map:FindFirstChild("Water")
-
-				if Water then
-					local Wet = RaycastParams.new()
-					Wet.FilterType = Enum.RaycastFilterType.Include
-					Wet.FilterDescendantsInstances = { Water }
-
-					local Surface = workspace:Raycast(From, Down, Wet)
-
-					if Surface and Surface.Position.Y > Floor.Position.Y + Stand then
-						return nil, "That spot is water."
-					end
-				end
-
-				if Floor.Normal.Y < 0.6 then
-					return nil, "That spot is too steep to stand on."
-				end
-
-				return Floor.Position + Vector3.new(0, Stand, 0)
-			end
-
-			-- Asks the game's map loader (World:Set, what its teleport asks) for the area around a point. Callback runs the
-			-- moment it is there, before anything else can load another, or with false when it did not come. Returns a wait.
-			local function Load(Point, Callback)
-				local Finished = false
-
-				local function Finish(Loaded)
-					if Finished then
-						return
-					end
-					Finished = true
-
-					local Ok, Error = pcall(Callback, Loaded)
-					if not Ok then
-						warn(`[Onyx] map teleport: {Error}`)
-					end
-				end
-
-				local Asked = InGame(function()
-					Game.Libraries.World:Set(Point, Source, Weight, true):Connect(function()
-						Finish(true)
-					end)
-					return true
-				end)
-
-				if Asked then
-					task.delay(LoadWait, Finish, false)
-				else
-					Finish(false)
-				end
-
-				return function()
-					while not Finished do
-						task.wait()
-					end
-				end
-			end
-
-			-- puts your own surroundings back and only then lets go of you
-			local function Release()
-				local Hold = Held
-				if not Hold then
-					return nil
-				end
-				Held = nil
-
-				local function Free()
-					if Hold.Root.Parent then
-						Hold.Root.Anchored = Hold.Anchored
-					end
-					Hold.Teleport.Hold(false)
-				end
-
-				-- dead, the spawn loads its own area, which this must not replace
-				if not Alive(Hold.Character) then
-					Free()
-					return nil
-				end
-
-				return Load(Hold.Root.Position, Free)
-			end
-
-			-- go
-			-- The spot is looked at before you are killed: its area is loaded and the floor found, and with no floor nothing is
-			-- done. Loading it unloads the buildings around you, so you are held in place until they are back.
-			local function Go(Spot, Name, Asked)
-				local Character, Teleport = Current(), Game.Teleport
-
-				if Busy or Stopped or not States["Misc/MapTeleport"].Value then
-					return
-				end
-
-				if not Teleport then
-					Base.Notify("The teleport is not ready yet.", "info")
-					return
-				elseif not Character or not Character.RootPart or Character.Health:Get() <= 0 then
-					Base.Notify("Spawn in first.", "info")
-					return
-				elseif Character ~= Asked then
-					-- the question was about the life you had then, and what you carried in it
-					Base.Notify("You died since you asked, pick the spot again.", "info")
-					return
-				elseif Character.Sitting or Character.Vehicle then
-					Base.Notify("Get out of the vehicle first.", "info")
-					return
-				end
-
-				Busy = true
-				Base.Notify("Looking at that spot. Nothing is lost yet.", "info")
-
-				local Root = Character.RootPart
-				Held = { Character = Character, Teleport = Teleport, Root = Root, Anchored = Root.Anchored }
-				Teleport.Hold(true)
-				Root.Anchored = true
-				Root.AssemblyLinearVelocity = Vector3.zero
-
-				local Loaded, Point, Problem = false, nil, nil
-
-				Load(Spot, function(Arrived)
-					Loaded = Arrived
-					if Arrived then
-						Point, Problem = GroundAt(Spot)
-					end
-				end)()
-
-				local Wait = Release()
-				if Wait then
-					Wait()
-				end
-				Busy = false
-
-				if Stopped or not States["Misc/MapTeleport"].Value then
-					return
-				end
-
-				if not Alive(Character) then
-					Base.Notify("You died first, the teleport is off.", "info")
-				elseif not Loaded then
-					Base.Notify("The map there did not load, nothing was done.", "info")
-				elseif not Point then
-					Base.Notify(`{Problem or "That spot could not be read."} Nothing was done.`, "info")
-				else
-					Teleport.VisitPoint(Point, if Name then `the {Name}` else "that spot")
-				end
-			end
-
-			-- ask
-			-- the game's own map toggle. Opening it puts away the inventory and binoculars, so with either out it is left shut.
-			local function SetMap(Character, Open)
-				InGame(function()
-					if
-						Open
-						and (
-							Game.Libraries.Interface:IsVisible("MainMenu")
-							or (Character.BinocularsEnabled or "") ~= ""
-						)
-					then
-						return
-					end
-
-					Character:RunInputActionIf("MapToggle", true, Open)
-				end)
-			end
-
-			-- The map is closed for the question: its cursor is drawn under the menu. Cancel brings it back.
-			local function Confirm(Spot, Name)
-				local Character = Current()
-
-				if Stopped or not Character or not Character.RootPart then
-					return
-				end
-
-				if Pending then
-					Pending.Close()
-					Pending = nil
-				end
-
-				local Away = (Spot - Character.RootPart.Position) * Vector3.new(1, 0, 1)
-
-				SetMap(Character, false)
-				Base.Window:SetVisible(true)
-
-				Pending = Base.Window:Dialog({
-					Title = if Name then "Teleport To Event" else "Teleport To Map Spot",
-					Text = (if Name then `{Name}, ` else "The spot you clicked, ")
-						.. `{math.floor(Away.Magnitude + 0.5)} studs away.\n\n`
-						.. "This kills you first (it keeps trying until the fall counts), and you lose what you carry. "
-						.. "Once you have respawned you are taken there, on top of whatever is there, a roof included. "
-						.. "Respawn yourself if you are not on Instant Respawn.",
-					Confirm = "Kill And Teleport",
-					Cancel = "Cancel",
-					Callback = function(Accepted)
-						Pending = nil
-						Base.Window:SetVisible(false)
-
-						if Accepted then
-							task.spawn(Go, Spot, Name, Character)
-						elseif Alive(Character) then
-							SetMap(Character, true)
-						end
-					end,
-				})
-			end
-
-			-- the click
-			local function Listening()
-				if
-					not States["Misc/MapTeleport"].Value
-					or Busy
-					or Base.Window.Visible
-					or GuiService.MenuIsOpen
-					or (Base.Window.ActiveDialog and Base.Window.ActiveDialog ~= Pending)
-					or UserInputService:GetFocusedTextBox()
-					or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) -- dragging the map
-				then
-					return false
-				end
-
-				return InGame(function()
-					-- someone whose ping key is this button pings with it, and teleports with Left Ctrl held
-					local Ping = Game.Configs.Keybinds.Character.Ping
-					if Ping and Ping.Key == Button and not UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-						return false
-					end
-
-					return Game.Libraries.Interface:IsVisible("Map") and not Game.Interface.RadialMenu:IsBusy()
-				end) == true
-			end
-
-			Tracker.Connection(UserInputService.InputBegan:Connect(function(Input)
-				if Input.UserInputType == Button then
-					Press = if Listening() then { At = UserInputService:GetMouseLocation(), Time = os.clock() } else nil
-				end
-			end))
-
-			Tracker.Connection(UserInputService.InputEnded:Connect(function(Input)
-				local Began = Press
-
-				if Input.UserInputType ~= Button or not Began then
-					return
-				end
-				Press = nil
-
-				local Mouse = UserInputService:GetMouseLocation()
-
-				if (Mouse - Began.At).Magnitude > Slack or os.clock() - Began.Time > Longest or not Listening() then
-					return
-				end
-
-				local Spot, Name = Picked(Mouse)
-
-				if Spot then
-					-- after the game has had the button's release too
-					task.defer(Confirm, Spot, Name)
-				end
-			end))
-
-			Base.OnCleanup(function()
-				Stopped, Press = true, nil
-
-				-- you are let go first, whatever becomes of the dialog
-				Release()
-
-				if Pending then
-					Pending.Close()
-					Pending = nil
-				end
-			end)
-		end
-	end
-	function OnyxBundle.a1()
+	function OnyxBundle.a8()
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
 		local RunService = game:GetService("RunService")
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -39547,15 +40283,15 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.a2()
+	function OnyxBundle.a9()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local HttpService = game:GetService("HttpService")
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -39655,7 +40391,7 @@ do
 
 			-- Free cam
 			-- The same borrowed camera, flown around on its own. The character stays: its walk speed and jump are held at zero
-			-- (Features/Misc/Actions.luau, Game.FreeCamActive), and the game's camera is told not to turn with the mouse, so you
+			-- (Tabs/Movement/Actions.luau, Game.FreeCamActive), and the game's camera is told not to turn with the mouse, so you
 			-- keep facing the way you were.
 			local Position, Velocity = nil, Vector3.zero
 			local BlockAdded, BlockName = false, "Onyx Free Cam"
@@ -39873,7 +40609,9 @@ do
 				local function Listen(Name, After)
 					local Original = Handlers and Handlers[Name]
 					if type(Original) ~= "function" then
-						warn(`[Onyx] spectate panel: no handler for "{Name}"`)
+						if not Game.Missing then
+							warn(`[Onyx] spectate panel: no handler for "{Name}"`)
+						end
 						return
 					end
 
@@ -40219,412 +40957,184 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.a3()
-		local RunService = game:GetService("RunService")
-		local CollectionService = game:GetService("CollectionService")
+	function OnyxBundle.ba()
 		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("av")
-		local Game = OnyxBundle.load("ae")
-		local States = Base.Flags
 
-		local Width = 8 -- of the floor that goes under your feet
-		local Snap = 0.6 -- how far under it your feet may be and still step up onto it
-		local HeadRoom = 5 -- the height of a character: the room it takes to come up out of the water
-		local SettleTime = 0.6 -- standing in the water this long before you are brought up
-		local PutBackWithin = 4 -- seconds: a put-back this soon after walking on water is put down to it
-		local ListEvery = 0.25 -- seconds between looks at what the rays are to see: every water part there is, and the folders
+		return function()
+			local Tab = Base.Window:Tab({ Name = "Settings", Icon = "gear" })
+			Base.Window:BuildSettings(Tab)
 
-		-- Water is something you go through (tag "Water Part", Workspace.Map.Water) with a floor under it tagged "Swim
-		-- Surface": swimming is nothing but standing on that floor (Configs/Character moveStateSolve). Walking on water is a
-		-- floor of our own under your feet at the surface. The game's ground cast finds it, so you walk, sprint, jump and shoot
-		-- as on land. Only you have it, and it sits in Workspace.Effects, which the game's bullet, camera, interact and throw
-		-- casts all leave out while the ground cast does not (Libraries/Raycasting). The server does not have it: it gets your
-		-- real position, that much above its own floor, and may put you back for it.
-		return function(self)
-			local Floor = nil -- the part, parented only while it is under you
-			local Links = {} -- vehicle part -> the constraint that keeps it from colliding with the floor
-			local Owner = nil -- the character the three below are about
-			local Since = nil -- since when you have been standing under the surface
-			local WalkedAt = -math.huge -- when you last stood on the water
-			local Over = nil -- and how far above the floor under it that was
-			local Blocked = false -- the server put you back: off until you have been on land
-
-			local function Remove()
-				if not Floor or not Floor.Parent then
-					return
-				end
-				Floor.Parent = nil
-
-				for _, Link in Links do
-					Link:Destroy()
-				end
-				table.clear(Links)
-			end
-
-			local WaterParams = RaycastParams.new()
-			WaterParams.FilterType = Enum.RaycastFilterType.Include
-
-			local SolidParams = RaycastParams.new()
-			SolidParams.FilterType = Enum.RaycastFilterType.Exclude
-			SolidParams.RespectCanCollide = true
-			SolidParams.IgnoreWater = true
-
-			local BoatParams = OverlapParams.new()
-			BoatParams.FilterType = Enum.RaycastFilterType.Include
-
-			local ListedFor, ListedAt = nil, 0
-
-			local function List(Character)
-				if ListedFor == Character and os.clock() - ListedAt < ListEvery then
-					return
-				end
-				ListedFor, ListedAt = Character, os.clock()
-
-				local Include = CollectionService:GetTagged("Water Part")
-				local Exclude = table.clone(Include)
-
-				-- terrain water counts too, as in the game's own water test (Placed Explosive isWaterHit)
-				table.insert(Include, workspace.Terrain)
-
-				local Map = workspace:FindFirstChild("Map")
-				local Water = Map and Map:FindFirstChild("Water")
-				if Water then
-					table.insert(Include, Water)
-				end
-				WaterParams.FilterDescendantsInstances = Include
-
-				table.insert(Exclude, Character.Instance)
-				for _, Name in { "Effects", "Characters", "Zombies", "Corpses" } do
-					local Folder = workspace:FindFirstChild(Name)
-					if Folder then
-						table.insert(Exclude, Folder)
-					end
-				end
-				SolidParams.FilterDescendantsInstances = Exclude
-			end
-
-			-- the height of the water's surface at Position, nil when there is none under it
-			local function WaterTop(Position)
-				local From = Position + Vector3.new(0, 8, 0)
-
-				-- the water folder holds other parts than water, they are passed through (as Libraries/Throwables does)
-				for _ = 1, 4 do
-					local Hit = workspace:Raycast(From, Vector3.new(0, -500, 0), WaterParams)
-					if not Hit then
-						return nil
-					end
-
-					if
-						Hit.Material == Enum.Material.Water
-						or Hit.Instance:HasTag("Water Part")
-						or Hit.Instance.Name == "Water"
-					then
-						return Hit.Position.Y
-					end
-
-					if Hit.Instance == workspace.Terrain then
-						return nil
-					end
-
-					From = Vector3.new(From.X, Hit.Position.Y - 0.05, From.Z)
-				end
-
-				return nil
-			end
-
-			-- a ray that sees what a character can stand on or bump into, water and our own floor left out
-			local function Solid(From, Direction)
-				return workspace:Raycast(From, Direction, SolidParams)
-			end
-
-			-- where the floor goes: Sink under the surface, but never into the ground under it
-			local function FloorTop(Surface, GroundY)
-				local Top = Surface - States["Misc/WaterWalk/Sink"].Value
-				return if GroundY then math.max(Top, GroundY + 0.1) else Top
-			end
-
-			-- the floor is not to shove a boat whose hull it passes through
-			local function Unhook()
-				local Vehicles = workspace:FindFirstChild("Vehicles")
-				if not Vehicles then
-					return
-				end
-
-				BoatParams.FilterDescendantsInstances = { Vehicles }
-
-				for _, Part in workspace:GetPartBoundsInBox(Floor.CFrame, Floor.Size + Vector3.new(4, 4, 4), BoatParams) do
-					if not Links[Part] then
-						local Link = Instance.new("NoCollisionConstraint")
-						Link.Part0 = Floor
-						Link.Part1 = Part
-						Link.Parent = Floor
-						Links[Part] = Link
-					end
-				end
-			end
-
-			local function Place(Position, Top, Ground)
-				local Effects = workspace:FindFirstChild("Effects")
-				if not Effects then
-					return Remove()
-				end
-
-				if not Floor then
-					Floor = Instance.new("Part")
-					Floor.Name = "Water" -- the game takes the footstep sound from the name (Libraries/Raycasting)
-					Floor.Size = Vector3.new(Width, 1, Width)
-					Floor.Anchored = true
-					Floor.CanCollide = true
-					Floor.CanTouch = false
-					Floor.CastShadow = false
-					Floor.Transparency = 1
-				end
-
-				-- the group of the floor under the water, which your character is known to collide with
-				local Group = if Ground then Ground.CollisionGroup else "Default"
-				if Floor.CollisionGroup ~= Group then
-					Floor.CollisionGroup = Group
-				end
-				Floor.CFrame = CFrame.new(Position.X, Top - 0.5, Position.Z)
-				Floor.Parent = Effects
-				Unhook()
-			end
-
-			local function Step()
-				if not States["Misc/WaterWalk/Enabled"].Value then
-					Since, Blocked = nil, false
-					return Remove()
-				end
-
-				local Current = Game.Classes.Players.get()
-				local Character = Current and Current.Character
-				local Root = Character and Character.RootPart
-
-				if Character ~= Owner then
-					Owner, Since, WalkedAt, Blocked = Character, nil, -math.huge, false
-				end
-
-				if not Root or not Root.Parent or Character.Health:Get() <= 0 then
-					Since = nil
-					return Remove()
-				end
-
-				if Character.Rubberbanding then
-					if not Blocked and os.clock() - WalkedAt < PutBackWithin then
-						Blocked = true
-						local Height = if Over
-							then string.format(" You were %.1f studs above the floor under the water.", Over)
-							else ""
-						Base.Notify(
-							`Walk On Water: the server put you back.{Height} A higher Sink may pass. It starts again once you have stood on land.`,
-							"info"
-						)
-					end
-
-					Since = nil
-					return Remove()
-				end
-
-				-- something else has you: the game's teleport or spawn, a seat, a ladder, a vault, or fly
-				if
-					Root.Anchored
-					or Character.Sitting
-					or Character.Vehicle
-					or Character.Climbing
-					or Character.Mounting
-					or Character.Dismounting
-					or Character.Vaulting
-					or (Game.Flying and Game.Flying())
-				then
-					Since, WalkedAt = nil, -math.huge
-					return Remove()
-				end
-
-				-- how high the root part of a standing character is above the floor
-				local Stand = Character.Humanoid.HipHeight + Root.Size.Y / 2
-				local Position = Root.Position
-				local Feet = Position.Y - Stand
-
-				List(Character)
-				local Hit = Solid(Position, Vector3.new(0, -500, 0))
-				local Ground = Hit and Hit.Instance
-				local GroundY = Hit and Hit.Position.Y
-				local Grounded = GroundY ~= nil and Feet - GroundY < 0.5
-
-				local Vehicles = workspace:FindFirstChild("Vehicles")
-				if Ground and Vehicles and Ground:IsDescendantOf(Vehicles) then
-					-- standing on a boat is left alone, one passing under you is not a floor
-					if Grounded then
-						Since = nil
-						return Remove()
-					end
-					Ground, GroundY = nil, nil
-				end
-
-				local Surface = WaterTop(Position)
-
-				-- dry land, or no water
-				if not Surface or (GroundY and GroundY >= Surface - 0.1) then
-					if Grounded then
-						Blocked = false
-					end
-					Since = nil
-					return Remove()
-				end
-
-				if Blocked then
-					return Remove()
-				end
-
-				local Top = FloorTop(Surface, GroundY)
-
-				-- a long fall ends in the water as it always does: the game plays no hard landing in water, and on a floor it would
-				local Limit = Game.Configs.Globals.FallDamageStart
-				if Limit and Character.MoveState == "Falling" and Character.FallingStarted - (Top + Stand) > Limit then
-					Since = nil
-					return Remove()
-				end
-
-				local Under = Floor ~= nil and Floor.Parent ~= nil
-
-				if Feet < Top - 0.05 and not (Under and Feet >= Top - Snap) then
-					-- under a pier, or inside something that reaches below the water: nothing is put into you
-					local Rise = Top + HeadRoom - Position.Y
-					if Rise > 0 and Solid(Position, Vector3.new(0, Rise, 0)) then
-						Since = nil
-						return Remove()
-					end
-
-					if Feet < Top - Snap then
-						-- in the water: brought up once you have stood there a moment, not in the middle of a jump or a fall
-						if not Grounded then
-							Since = nil
-							return Remove()
-						end
-
-						Since = Since or os.clock()
-						if os.clock() - Since < SettleTime then
-							return Remove()
-						end
-
-						local Frame = Root.CFrame + Vector3.new(0, Top + Stand + 0.05 - Position.Y, 0)
-						Root.CFrame = Frame
-						Character.RenderCFrame = Frame
-						Root.AssemblyLinearVelocity *= Vector3.new(1, 0, 1)
-						Character.FallingStarted = Frame.Position.Y
-						Position, Feet = Frame.Position, Top + 0.05
-					end
-				end
-
-				Since = nil
-
-				if math.abs(Feet - Top) < Snap then
-					WalkedAt, Over = os.clock(), GroundY and Top - GroundY
-				end
-
-				Place(Position, Top, Ground)
-			end
-
-			Tracker.Connection(RunService.Heartbeat:Connect(Step))
-
-			-- whether this floor had you on the water a moment ago (Fly: that is a takeoff from your feet)
-			Game.OnWater = function()
-				return os.clock() - WalkedAt < 0.25
-			end
-
-			-- the height this floor would have you standing at below Position, nil where there would be none (Fly: what to set you
-			-- down on)
-			Game.WaterFloor = function(Position)
-				if not States["Misc/WaterWalk/Enabled"].Value or Blocked or not Owner then
-					return nil
-				end
-
-				List(Owner)
-				local Surface = WaterTop(Position)
-				local Hit = Surface and Solid(Position, Vector3.new(0, -500, 0))
-				local GroundY = Hit and Hit.Position.Y
-
-				if not Surface or (GroundY and GroundY >= Surface - 0.1) then
-					return nil
-				end
-
-				return FloorTop(Surface, GroundY)
-			end
-
-			Base.OnCleanup(function()
-				Game.OnWater, Game.WaterFloor = nil, nil
-				Remove()
-				if Floor then
-					Floor:Destroy()
-					Floor = nil
-				end
-			end)
+			local Section = Tab:Section({ Name = "Script", Icon = "gear", Side = 1 })
+			Section:Button({ Name = "Unload", Confirm = true, Callback = Base.Unload })
 		end
 	end
-	function OnyxBundle.a4()
+	function OnyxBundle.bb()
 		return {
-			Interface = {
-				{ Category = "Combat", Name = "Aim", Load = OnyxBundle.load("af") },
-				{ Category = "Combat", Name = "AimAssist", Load = OnyxBundle.load("ag") },
-				{ Category = "Visuals", Name = "Players", Load = OnyxBundle.load("ah") },
-				{ Category = "Visuals", Name = "Zombies", Load = OnyxBundle.load("aj") },
-				{ Category = "Visuals", Name = "Loot", Load = OnyxBundle.load("ak") },
-				{ Category = "Visuals", Name = "World", Load = OnyxBundle.load("al") },
-				{ Category = "Visuals", Name = "View", Load = OnyxBundle.load("am") },
-				{ Category = "Visuals", Name = "Effects", Load = OnyxBundle.load("an") },
-				{ Category = "Visuals", Name = "Skins", Load = OnyxBundle.load("ap") },
-				{ Category = "Visuals", Name = "Extras", Load = OnyxBundle.load("aq") },
-				{ Category = "Misc", Name = "Movement", Load = OnyxBundle.load("ar") },
-				{ Category = "Misc", Name = "Driving", Load = OnyxBundle.load("as") },
-				{ Category = "Misc", Name = "Inventory", Load = OnyxBundle.load("at") },
-				{ Category = "Misc", Name = "Utility", Load = OnyxBundle.load("au") },
-			},
-			Features = {
-				{ Category = "Combat", Name = "Aim", Load = OnyxBundle.load("ax") },
-				{ Category = "Combat", Name = "Players", Load = OnyxBundle.load("ay") },
-				{ Category = "Combat", Name = "AimAssist", Load = OnyxBundle.load("az") },
-				{ Category = "Combat", Name = "Grenades", Load = OnyxBundle.load("aA") },
-				{ Category = "Combat", Name = "Guns", Load = OnyxBundle.load("aB") },
-				{ Category = "Combat", Name = "HitNotify", Load = OnyxBundle.load("aD") },
-				{ Category = "Combat", Name = "Hitbox", Load = OnyxBundle.load("aE") },
-				{ Category = "Combat", Name = "Ragebot", Load = OnyxBundle.load("aF") },
-				{ Category = "Combat", Name = "Threats", Load = OnyxBundle.load("aG") },
-				{ Category = "Combat", Name = "Tracers", Load = OnyxBundle.load("aH") },
-				{ Category = "Visuals", Name = "Players", Load = OnyxBundle.load("aK") },
-				{ Category = "Visuals", Name = "Zombies", Load = OnyxBundle.load("aL") },
-				{ Category = "Visuals", Name = "Loot", Load = OnyxBundle.load("aM") },
-				{ Category = "Visuals", Name = "World", Load = OnyxBundle.load("aN") },
-				{ Category = "Visuals", Name = "Cosmetics", Load = OnyxBundle.load("aO") },
-				{ Category = "Visuals", Name = "Crosshair", Load = OnyxBundle.load("aP") },
-				{ Category = "Visuals", Name = "Extras", Load = OnyxBundle.load("aQ") },
-				{ Category = "Visuals", Name = "KillFeed", Load = OnyxBundle.load("aR") },
-				{ Category = "Visuals", Name = "Map", Load = OnyxBundle.load("aS") },
-				{ Category = "Visuals", Name = "Radar", Load = OnyxBundle.load("aT") },
-				{ Category = "Visuals", Name = "Vehicles", Load = OnyxBundle.load("aU") },
-				{ Category = "Misc", Name = "Movement", Load = OnyxBundle.load("aV") },
-				{ Category = "Misc", Name = "Driving", Load = OnyxBundle.load("aW") },
-				{ Category = "Misc", Name = "Inventory", Load = OnyxBundle.load("aY") },
-				{ Category = "Misc", Name = "Utility", Load = OnyxBundle.load("aZ") },
-				{ Category = "Misc", Name = "Actions", Load = OnyxBundle.load("a_") },
-				{ Category = "Misc", Name = "MapTeleport", Load = OnyxBundle.load("a0") },
-				{ Category = "Misc", Name = "Privacy", Load = OnyxBundle.load("a1") },
-				{ Category = "Misc", Name = "Spectate", Load = OnyxBundle.load("a2") },
-				{ Category = "Misc", Name = "WaterWalk", Load = OnyxBundle.load("a3") },
+			Categories = {
+				{
+					Title = "Combat",
+					Tabs = {
+						{
+							Name = "Ragebot",
+							Menu = OnyxBundle.load("ab"),
+							Features = {
+								{ Name = "Ragebot", Load = OnyxBundle.load("aj") },
+							},
+						},
+						{
+							Name = "Legitbot",
+							Menu = OnyxBundle.load("ak"),
+							Features = {
+								{ Name = "Aim", Load = OnyxBundle.load("am") },
+							},
+						},
+						{
+							Name = "Weapons",
+							Menu = OnyxBundle.load("an"),
+							Features = {
+								{ Name = "Grenades", Load = OnyxBundle.load("ao") },
+								{ Name = "Guns", Load = OnyxBundle.load("ap") },
+								{ Name = "Hitbox", Load = OnyxBundle.load("aq") },
+							},
+						},
+						{
+							Name = "Targets",
+							Menu = OnyxBundle.load("ar"),
+							Features = {
+								{ Name = "TargetLine", Load = OnyxBundle.load("as") },
+							},
+						},
+						{
+							Name = "AimAssist",
+							Menu = OnyxBundle.load("at"),
+							Features = {
+								{ Name = "AimAssist", Load = OnyxBundle.load("au") },
+							},
+						},
+					},
+				},
+				{
+					Title = "Visuals",
+					Tabs = {
+						{
+							Name = "Players",
+							Menu = OnyxBundle.load("av"),
+							Features = {
+								{ Name = "Esp", Load = OnyxBundle.load("ay") },
+								{ Name = "Threats", Load = OnyxBundle.load("az") },
+							},
+						},
+						{
+							Name = "Zombies",
+							Menu = OnyxBundle.load("aB"),
+							Features = {
+								{ Name = "Esp", Load = OnyxBundle.load("aC") },
+							},
+						},
+						{
+							Name = "Loot",
+							Menu = OnyxBundle.load("aD"),
+							Features = {
+								{ Name = "Esp", Load = OnyxBundle.load("aE") },
+							},
+						},
+						{
+							Name = "World",
+							Menu = OnyxBundle.load("aF"),
+							Features = {
+								{ Name = "Lighting", Load = OnyxBundle.load("aG") },
+								{ Name = "Map", Load = OnyxBundle.load("aH") },
+								{ Name = "Radar", Load = OnyxBundle.load("aI") },
+								{ Name = "VehicleEsp", Load = OnyxBundle.load("aJ") },
+							},
+						},
+						{
+							Name = "View",
+							Menu = OnyxBundle.load("aK"),
+							Features = {
+								{ Name = "Cosmetics", Load = OnyxBundle.load("aM") },
+							},
+						},
+						{
+							Name = "Effects",
+							Menu = OnyxBundle.load("aN"),
+							Features = {
+								{ Name = "Crosshair", Load = OnyxBundle.load("aO") },
+								{ Name = "HitNotify", Load = OnyxBundle.load("aQ") },
+								{ Name = "KillFeed", Load = OnyxBundle.load("aR") },
+								{ Name = "Tracers", Load = OnyxBundle.load("aS") },
+							},
+						},
+						{ Name = "Skins", Menu = OnyxBundle.load("aT"), Features = {} },
+						{
+							Name = "Extras",
+							Menu = OnyxBundle.load("aU"),
+							Features = {
+								{ Name = "Extras", Load = OnyxBundle.load("aV") },
+							},
+						},
+					},
+				},
+				{
+					Title = "Miscellaneous",
+					Tabs = {
+						{
+							Name = "Movement",
+							Menu = OnyxBundle.load("aW"),
+							Features = {
+								{ Name = "Actions", Load = OnyxBundle.load("aX") },
+								{ Name = "FlyAndTeleport", Load = OnyxBundle.load("aY") },
+								{ Name = "WaterWalk", Load = OnyxBundle.load("aZ") },
+							},
+						},
+						{
+							Name = "Teleport",
+							Menu = OnyxBundle.load("a_"),
+							Features = {
+								{ Name = "MapTeleport", Load = OnyxBundle.load("a0") },
+							},
+						},
+						{
+							Name = "Vehicle",
+							Menu = OnyxBundle.load("a1"),
+							Features = {
+								{ Name = "Driving", Load = OnyxBundle.load("a2") },
+							},
+						},
+						{
+							Name = "Inventory",
+							Menu = OnyxBundle.load("a3"),
+							Features = {
+								{ Name = "Inventory", Load = OnyxBundle.load("a5") },
+							},
+						},
+						{
+							Name = "Utility",
+							Menu = OnyxBundle.load("a6"),
+							Features = {
+								{ Name = "Alerts", Load = OnyxBundle.load("a7") },
+								{ Name = "Privacy", Load = OnyxBundle.load("a8") },
+								{ Name = "Spectate", Load = OnyxBundle.load("a9") },
+							},
+						},
+						{ Name = "Settings", Menu = OnyxBundle.load("ba"), Features = {} },
+					},
+				},
 			},
 		}
 	end
-	function OnyxBundle.a5()
+	function OnyxBundle.bc()
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Targeting = OnyxBundle.load("ab")
-		local Hooks = OnyxBundle.load("aC")
-		local Ballistics = OnyxBundle.load("ad")
-		local Motion = OnyxBundle.load("ac")
-		local Tracker = OnyxBundle.load("av")
+		local Targeting = OnyxBundle.load("ad")
+		local Hooks = OnyxBundle.load("aP")
+		local Ballistics = OnyxBundle.load("af")
+		local Motion = OnyxBundle.load("ae")
+		local Tracker = OnyxBundle.load("ac")
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CollectionService = game:GetService("CollectionService")
-		local Game = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("ai")
 		local States = Base.Flags
 
 		-- every hook on the game's own functions, set up once when the script starts
@@ -40996,7 +41506,7 @@ do
 				-- Arguments[1] is your Character: Zooming is the scope, AimingInput the aim button (Cameras/Character.lua)
 				local Character = Arguments[1]
 
-				-- the ragebot picks its own target (Features/Combat/Ragebot.luau) and every shot goes to it: no aim key, no chance
+				-- the ragebot picks its own target (Tabs/Ragebot/Ragebot.luau) and every shot goes to it: no aim key, no chance
 				-- roll, no minimum range
 				local Rage = States["Combat/Rage/Enabled"].Value and Game.Rage
 
@@ -41490,7 +42000,7 @@ do
 						Position = Game.SpectatePosition
 					end
 
-					-- A respawn that is meant to land somewhere (Features/Misc/Movement.luau: back to where you died, or next to
+					-- A respawn that is meant to land somewhere (Tabs/Movement/FlyAndTeleport.luau: back to where you died, or next to
 					-- a player). Characters.new asks for the map around the new character with the source "Spawn", while the
 					-- server still holds it anchored at its own spawn, and only then asks the server to let go. So this is the
 					-- moment to move it: before it ever stands at the spawn, with the map loaded and the ground waited for at
@@ -41598,7 +42108,7 @@ do
 						end
 					end
 
-					-- a reload of a gun that stays in your inventory (Features/Combat/Guns.luau): nothing is animated, the callback
+					-- a reload of a gun that stays in your inventory (Tabs/Weapons/Guns.luau): nothing is animated, the callback
 					-- is followed up there
 					if Action == "Play Firearm Reload" and Game.CaptureReload then
 						local Info, Callback = select(2, ...)
@@ -41653,7 +42163,7 @@ do
 
 			local Packets = Game.Libraries.Packets
 
-			do -- shot watcher: reads each impact for the hit log (Features/Combat/HitNotify.luau), sends it unchanged
+			do -- shot watcher: reads each impact for the hit log (Tabs/Effects/HitNotify.luau), sends it unchanged
 				local Encode
 				Encode = Hooks.new(Packets.Encode, function(self, Name, Arguments, Other)
 					if Name == "BulletImpact" and type(Arguments) == "table" and Game.ShotSent then
@@ -41665,44 +42175,56 @@ do
 			end
 		end
 	end
-	function OnyxBundle.a6()
+	function OnyxBundle.bd()
 		local Base = OnyxBundle.load("aa")
 		local Support = OnyxBundle.load("b")
-		local Modules = OnyxBundle.load("a4")
-		local Game = OnyxBundle.load("ae")
-		local LoadHooks = OnyxBundle.load("a5")
+		local Modules = OnyxBundle.load("bb")
+		local Game = OnyxBundle.load("ai")
+		local LoadHooks = OnyxBundle.load("bc")
 		local Window = Base.Window
 
-		-- what the sidebar calls each folder of Interface
-		local Titles = { Combat = "Combat", Visuals = "Visuals", Misc = "Miscellaneous" }
+		-- only the full test has this: what works in other games, with versions of its own for some of it
+		local Outside = Game.Missing and Modules.Outside
 
-		-- what works without AR2's own modules: outside AR2 the Test build shows and starts only this
-		local Standalone = { ["Combat/AimAssist"] = true, ["Visuals/Extras"] = true }
+		-- the plain test build shows only these in other games
+		local Standalone = { AimAssist = true, Extras = true, Settings = true }
 
-		local function Usable(Module): boolean
-			return not Game.Missing or Standalone[`{Module.Category}/{Module.Name}`] == true
+		local function ShowsTab(Tab): boolean
+			return not Game.Missing or Outside ~= nil or Standalone[Tab.Name] == true
+		end
+
+		local function Runs(Tab, Feature): boolean
+			if Outside then
+				return Outside.Works.Features[`{Tab.Name}/{Feature.Name}`] == true
+			end
+			return ShowsTab(Tab)
 		end
 
 		return function(self)
-			local Category
+			for _, Category in Modules.Categories do
+				local Titled = false
 
-			for _, Module in Modules.Interface do
-				if not Usable(Module) then
-					continue
-				end
-				if Module.Category ~= Category then
-					Category = Module.Category
-					Window:Category(Titles[Category] or Category)
-				end
-				-- one menu part that fails must not take the Settings tab, Unload and every feature with it
-				local Ok, Error = pcall(Module.Load, self)
-				if not Ok then
-					warn(`[Onyx] menu {Module.Category}/{Module.Name}: {Error}`)
-					Base.Notify("Part of the menu failed to load, see the console (F9).", "info")
+				for _, Tab in Category.Tabs do
+					if not ShowsTab(Tab) then
+						continue
+					end
+					if not Titled then
+						Titled = true
+						Window:Category(Category.Title)
+					end
+
+					-- one tab that fails must not take the Settings tab, Unload and every feature with it
+					local Ok, Error = pcall(Tab.Menu, self)
+					if not Ok then
+						warn(`[Onyx] menu {Tab.Name}: {Error}`)
+						Base.Notify("Part of the menu failed to load, see the console (F9).", "info")
+					end
 				end
 			end
 
-			Base.AddSettings()
+			if Outside then
+				Outside.Works.LockRest()
+			end
 
 			-- what was left out of the menu because this executor cannot run it goes, and is said once
 			Window:Prune()
@@ -41733,7 +42255,7 @@ do
 			local function Start(Name, Load)
 				local Thread = task.spawn(function()
 					local Ok, Error = xpcall(Load, debug.traceback, self)
-					if Ok and _P.cfg == "Test" then
+					if Ok and (_P.cfg == "Test" or _P.cfg == "FullTest") then
 						print(`[Onyx test] loaded {Name}`)
 					end
 					if not Ok then
@@ -41753,9 +42275,19 @@ do
 				Start("hooks", LoadHooks)
 			end
 
-			for _, Module in Modules.Features do
-				if Usable(Module) then
-					Start(`{Module.Category}/{Module.Name}`, Module.Load)
+			for _, Category in Modules.Categories do
+				for _, Tab in Category.Tabs do
+					for _, Feature in Tab.Features do
+						if Runs(Tab, Feature) then
+							Start(`{Tab.Name}/{Feature.Name}`, Feature.Load)
+						end
+					end
+				end
+			end
+
+			if Outside then
+				for _, Feature in Outside.Features do
+					Start(`Outside/{Feature.Name}`, Feature.Load)
 				end
 			end
 		end
@@ -41770,14 +42302,14 @@ local Routes = {
 	{
 		Name = "Apocalypse Rising 2",
 		Load = function()
-			return OnyxBundle.load("a6")
+			return OnyxBundle.load("bd")
 		end,
 		UniverseId = 358276974,
 	},
 }
 
 for _, Route in Routes do
-	if _P.cfg == "Test" or (Route.UniverseId and Route.UniverseId == game.GameId) then
+	if _P.cfg == "Test" or _P.cfg == "FullTest" or (Route.UniverseId and Route.UniverseId == game.GameId) then
 		-- nothing loads until the character is in the world for the first time, past the game's menus
 		Warning.WaitForCharacter()
 
