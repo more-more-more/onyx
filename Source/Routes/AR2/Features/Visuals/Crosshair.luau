@@ -56,7 +56,7 @@ return function(self)
 			end)
 		end)
 	else
-		warn("[Stratos] crosshair: this executor cannot draw")
+		warn("[Onyx] crosshair: this executor cannot draw")
 	end
 
 	-- every bullet that lands tells the crosshair whether it hit someone
@@ -97,13 +97,13 @@ return function(self)
 		local Camera = workspace.CurrentCamera
 		-- the hit marker is drawn with or without a crosshair
 		local Drawn = Toggle.Value
-		if not (Drawn or false) or not Camera then
+		if not (Drawn or States["Visuals/Crosshair/HitMarker"].Value) or not Camera then
 			return
 		end
 
 		-- on its own the marker only has something to draw for a moment after a hit
 		local Now = os.clock()
-		if not Drawn and Now - HitTime >= math.max(0.05, 0.05) then
+		if not Drawn and Now - HitTime >= math.max(States["Visuals/Crosshair/HitTime"].Value, 0.05) then
 			Kick, Spread = 0, 0
 			return
 		end
@@ -164,11 +164,11 @@ return function(self)
 			Color = Color3.fromHSV((Now * 0.25) % 1, 1, 1)
 		end
 
-		local Marker = { Value = false }
-		local Duration = math.max(0.05, 0.05)
+		local Marker = States["Visuals/Crosshair/HitMarker"]
+		local Duration = math.max(States["Visuals/Crosshair/HitTime"].Value, 0.05)
 		local Age = (Now - HitTime) / Duration
 
-		if Marker.Value and false and Age < 1 then
+		if Marker.Value and States["Visuals/Crosshair/Flash"].Value and Age < 1 then
 			Color = Marker.Color.Value:Lerp(Color, math.clamp(Age, 0, 1))
 		end
 

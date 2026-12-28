@@ -4,7 +4,7 @@ local Game = require("@routes/AR2/Game")
 local Skins = require("../../Skins")
 local States = Base.Flags
 
-local StepName = "Stratos Cosmetics"
+local StepName = "Onyx Cosmetics"
 
 -- What hides hair, a face or a texture. As good as 1 to the eye, but not the 1 the game hides those with, so that the game
 -- hiding one meanwhile can be told apart and is what is given back
@@ -364,7 +364,7 @@ return function(self)
 
 			if Count == 0 then
 				Templates[Id] = false
-				warn(`[Stratos] costume: asset {Id} gave no parts`)
+				warn(`[Onyx] costume: asset {Id} gave no parts`)
 				Template:Destroy()
 			else
 				local Frame, Size = Template:GetBoundingBox()
@@ -408,7 +408,7 @@ return function(self)
 				end
 
 				if FacePart then
-					FacePart:SetAttribute("StratosFace", true)
+					FacePart:SetAttribute("OnyxFace", true)
 				end
 
 				Templates[Id] = { Model = Template, Frame = Frame, Size = Size, Count = Count, Id = Id, Facing = Facing }
@@ -440,7 +440,7 @@ return function(self)
 
 		local Torso, Lower, Head = Body.UpperTorso, Body.LowerTorso, Body.Head
 		local Folder = Instance.new("Folder")
-		Folder.Name = "Stratos Costume"
+		Folder.Name = "Onyx Costume"
 		local Made = { For = Model, Folder = Folder, Parts = {} }
 
 		local function Local(Point)
@@ -468,7 +468,7 @@ return function(self)
 		Turn *= CFrame.Angles(0, math.rad(if Template.Facing then 0 else HeadTurn), 0)
 
 		for _, Part in Copy:GetChildren() do
-			if Part:IsA("BasePart") and Part:GetAttribute("StratosFace") then
+			if Part:IsA("BasePart") and Part:GetAttribute("OnyxFace") then
 				Pivoted, Pivot, PivotHalf = Part, Template.Frame:ToObjectSpace(Part.CFrame), Part.Size / 2 * 1.2
 			end
 		end
@@ -759,7 +759,7 @@ return function(self)
 		end
 
 		local Folder = Instance.new("Folder")
-		Folder.Name = "Stratos Outfit"
+		Folder.Name = "Onyx Outfit"
 		local Made = {
 			For = Model, Choices = Choices, Folder = Folder, Parts = {}, Slots = {}, Limbs = {}, Forced = {},
 			Hides = Wearables.Hides or {},
@@ -908,7 +908,7 @@ return function(self)
 					end
 				else
 					Failed, FailedSign = Model, Signed
-					warn("[Stratos] costume:", if Ok then Reason else Made)
+					warn("[Onyx] costume:", if Ok then Reason else Made)
 					Base.Notify("Steve could not be built: " .. tostring(if Ok then Reason else Made), "info")
 				end
 			end
@@ -1017,7 +1017,7 @@ return function(self)
 
 		if not Ok and Error ~= ToldError then
 			ToldError = Error
-			warn("[Stratos] cosmetics:", Error)
+			warn("[Onyx] cosmetics:", Error)
 		end
 	end)
 

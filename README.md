@@ -1,12 +1,12 @@
-# Stratos
+# Onyx
 
-An Apocalypse Rising 2 script: ESP, loot and vehicle visuals, radar, cosmetics and a camera aimbot.
+An Apocalypse Rising 2 script: combat, visuals, movement, vehicle and inventory features.
 
 Modified from [Citadelle](https://github.com/wis-hh/citadelle) by wis-hh and licensed under the GNU GPL v3, see `LICENSE`.
-Changes (December 2026): removed the combat, misc and hook modules, the anti-cheat bypass and the updater; added a new
-camera aimbot, aspect ratio and join/leave logs; renamed, resized the menu and added themes.
+Changes (December 2026): removed the anti-cheat guard, the state report rewriting, instant hit, no spread and the
+updater; added a mouse-movement aim assist, aspect ratio and join/leave logs; renamed, resized the menu, added themes.
 
-There is no anti-cheat bypass. The game may detect this script and ban the account.
+There is no anti-cheat bypass and the script hooks functions the game checks, so expect it to be detected.
 
 ## Build
 
@@ -16,7 +16,7 @@ cp Pipeline/pcmp.example.json Pipeline/pcmp.json
 lune run Pipeline/Build.luau Pipeline/pcmp.json Debug
 ```
 
-The output is `Build/Debug.luau`. A prebuilt copy is in `dist/Stratos.luau`.
+The output is `Build/Debug.luau`. A prebuilt copy is in `dist/Onyx.luau`.
 
 ## Layout
 
@@ -29,5 +29,5 @@ The output is `Build/Debug.luau`. A prebuilt copy is in `dist/Stratos.luau`.
 
 ## Test build
 
-`dist/Stratos_test.luau` (the `Test` configuration) loads in any game and prints what loaded or failed to the console.
+`dist/Onyx_test.luau` (the `Test` configuration) loads in any game and prints what loaded or failed to the console.
 Only features that do not depend on AR2's modules can be expected to work outside AR2.

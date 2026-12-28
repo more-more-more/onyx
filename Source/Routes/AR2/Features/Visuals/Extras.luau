@@ -4,7 +4,7 @@ local Base = require("@core/Base")
 local States = Base.Flags
 
 return function()
-	local Step = "Stratos Aspect Ratio"
+	local Step = "Onyx Aspect Ratio"
 
 	-- after the game's camera step, which rewrites the CFrame every frame, so nothing has to be restored
 	RunService:BindToRenderStep(Step, Enum.RenderPriority.Last.Value + 1, function()

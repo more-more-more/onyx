@@ -189,9 +189,9 @@ return function(self)
 
 	local Bob, FlinchSpring
 
-	RunService:BindToRenderStep("Stratos No Shake", 9, function()
+	RunService:BindToRenderStep("Onyx No Shake", 9, function()
 		-- No Flinch (Movement tab) holds only the flinch spring, No Camera Shake both
-		local Shake, Flinched = States["World/NoShake"].Value, false
+		local Shake, Flinched = States["World/NoShake"].Value, States["Misc/Actions/NoFlinch"].Value
 		if not Shake and not Flinched then
 			return
 		end
@@ -232,7 +232,7 @@ return function(self)
 				if Ok then
 					Godview = Wanted
 				else
-					warn("[Stratos] players on map: " .. tostring(Problem))
+					warn("[Onyx] players on map: " .. tostring(Problem))
 					task.wait(5)
 				end
 			end
@@ -406,7 +406,7 @@ return function(self)
 		end
 	end
 
-	RunService:BindToRenderStep("Stratos Lighting", Enum.RenderPriority.Last.Value, function()
+	RunService:BindToRenderStep("Onyx Lighting", Enum.RenderPriority.Last.Value, function()
 		-- nothing on and nothing written by an earlier frame: the common case costs a few reads
 		if next(Overrides) == nil and not PinnedTime and not AnythingOn() then
 			return
@@ -467,9 +467,135 @@ return function(self)
 		ReleaseStale()
 	end)
 
+	--// Zoom
+	-- Zoom narrows the field of view by a factor while it is on, with the toggle's key held (or switched on). The
+	-- game's camera writes its field of view every frame, aim zoom included, so the value is lent: it is put back
+	-- before the game steps (priority First) and the zoomed one written after it (priority Last), the same way the
+	-- spectate view is, so the game never reads a field of view that is not its own. The factor is eased, so it
+	-- opens and closes smoothly, and applied to the half angle's tangent, which is what a lens does: 3x is a third as
+	-- wide to the eye, not a third of the degrees. The state report to the server carries the field of view, so the
+	-- game's own value is what the Encode hook (Hooks.luau) sends while zoomed (Game.ZoomReal).
+	-- Mouse sensitivity is not scaled: it is the game's camera that reads the mouse.
+	local Factor = 1
+	local Lent = nil
+
+	-- Mouse sensitivity while zoomed. The game lowers it when you aim down sights (Abstracts/Cameras/Character.lua,
+	-- getSensitivityModifier): "Camera Aim Sensitivity" times the narrowed field of view over the setting's, and only
+	-- while Character.Zooming (or binoculars) is on. The mouse turns the camera's Yaw and Pitch (the table Step holds as
+	-- an upvalue) from an input event, which runs between the end of one frame and the start of the next. So the angles
+	-- are noted when the frame is done, and at the start of the next the turn made in between is scaled down by the
+	-- same amount. When the game is already aiming it has scaled by the narrowed field of view itself, which includes
+	-- this zoom, so nothing more is done then.
+	local Angles, AnglesOf = nil, nil
+	local Noted = nil -- { Angles, Yaw, Pitch, Scale }
+
+	local function GetAngles()
+		local Camera = Cameras:GetCamera("Character")
+		if not Camera or Cameras:GetCurrent() ~= Camera then
+			return nil
+		end
+
+		if Camera.Step ~= AnglesOf then
+			AnglesOf, Angles = Camera.Step, nil
+
+			for _, Value in Support.GetUpvalues(Camera.Step) do
+				if type(Value) == "table" and type(rawget(Value, "Pitch")) == "number" and type(rawget(Value, "Yaw")) == "number" then
+					Angles = Value
+					break
+				end
+			end
+		end
+
+		return Angles, Camera
+	end
+
+	local function ZoomedSensitivity(Camera, Zoomed)
+		local Ok, Scale = pcall(function()
+			local Aim = (UserSettings:GetSetting("Camera Aim Sensitivity") or 75) / 100
+			local Setting = if Camera.FirstPerson then UserSettings:GetSetting("FP Camera FoV") or 75 else UserSettings:GetSetting("TP Camera FoV") or 70
+			local Ratio = math.clamp(math.tan(math.rad(Zoomed) / 2) / math.tan(math.rad(Setting) / 2), 0, 1)
+
+			-- the aim setting is a flat cut, so it is eased in with the zoom: at full strength it would cut the
+			-- sensitivity by a quarter the moment the zoom starts to open or while it is almost closed
+			local Blend = math.clamp((Factor - 1) * 2, 0, 1)
+
+			return (1 - (1 - Aim) * Blend) * Ratio
+		end)
+
+		return if Ok then Scale else 1 / Factor
+	end
+
+	RunService:BindToRenderStep("Onyx Zoom Restore", Enum.RenderPriority.First.Value, function()
+		if Noted then
+			local Note = Noted
+			Noted = nil
+
+			local Table = GetAngles()
+			if Table == Note[1] then
+				local Yaw, Pitch = Table.Yaw - Note[2], Table.Pitch - Note[3]
+
+				-- a snap (the game or another feature setting the angles) is not a mouse move, and is left alone
+				if (Yaw ~= 0 or Pitch ~= 0) and math.abs(Yaw) < 1 and math.abs(Pitch) < 1 then
+					Table.Yaw = Note[2] + Yaw * Note[4]
+					Table.Pitch = Note[3] + Pitch * Note[4]
+				end
+			end
+		end
+
+		if Lent then
+			Lent.Camera.FieldOfView = Lent.FieldOfView
+			Lent = nil
+			Game.ZoomReal = nil
+		end
+	end)
+
+	RunService:BindToRenderStep("Onyx Zoom", Enum.RenderPriority.Last.Value, function(Delta)
+		local Goal = if States["World/Zoom/Enabled"].Value and not Game.SpectateTarget then States["World/Zoom/Amount"].Value else 1
+		Factor += (Goal - Factor) * (1 - math.exp(-14 * Delta))
+
+		if States["World/Zoom/Transition"].Value == "Instant" or math.abs(Goal - Factor) < 0.005 then
+			Factor = Goal
+		end
+
+		-- the lens eases out over about half a second, but the mouse does not: sensitivity is only lowered while the zoom
+		-- is on or opening, and is back to normal the moment it is switched off
+		local Holding = Goal > 1
+
+		local Camera = workspace.CurrentCamera
+		if Factor > 1.001 and Camera then
+			Lent = { Camera = Camera, FieldOfView = Camera.FieldOfView }
+			Game.ZoomReal = Camera.FieldOfView
+			Camera.FieldOfView = math.deg(2 * math.atan(math.tan(math.rad(Camera.FieldOfView) / 2) / Factor))
+
+			-- note the angles for the next frame's mouse turn, unless the game is aiming and scales it itself
+			local Current = Game.Classes.Players.get()
+			local Character = Current and Current.Character
+			local Aiming = Character and (Character.Zooming or (Character.BinocularsEnabled or "") ~= "")
+
+			if Holding and not Aiming then
+				local Table, View = GetAngles()
+				if Table then
+					Noted = { Table, Table.Yaw, Table.Pitch, ZoomedSensitivity(View, Camera.FieldOfView) }
+				end
+			end
+		end
+	end)
+
 	Base.OnCleanup(function()
-		RunService:UnbindFromRenderStep("Stratos Lighting")
-		RunService:UnbindFromRenderStep("Stratos No Shake")
+		RunService:UnbindFromRenderStep("Onyx Zoom Restore")
+		RunService:UnbindFromRenderStep("Onyx Zoom")
+
+		if Lent then
+			Lent.Camera.FieldOfView = Lent.FieldOfView
+			Lent = nil
+		end
+		Noted = nil
+		Game.ZoomReal = nil
+	end)
+
+	Base.OnCleanup(function()
+		RunService:UnbindFromRenderStep("Onyx Lighting")
+		RunService:UnbindFromRenderStep("Onyx No Shake")
 		ReleaseAll()
 
 		local Valid, Pinned, Mode = ReadMode()

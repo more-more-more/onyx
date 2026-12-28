@@ -15,7 +15,7 @@ return function()
 			end)
 
 			if not Ok then
-				warn(`[Stratos] reveal map: {Error}`)
+				warn(`[Onyx] reveal map: {Error}`)
 			end
 		end)
 	end

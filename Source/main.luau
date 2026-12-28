@@ -20,11 +20,11 @@ for _, Route in Routes do
 
 		-- answered Continue with "Remember my answer" ticked before: not asked again. Only that answer is kept, a
 		-- remembered Cancel would be a script that never loads
-		local Remembered = "Stratos/accepted.txt"
+		local Remembered = "Onyx/accepted.txt"
 
 		if not (typeof(isfile) == "function" and isfile(Remembered)) then
 			local Accepted, Remember = Warning.Ask({
-				Title = "Stratos is detected",
+				Title = "Onyx is detected",
 				Text = `{Route.Name}'s anti-cheat can detect this script, and using it can get this account banned. Use an account you are willing to lose.\n\nPress Continue to load it, or Cancel to stop now. Nothing has been changed in the game yet.`,
 				Confirm = "Continue",
 				Cancel = "Cancel",
@@ -38,8 +38,8 @@ for _, Route in Routes do
 
 			if Remember then
 				pcall(function()
-					if not isfolder("Stratos") then
-						makefolder("Stratos")
+					if not isfolder("Onyx") then
+						makefolder("Onyx")
 					end
 					writefile(Remembered, "Continue")
 				end)
@@ -52,4 +52,4 @@ for _, Route in Routes do
 	end
 end
 
-Players.LocalPlayer:Kick("Stratos does not support this game.")
+Players.LocalPlayer:Kick("Onyx does not support this game.")

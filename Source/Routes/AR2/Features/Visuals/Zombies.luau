@@ -98,7 +98,7 @@ return function(self)
 	local Kit = Esp(States, Base.OnCleanup, 1)
 
 	if not Kit.Ready then
-		warn("[Stratos] zombie ESP: this executor cannot draw, only the highlight and alerts will work")
+		warn("[Onyx] zombie ESP: this executor cannot draw, only the highlight and alerts will work")
 	end
 
 	-- the name the game shows after you inspected this zombie, "Infected" (the game's own word) until then

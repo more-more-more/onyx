@@ -186,7 +186,7 @@ local function Paint()
 		for _, Work in Layer.Work do
 			local Ok, Problem = pcall(Work)
 			if not Ok then
-				warn("[Stratos] drawing:", Problem)
+				warn("[Onyx] drawing:", Problem)
 			end
 		end
 

@@ -78,7 +78,7 @@ function Warning.Ask(Options)
 	end
 
 	local Screen = New("ScreenGui", {
-		Name = "StratosWarning",
+		Name = "OnyxWarning",
 		IgnoreGuiInset = true,
 		ResetOnSpawn = false,
 		DisplayOrder = 10000,

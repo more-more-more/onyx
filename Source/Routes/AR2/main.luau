@@ -1,6 +1,8 @@
 local Base = require("@core/Base")
 local Support = require("@core/Support")
 local Modules = require("./Modules")
+local Game = require("./Game")
+local LoadHooks = require("./Hooks")
 local Window = Base.Window
 
 -- what the sidebar calls each folder of Interface
@@ -17,7 +19,7 @@ return function(self)
 		-- one menu part that fails must not take the Settings tab, Unload and every feature with it
 		local Ok, Error = pcall(Module.Load, self)
 		if not Ok then
-			warn(`[Stratos] menu {Module.Category}/{Module.Name}: {Error}`)
+			warn(`[Onyx] menu {Module.Category}/{Module.Name}: {Error}`)
 			Base.Notify("Part of the menu failed to load, see the console (F9).", "info")
 		end
 	end
@@ -45,10 +47,10 @@ return function(self)
 		local Thread = task.spawn(function()
 			local Ok, Error = xpcall(Load, debug.traceback, self)
 			if Ok and _P.cfg == "Test" then
-				print(`[Stratos test] loaded {Name}`)
+				print(`[Onyx test] loaded {Name}`)
 			end
 			if not Ok then
-				warn(`[Stratos] {Name}: {Error}`)
+				warn(`[Onyx] {Name}: {Error}`)
 				Base.Notify("Part of the script failed to load, see the console (F9).", "info")
 			end
 		end)
@@ -57,6 +59,11 @@ return function(self)
 			-- cancelling one that has finished or failed is nothing to report
 			pcall(task.cancel, Thread)
 		end)
+	end
+
+	-- stand-in modules outside AR2 have nothing to hook
+	if not Game.Missing then
+		Start("hooks", LoadHooks)
 	end
 
 	for _, Module in Modules.Features do

@@ -145,7 +145,7 @@ local function FindEvents()
 
 		local Ok, Problem = pcall(ReadMap, Add, Remove)
 		if not Ok then
-			warn("[Stratos] event finder: could not read the map: " .. tostring(Problem))
+			warn("[Onyx] event finder: could not read the map: " .. tostring(Problem))
 		end
 	end)
 
@@ -552,7 +552,7 @@ return function(self)
 			local Ok, Error = pcall(Scan)
 			if not Ok then
 				MarkCount = 0
-				warn("[Stratos] loot ESP:", Error)
+				warn("[Onyx] loot ESP:", Error)
 			end
 			task.wait(ScanEvery)
 		end
@@ -564,7 +564,7 @@ return function(self)
 	local Kit = Esp(States, Base.OnCleanup, 0)
 
 	if not Kit.Ready then
-		warn("[Stratos] loot ESP: this executor cannot draw, nothing will be shown")
+		warn("[Onyx] loot ESP: this executor cannot draw, nothing will be shown")
 		return
 	end
 

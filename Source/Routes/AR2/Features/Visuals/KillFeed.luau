@@ -58,7 +58,7 @@ return function()
 			end)
 
 			if not Ok then
-				warn(`[Stratos] kill feed preview: {Error}`)
+				warn(`[Onyx] kill feed preview: {Error}`)
 			end
 		end)
 	end

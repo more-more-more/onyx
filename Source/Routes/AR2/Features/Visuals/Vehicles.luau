@@ -28,7 +28,7 @@ return function(self)
 	local Kit = Esp(States, Base.OnCleanup, 0)
 
 	if not Kit.Ready then
-		warn("[Stratos] vehicle ESP: this executor cannot draw, only the highlight will work")
+		warn("[Onyx] vehicle ESP: this executor cannot draw, only the highlight will work")
 	end
 
 	--// Names, from the vehicle's own Config module, the same way the game's mouse-over text gets them
@@ -55,7 +55,7 @@ return function(self)
 
 		if not Highlight or not Highlight.Parent then
 			Highlight = Instance.new("Highlight")
-			Highlight.Name = "StratosVehicle"
+			Highlight.Name = "OnyxVehicle"
 			Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 			Highlight.OutlineTransparency = 0
 			Highlight.Parent = ChamsParent

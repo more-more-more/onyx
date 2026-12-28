@@ -1,7 +1,7 @@
 local Support = require("@core/Support")
 
-if Support.Files and not isfolder("Stratos") then
-	makefolder("Stratos")
+if Support.Files and not isfolder("Onyx") then
+	makefolder("Onyx")
 end
 
 local Icons = {}
@@ -9,7 +9,7 @@ local Icons = {}
 -- an executor that cannot load pictures of our own does without them
 if Support.Assets then
 	for name, bytes in __ICONS__ do
-		local path = `Stratos/{name}.png`
+		local path = `Onyx/{name}.png`
 		writefile(path, bytes)
 		Icons[name] = getcustomasset(path)
 	end
@@ -24,9 +24,9 @@ if Version == nil or Version == "" or Version == "v0.0.0" then
 end
 
 -- Configs used to be kept in the menu library's folder, Blossom. They are copied over once, the first time there is no
--- Stratos/Configs yet, and the originals are left where they are.
-if Support.Files and not isfolder("Stratos/Configs") then
-	makefolder("Stratos/Configs")
+-- Onyx/Configs yet, and the originals are left where they are.
+if Support.Files and not isfolder("Onyx/Configs") then
+	makefolder("Onyx/Configs")
 
 	pcall(function()
 		if not isfolder("Blossom") then
@@ -39,9 +39,9 @@ if Support.Files and not isfolder("Stratos/Configs") then
 			local Target
 
 			if Name == "autoload.txt" or Name == "layout.json" or Name == "favourites.json" then
-				Target = `Stratos/{Name}`
+				Target = `Onyx/{Name}`
 			elseif Config and Config ~= "plugins" then
-				Target = `Stratos/Configs/{Name}`
+				Target = `Onyx/Configs/{Name}`
 			end
 
 			if Target and not isfile(Target) then
@@ -52,10 +52,10 @@ if Support.Files and not isfolder("Stratos/Configs") then
 end
 
 local Window = Interface.new({
-	Title = "Stratos",
-	Folder = "Stratos",
-	ConfigFolder = "Stratos/Configs",
-	Script = "Stratos",
+	Title = "Onyx",
+	Folder = "Onyx",
+	ConfigFolder = "Onyx/Configs",
+	Script = "Onyx",
 	Build = `{_P.cfg} {Version}`,
 	Version = `{Version} ({_P.cfg}), built {_P.genDate}`,
 	Theme = "Rust Belt",
@@ -74,7 +74,7 @@ function Window:Destroy()
 		task.spawn(function()
 			local Ok, Error = pcall(Cleanup)
 			if not Ok then
-				warn("[Stratos] unload:", Error)
+				warn("[Onyx] unload:", Error)
 			end
 		end)
 	end
