@@ -11,7 +11,7 @@
 _P = {
 	cfg = "Test",
 	vers = "v1.0.0",
-	genDate = "2026-12-28 01:39 UTC",
+	genDate = "2026-12-28 01:42 UTC",
 }
 
 local a a={cache={},load=function(b)if not a.cache[b]then a.cache[b]={c=a[b]()}

@@ -3,7 +3,7 @@
 	our own. A function that exists but does not work counts as missing.
 
 	Menu elements name what they need (Needs = "Hooks", or { "Hooks", "Upvalues" }) and are not shown without it (see
-	Libraries/Interface.luau), and the code behind them leaves alone what it cannot do.
+	Libraries/Interface), and the code behind them leaves alone what it cannot do.
 ]]
 
 local function Try(Test): boolean
