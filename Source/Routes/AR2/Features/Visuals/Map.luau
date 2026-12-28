@@ -15,7 +15,7 @@ return function()
 			end)
 
 			if not Ok then
-				warn(`[AR2Script] reveal map: {Error}`)
+				warn(`[Stratos] reveal map: {Error}`)
 			end
 		end)
 	end

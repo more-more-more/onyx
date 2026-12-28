@@ -106,7 +106,7 @@ return function(self)
 	local Kit = Esp(States, Base.OnCleanup, 2)
 
 	if not Kit.Ready then
-		warn("[AR2Script] player ESP: this executor cannot draw, only chams will show")
+		warn("[Stratos] player ESP: this executor cannot draw, only chams will show")
 	end
 
 	--// Chams

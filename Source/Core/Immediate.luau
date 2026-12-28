@@ -186,7 +186,7 @@ local function Paint()
 		for _, Work in Layer.Work do
 			local Ok, Problem = pcall(Work)
 			if not Ok then
-				warn("[AR2Script] drawing:", Problem)
+				warn("[Stratos] drawing:", Problem)
 			end
 		end
 

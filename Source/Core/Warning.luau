@@ -78,7 +78,7 @@ function Warning.Ask(Options)
 	end
 
 	local Screen = New("ScreenGui", {
-		Name = "AR2ScriptWarning",
+		Name = "StratosWarning",
 		IgnoreGuiInset = true,
 		ResetOnSpawn = false,
 		DisplayOrder = 10000,

@@ -1,7 +1,7 @@
 local Support = require("@core/Support")
 
-if Support.Files and not isfolder("AR2Script") then
-	makefolder("AR2Script")
+if Support.Files and not isfolder("Stratos") then
+	makefolder("Stratos")
 end
 
 local Icons = {}
@@ -9,7 +9,7 @@ local Icons = {}
 -- an executor that cannot load pictures of our own does without them
 if Support.Assets then
 	for name, bytes in __ICONS__ do
-		local path = `AR2Script/{name}.png`
+		local path = `Stratos/{name}.png`
 		writefile(path, bytes)
 		Icons[name] = getcustomasset(path)
 	end
@@ -24,9 +24,9 @@ if Version == nil or Version == "" or Version == "v0.0.0" then
 end
 
 -- Configs used to be kept in the menu library's folder, Blossom. They are copied over once, the first time there is no
--- AR2Script/Configs yet, and the originals are left where they are.
-if Support.Files and not isfolder("AR2Script/Configs") then
-	makefolder("AR2Script/Configs")
+-- Stratos/Configs yet, and the originals are left where they are.
+if Support.Files and not isfolder("Stratos/Configs") then
+	makefolder("Stratos/Configs")
 
 	pcall(function()
 		if not isfolder("Blossom") then
@@ -39,9 +39,9 @@ if Support.Files and not isfolder("AR2Script/Configs") then
 			local Target
 
 			if Name == "autoload.txt" or Name == "layout.json" or Name == "favourites.json" then
-				Target = `AR2Script/{Name}`
+				Target = `Stratos/{Name}`
 			elseif Config and Config ~= "plugins" then
-				Target = `AR2Script/Configs/{Name}`
+				Target = `Stratos/Configs/{Name}`
 			end
 
 			if Target and not isfile(Target) then
@@ -52,10 +52,10 @@ if Support.Files and not isfolder("AR2Script/Configs") then
 end
 
 local Window = Interface.new({
-	Title = "AR2Script",
-	Folder = "AR2Script",
-	ConfigFolder = "AR2Script/Configs",
-	Script = "AR2Script",
+	Title = "Stratos",
+	Folder = "Stratos",
+	ConfigFolder = "Stratos/Configs",
+	Script = "Stratos",
 	Build = `{_P.cfg} {Version}`,
 	Version = `{Version} ({_P.cfg}), built {_P.genDate}`,
 	Theme = "Rust Belt",
@@ -74,7 +74,7 @@ function Window:Destroy()
 		task.spawn(function()
 			local Ok, Error = pcall(Cleanup)
 			if not Ok then
-				warn("[AR2Script] unload:", Error)
+				warn("[Stratos] unload:", Error)
 			end
 		end)
 	end

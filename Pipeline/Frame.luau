@@ -2,7 +2,7 @@
 --!nolint
 
 --[[
-    ar2-script
+    Stratos
     Modified from Citadelle by wis-hh (https://github.com/wis-hh/citadelle), GNU GPL v3.
 
     @build       __COMPOSER.Insert(__COMPOSER.cfg)

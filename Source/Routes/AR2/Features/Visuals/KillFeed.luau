@@ -58,7 +58,7 @@ return function()
 			end)
 
 			if not Ok then
-				warn(`[AR2Script] kill feed preview: {Error}`)
+				warn(`[Stratos] kill feed preview: {Error}`)
 			end
 		end)
 	end

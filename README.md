@@ -1,4 +1,4 @@
-# ar2-script
+# Stratos
 
 An Apocalypse Rising 2 script: ESP, loot and vehicle visuals, radar, cosmetics and a camera aimbot.
 
@@ -16,7 +16,7 @@ cp Pipeline/pcmp.example.json Pipeline/pcmp.json
 lune run Pipeline/Build.luau Pipeline/pcmp.json Debug
 ```
 
-The output is `Build/Debug.luau`. A prebuilt copy is in `dist/ar2-script.luau`.
+The output is `Build/Debug.luau`. A prebuilt copy is in `dist/Stratos.luau`.
 
 ## Layout
 

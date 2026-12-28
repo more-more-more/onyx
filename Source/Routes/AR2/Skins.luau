@@ -582,7 +582,7 @@ local Running = task.spawn(function()
 			local Ok, Problem = pcall(Skins.Apply)
 			if not Ok and Problem ~= Told then
 				Told = Problem
-				warn("[AR2Script] skins:", Problem)
+				warn("[Stratos] skins:", Problem)
 			end
 		end
 		task.wait(0.1)

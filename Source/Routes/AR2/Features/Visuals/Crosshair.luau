@@ -56,7 +56,7 @@ return function(self)
 			end)
 		end)
 	else
-		warn("[AR2Script] crosshair: this executor cannot draw")
+		warn("[Stratos] crosshair: this executor cannot draw")
 	end
 
 	-- every bullet that lands tells the crosshair whether it hit someone

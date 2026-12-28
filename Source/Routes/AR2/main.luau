@@ -17,7 +17,7 @@ return function(self)
 		-- one menu part that fails must not take the Settings tab, Unload and every feature with it
 		local Ok, Error = pcall(Module.Load, self)
 		if not Ok then
-			warn(`[AR2Script] menu {Module.Category}/{Module.Name}: {Error}`)
+			warn(`[Stratos] menu {Module.Category}/{Module.Name}: {Error}`)
 			Base.Notify("Part of the menu failed to load, see the console (F9).", "info")
 		end
 	end
@@ -45,7 +45,7 @@ return function(self)
 		local Thread = task.spawn(function()
 			local Ok, Error = xpcall(Load, debug.traceback, self)
 			if not Ok then
-				warn(`[AR2Script] {Name}: {Error}`)
+				warn(`[Stratos] {Name}: {Error}`)
 				Base.Notify("Part of the script failed to load, see the console (F9).", "info")
 			end
 		end)

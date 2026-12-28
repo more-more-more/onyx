@@ -13,7 +13,7 @@ return function()
 		return
 	end
 
-	local Step = "AR2Script Aim"
+	local Step = "Stratos Aim"
 	local Locked = nil
 	local Focused = true
 	local Rest = Vector2.zero -- sub-pixel movement carried to the next frame
@@ -139,7 +139,7 @@ return function()
 		local Ok, Error = pcall(Update, Delta)
 		if not Ok and not Warned then
 			Warned = true
-			warn(`[AR2Script] aimbot: {Error}`)
+			warn(`[Stratos] aimbot: {Error}`)
 		end
 	end)
 

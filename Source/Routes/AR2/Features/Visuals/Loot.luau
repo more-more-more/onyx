@@ -145,7 +145,7 @@ local function FindEvents()
 
 		local Ok, Problem = pcall(ReadMap, Add, Remove)
 		if not Ok then
-			warn("[AR2Script] event finder: could not read the map: " .. tostring(Problem))
+			warn("[Stratos] event finder: could not read the map: " .. tostring(Problem))
 		end
 	end)
 
@@ -552,7 +552,7 @@ return function(self)
 			local Ok, Error = pcall(Scan)
 			if not Ok then
 				MarkCount = 0
-				warn("[AR2Script] loot ESP:", Error)
+				warn("[Stratos] loot ESP:", Error)
 			end
 			task.wait(ScanEvery)
 		end
@@ -564,7 +564,7 @@ return function(self)
 	local Kit = Esp(States, Base.OnCleanup, 0)
 
 	if not Kit.Ready then
-		warn("[AR2Script] loot ESP: this executor cannot draw, nothing will be shown")
+		warn("[Stratos] loot ESP: this executor cannot draw, nothing will be shown")
 		return
 	end
 

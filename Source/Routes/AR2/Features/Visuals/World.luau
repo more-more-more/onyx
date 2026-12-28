@@ -189,7 +189,7 @@ return function(self)
 
 	local Bob, FlinchSpring
 
-	RunService:BindToRenderStep("AR2Script No Shake", 9, function()
+	RunService:BindToRenderStep("Stratos No Shake", 9, function()
 		-- No Flinch (Movement tab) holds only the flinch spring, No Camera Shake both
 		local Shake, Flinched = States["World/NoShake"].Value, false
 		if not Shake and not Flinched then
@@ -232,7 +232,7 @@ return function(self)
 				if Ok then
 					Godview = Wanted
 				else
-					warn("[AR2Script] players on map: " .. tostring(Problem))
+					warn("[Stratos] players on map: " .. tostring(Problem))
 					task.wait(5)
 				end
 			end
@@ -406,7 +406,7 @@ return function(self)
 		end
 	end
 
-	RunService:BindToRenderStep("AR2Script Lighting", Enum.RenderPriority.Last.Value, function()
+	RunService:BindToRenderStep("Stratos Lighting", Enum.RenderPriority.Last.Value, function()
 		-- nothing on and nothing written by an earlier frame: the common case costs a few reads
 		if next(Overrides) == nil and not PinnedTime and not AnythingOn() then
 			return
@@ -468,8 +468,8 @@ return function(self)
 	end)
 
 	Base.OnCleanup(function()
-		RunService:UnbindFromRenderStep("AR2Script Lighting")
-		RunService:UnbindFromRenderStep("AR2Script No Shake")
+		RunService:UnbindFromRenderStep("Stratos Lighting")
+		RunService:UnbindFromRenderStep("Stratos No Shake")
 		ReleaseAll()
 
 		local Valid, Pinned, Mode = ReadMode()

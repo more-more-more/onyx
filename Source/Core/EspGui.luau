@@ -168,7 +168,7 @@ local Centered = Vector2.new(0.5, 0.5)
 
 return function(Layer, OnCleanup)
 	local Screen = Make("ScreenGui", nil, {
-		Name = "AR2ScriptEsp",
+		Name = "StratosEsp",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		ScreenInsets = Enum.ScreenInsets.None,
