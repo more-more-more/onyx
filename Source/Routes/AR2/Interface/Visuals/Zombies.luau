@@ -7,7 +7,7 @@ local ZombieKinds = require("@routes/AR2/ZombieKinds")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Zombies",
-		Icon = "smile",
+		Icon = "skull",
 	})
 
 	--@ esp

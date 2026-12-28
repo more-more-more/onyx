@@ -4,6 +4,10 @@
 
 <p align="center">An Apocalypse Rising 2 script.</p>
 
+<p align="center">
+  <img src="assets/menu.png" alt="The Onyx menu, Weapons tab" width="640">
+</p>
+
 ## Features
 
 | | |
@@ -23,7 +27,7 @@ loadstring(readfile("Onyx.luau"))()
 
 Right Shift opens the menu.
 
-`dist/Onyx_test.luau` also loads outside AR2, where only Aim Assist, aspect ratio and join/leave logs start.
+`dist/Onyx_test.luau` also loads outside AR2, where it shows only the tabs that work there: Aim Assist, Extras and Settings.
 
 > There is no anti-cheat bypass and the script hooks functions the game checks, so expect it to be detected.
 

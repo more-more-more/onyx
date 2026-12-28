@@ -72,7 +72,7 @@ local Sorts = {
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Skins",
-		Icon = "cube",
+		Icon = "brush",
 		Wide = true,
 	})
 

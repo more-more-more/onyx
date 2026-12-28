@@ -5,7 +5,7 @@ local Game = require("@routes/AR2/Game")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Vehicle",
-		Icon = "wrench",
+		Icon = "car",
 	})
 
 	--@ fly

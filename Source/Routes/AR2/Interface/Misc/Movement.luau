@@ -4,7 +4,7 @@ local Game = require("@routes/AR2/Game")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Movement",
-		Icon = "globe",
+		Icon = "forward",
 	})
 
 	--@ sprinting and aiming
@@ -85,7 +85,7 @@ return function(self)
 
 	local Teleport = Base.Window:Tab({
 		Name = "Teleport",
-		Icon = "reset",
+		Icon = "pin",
 	})
 
 	--@ teleport

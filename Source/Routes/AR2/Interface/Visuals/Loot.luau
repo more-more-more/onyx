@@ -7,7 +7,7 @@ local Base = require("@core/Base")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Loot",
-		Icon = "search",
+		Icon = "box",
 	})
 
 	--@ loot esp

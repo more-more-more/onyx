@@ -6,7 +6,7 @@ local Game = require("@routes/AR2/Game")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Effects",
-		Icon = "bullet",
+		Icon = "burst",
 	})
 
 	local Enabled -- the crosshair's

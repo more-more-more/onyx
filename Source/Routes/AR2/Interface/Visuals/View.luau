@@ -5,7 +5,7 @@ local Base = require("@core/Base")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "View",
-		Icon = "cube",
+		Icon = "eye",
 	})
 
 	local Materials = {
@@ -66,16 +66,6 @@ return function(self)
 		Section:Slider({ Name = "Shift Multiplier", Min = 1.5, Max = 20, Default = 3, Decimals = 1, Suffix = "x", Flag = "Misc/FreeCam/Boost" })
 
 		Section:Slider({ Name = "Smoothing", Min = 0, Max = 1, Default = 0.3, Decimals = 2, Flag = "Misc/FreeCam/Smoothing" })
-	end
-
-	--@ extras
-	do
-		local Section = Tab:Section({ Name = "Extras", Icon = "layout", Side = 1 })
-
-		Section:Toggle({ Name = "Aspect Ratio", Default = false, Tooltip = "Stretches the picture.", Flag = "Extras/Aspect/Enabled" })
-		Section:Slider({ Name = "Width", Min = 50, Max = 150, Default = 100, Suffix = "%", Flag = "Extras/Aspect/Width" })
-		Section:Slider({ Name = "Height", Min = 50, Max = 150, Default = 75, Suffix = "%", Flag = "Extras/Aspect/Height" })
-		Section:Toggle({ Name = "Join/Leave Logs", Default = false, Tooltip = "Says when a player joins or leaves.", Flag = "Extras/JoinLeave" })
 	end
 
 	--@ body

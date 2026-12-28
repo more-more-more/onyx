@@ -4,7 +4,7 @@ local Game = require("@routes/AR2/Game")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Inventory",
-		Icon = "search",
+		Icon = "bag",
 	})
 
 	--@ auto loot

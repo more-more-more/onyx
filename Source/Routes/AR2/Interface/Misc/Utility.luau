@@ -8,7 +8,7 @@ local Game = require("@routes/AR2/Game")
 return function(self)
 	local Tab = Base.Window:Tab({
 		Name = "Utility",
-		Icon = "wrench",
+		Icon = "sliders",
 	})
 
 	--@ session

@@ -6,12 +6,22 @@ local LoadHooks = require("./Hooks")
 local Window = Base.Window
 
 -- what the sidebar calls each folder of Interface
-local Titles = { Combat = "Aimbot", Visuals = "Visuals", Misc = "Miscellaneous" }
+local Titles = { Combat = "Combat", Visuals = "Visuals", Misc = "Miscellaneous" }
+
+-- what works without AR2's own modules: outside AR2 the Test build shows and starts only this
+local Standalone = { ["Combat/AimAssist"] = true, ["Visuals/Extras"] = true }
+
+local function Usable(Module): boolean
+	return not Game.Missing or Standalone[`{Module.Category}/{Module.Name}`] == true
+end
 
 return function(self)
 	local Category
 
 	for _, Module in Modules.Interface do
+		if not Usable(Module) then
+			continue
+		end
 		if Module.Category ~= Category then
 			Category = Module.Category
 			Window:Category(Titles[Category] or Category)
@@ -66,13 +76,9 @@ return function(self)
 		Start("hooks", LoadHooks)
 	end
 
-	-- outside AR2 only these do not need the game's own modules; the rest would error every frame
-	local Standalone = { ["Combat/AimAssist"] = true, ["Visuals/Extras"] = true }
-
 	for _, Module in Modules.Features do
-		local Name = `{Module.Category}/{Module.Name}`
-		if not Game.Missing or Standalone[Name] then
-			Start(Name, Module.Load)
+		if Usable(Module) then
+			Start(`{Module.Category}/{Module.Name}`, Module.Load)
 		end
 	end
 end

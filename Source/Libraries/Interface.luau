@@ -42,20 +42,21 @@ local FULL = 99
 -- Spacing rule: Pad around every surface, Gap between stacked items. Sizes are even so centring stays on whole pixels.
 local Metrics = {
 	Pad = 10, Gap = 6, SectionGap = 10,
-	Radius = 2, SmallRadius = 1, CardRadius = 2, PillRadius = 2, PopupRadius = 3, FloatRadius = 3, WindowRadius = 2,
-	WindowW = 660, WindowH = 500, MinWindowW = 560, MinWindowH = 380, SidebarW = 160, ContentX = 161, ColumnW = 234,
-	TabW = 140, TabH = 28, TabPitch = 32, CategoryToTab = 25, TabToCategory = 25, FirstCategory = 56, SearchH = 28,
+	Radius = 4, SmallRadius = 2, CardRadius = 7, PillRadius = 6, PopupRadius = 7, FloatRadius = 6, WindowRadius = 10,
+	WindowW = 780, WindowH = 620, MinWindowW = 640, MinWindowH = 380, SidebarW = 171, ContentX = 172, ColumnW = 289,
+	TabW = 151, TabH = 26, TabPitch = 27, CategoryToTab = 22, TabToCategory = 28, FirstCategory = 72, SearchH = 28,
+	TopH = 50, SearchW = 170, -- the bar over the page: its title and the search box
 	Row = 16, HeaderH = 24, HeaderDescH = 40,
 	DividerH = 9, SliderH = 33, DropdownH = 47, InputH = 26, ButtonH = 28, ListRowH = 24,
-	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 11, PickerKnob = 8, TrackH = 9, TrackY = 24, TrackInset = 5,
+	ToggleW = 28, ToggleH = 16, ToggleKnob = 10, Knob = 12, PickerKnob = 8, TrackH = 6, TrackY = 25, TrackInset = 5,
 	ChipH = 16, ValueChipH = 17, Swatch = 14, ChipGap = 2,
 }
 
 local Themes = {
 	Onyx = {
-		Background = RGB(9, 9, 10), Tab = RGB(15, 15, 17), Outline = RGB(46, 46, 50), Inline = RGB(22, 22, 25),
-		Text = RGB(245, 245, 247), InactiveText = RGB(120, 120, 126), Accent = RGB(196, 198, 206), Element = RGB(29, 29, 33),
-		Gradient = RGB(150, 150, 158), Shadow = RGB(0, 0, 0), HoveredElement = RGB(48, 48, 54),
+		Background = RGB(10, 10, 12), Tab = RGB(16, 16, 19), Outline = RGB(38, 38, 44), Inline = RGB(23, 23, 27),
+		Text = RGB(244, 244, 247), InactiveText = RGB(134, 135, 145), Accent = RGB(228, 230, 238), Element = RGB(34, 34, 40),
+		Gradient = RGB(214, 214, 222), Shadow = RGB(0, 0, 0), HoveredElement = RGB(50, 50, 58),
 	},
 	["Rust Belt"] = {
 		Background = RGB(27, 25, 23), Tab = RGB(34, 31, 28), Outline = RGB(68, 58, 48), Inline = RGB(43, 38, 33),
@@ -1272,6 +1273,36 @@ local Icons = {
 		{ "f", 1, 8.5, 7, 7, FULL }, { "f", 6.2, 5, 9, 2.2, 0.6, -45 }, { "f", 11.2, 4.6, 3.4, 2, 0.4, 45 },
 		{ "h", 3.1, 10.6, 2.8, 2.8, FULL },
 	},
+	eye = { { "f", 0.5, 3.5, 15, 9, FULL }, { "h", 4.8, 4.8, 6.4, 6.4, FULL }, { "f", 6.4, 6.4, 3.2, 3.2, FULL } },
+	crosshair = {
+		{ "r", 3.2, 3.2, 9.6, 9.6, FULL, 0, 1.7 }, { "f", 7.2, 0, 1.6, 5, 0 }, { "f", 7.2, 11, 1.6, 5, 0 },
+		{ "f", 0, 7.2, 5, 1.6, 0 }, { "f", 11, 7.2, 5, 1.6, 0 },
+	},
+	box = { { "f", 0.8, 2, 14.4, 4, 1 }, { "f", 1.8, 7, 12.4, 7.4, 1 }, { "h", 5.8, 8.6, 4.4, 1.5, FULL } },
+	bag = { { "r", 5.2, 1.6, 5.6, 6, 2, 0, 1.6 }, { "f", 1.8, 4.8, 12.4, 10.2, 2 }, { "h", 4.6, 8.8, 6.8, 1.5, FULL } },
+	car = {
+		{ "f", 3.4, 2.6, 9.2, 6, 2 }, { "f", 0.8, 6.8, 14.4, 5.2, 1.5 }, { "f", 2, 10.6, 3, 3.6, 1 }, { "f", 11, 10.6, 3, 3.6, 1 },
+		{ "h", 5, 4.2, 6, 2.4, 0.6 }, { "h", 2.4, 8.4, 2.4, 1.7, FULL }, { "h", 11.2, 8.4, 2.4, 1.7, FULL },
+	},
+	forward = {
+		{ "f", 1, 5, 7.4, 2, FULL, 45 }, { "f", 1, 9, 7.4, 2, FULL, -45 },
+		{ "f", 7, 5, 7.4, 2, FULL, 45 }, { "f", 7, 9, 7.4, 2, FULL, -45 },
+	},
+	pin = { { "f", 4.9, 6.2, 6.2, 6.2, 0.6, 45 }, { "f", 3, 0.8, 10, 10, FULL }, { "h", 6, 3.8, 4, 4, FULL } },
+	skull = {
+		{ "f", 1.5, 0.8, 13, 10.6, 5 }, { "f", 4.4, 8.6, 7.2, 6.4, 1 }, { "h", 3.8, 4.8, 3.2, 3.4, FULL },
+		{ "h", 9, 4.8, 3.2, 3.4, FULL }, { "h", 7.5, 11.8, 1, 3.2, 0 },
+	},
+	brush = { { "f", 9, -0.4, 3.2, 10.4, 1.4, 45 }, { "f", 1.6, 8.4, 6, 6, 2 }, { "f", 0.8, 12.2, 4, 2.6, FULL } },
+	burst = {
+		{ "f", 7.1, 0.6, 1.8, 14.8, FULL, 0 }, { "f", 7.1, 0.6, 1.8, 14.8, FULL, 90 },
+		{ "f", 7.1, 2.2, 1.8, 11.6, FULL, 45 }, { "f", 7.1, 2.2, 1.8, 11.6, FULL, 135 },
+	},
+	sliders = {
+		{ "f", 1, 2.6, 14, 1.6, FULL }, { "f", 1, 7.2, 14, 1.6, FULL }, { "f", 1, 11.8, 14, 1.6, FULL },
+		{ "f", 9.4, 1.4, 4, 4, FULL }, { "f", 3, 6, 4, 4, FULL }, { "f", 8, 10.6, 4, 4, FULL },
+	},
+	plus = { { "f", 7, 1.6, 2, 12.8, FULL }, { "f", 1.6, 7, 12.8, 2, FULL } },
 	grip = { { "f", 5.5, 11.3, 11, 1.5, FULL, -45 }, { "f", 10.2, 12.7, 5.6, 1.5, FULL, -45 } },
 	check = { { "f", 2, 8.4, 6.2, 2, FULL, 45 }, { "f", 5.2, 6.8, 10, 2, FULL, -45 } },
 	chevron = { { "f", 1.7, 7.2, 7.6, 2, FULL, 45 }, { "f", 6.7, 7.2, 7.6, 2, FULL, -45 } },
@@ -1474,7 +1505,7 @@ end
 
 function Column:ClampScroll()
 	-- Uses the window's own height so it's right on the same frame as a resize.
-	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.Pad * 2)))
+	self.Target = math.clamp(self.Target, 0, math.max(0, self.ContentH - (self.Tab.Window.Height - Metrics.TopH - Metrics.Pad)))
 end
 
 function Column:ScrollTo(y)
@@ -1862,6 +1893,14 @@ local function elementPanel(section, owner, item, name, settings)
 	return panel
 end
 
+-- a knob that shows on the switched-on track: dark on a light accent, light on a dark one
+local function onAccent(warning)
+	local accent = Current.Accent
+	local light = accent.R * 0.3 + accent.G * 0.59 + accent.B * 0.11
+	if warning or light > 0.7 then return RGB(16, 16, 19) end
+	return WHITE
+end
+
 function Section:Toggle(options)
 	local win, name, section = self.Window, options.Name, self
 	local item = self:_item(Metrics.Row, "Toggle", name)
@@ -1872,7 +1911,7 @@ function Section:Toggle(options)
 		Text = name, Truncate = Enum.TextTruncate.AtEnd,
 		Fg = function()
 			if toggle.Value then return Current.Text end
-			return hovering and Current.InactiveText:Lerp(Current.Text, 0.45) or Current.InactiveText
+			return Current.InactiveText:Lerp(Current.Text, hovering and 0.75 or 0.4)
 		end,
 	})
 	item.Label = text
@@ -1885,7 +1924,7 @@ function Section:Toggle(options)
 	}, item.Frame)
 	addGradient(track)
 	local knob = new("Frame", {
-		Bg = function() return toggle.Value and Current.Text or Current.InactiveText end,
+		Bg = function() return if toggle.Value then onAccent(options.Warning) else Current.InactiveText end,
 		Size = Offset(Metrics.ToggleKnob, Metrics.ToggleKnob), Radius = FULL,
 	}, track)
 	addSlot(item, track, Metrics.ToggleW, Metrics.ToggleH, 0)
@@ -2333,7 +2372,7 @@ local function buildDropdown(win, parent, options)
 	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1 }, input)
 	bind(stroke, "Color", function() return dropdown.Open and Current.Accent or Current.Outline end)
 	local value = label(input, { Fg = "InactiveText", TextSize = 13, X = 7, RowH = Metrics.InputH - 2, Right = 28, Truncate = Enum.TextTruncate.AtEnd })
-	makeIcon(input, "layout", 14, "InactiveText", "Element", { AnchorPoint = Vec2(1, 0), Position = Dim2(1, -5, 0, 5) })
+	makeIcon(input, "chevron", 14, "InactiveText", "Element", { AnchorPoint = Vec2(1, 0), Position = Dim2(1, -5, 0, 5) })
 
 	local panel = new("TextButton", { Bg = "Background", BackgroundTransparency = 1, Radius = Metrics.Radius, Visible = false, Size = Offset(10, 0) }, win.Dropdowns)
 	local panelStroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 1, Transparency = 1 }, panel)
@@ -5009,7 +5048,7 @@ function Tab:Section(options)
 	local root = new("Frame", { Name = options.Name, Size = Dim2(1, 0, 0, headerH) }, column.Scroll)
 	local header = new("TextButton", { Size = Dim2(1, 0, 0, headerH - 8) }, root)
 	local hovering = false
-	local titleColor = function() return hovering and Current.Text or Current.InactiveText end
+	local titleColor = function() return hovering and Current.Text or Current.InactiveText:Lerp(Current.Text, 0.35) end
 	local icon = makeIcon(header, options.Icon or "cube", 16, titleColor, "Tab")
 	local title = label(header, { Text = options.Name, X = 27, Right = options.Collapsible and 20 or 0, Fg = titleColor, Truncate = Enum.TextTruncate.AtEnd })
 	local chevron = options.Collapsible and makeIcon(header, "chevron", 12, titleColor, "Tab", {
@@ -5155,7 +5194,7 @@ function Window:Relayout()
 		place(self.Indicator, "Position", Offset(Metrics.Pad + 1, self.CurrentTab.Y + 1), false, "Soft")
 	end
 
-	-- Tabs added after the window was sized (plugins load last) mustn't run under the search box:
+	-- Tabs added after the window was sized (plugins load last) mustn't run past the window:
 	-- grow to the same minimum a resize enforces.
 	if self.Holder and self.Height and self.Height < self:_minHeight() then
 		if self.Moved[self.Holder] then
@@ -5181,7 +5220,7 @@ function Window:Category(name)
 		Name = name,
 		Y = 0,
 		Tabs = {},
-		Label = label(self.Sidebar, { Fg = "InactiveText", Text = name, TextSize = 11, Weight = Enum.FontWeight.Medium, X = Metrics.Pad + 1, RowH = 14, Y = -7, W = 120 }),
+		Label = label(self.Sidebar, { Fg = "InactiveText", Text = string.upper(name), TextSize = 10, Weight = Enum.FontWeight.Bold, X = 14, RowH = 14, Y = -7, W = 120 }),
 	}
 	table.insert(self.CategoryList, category)
 	self.LastCategory = category
@@ -5203,9 +5242,9 @@ function Window:Tab(options)
 	local hovering = false
 	local isActive = function() return self.CurrentTab == tab end
 	local color = function() return (isActive() or hovering) and Current.Text or Current.InactiveText end
-	local hole = function() return isActive() and Current.Inline or Current.Background end
-	tab.Icon = makeIcon(button, options.Icon or "cube", 16, color, hole, { Position = Offset(6, 6) })
-	tab.Label = label(button, { Text = options.Name, X = 33, TextSize = 13, RowH = Metrics.TabH, Fg = color, Right = 6, Truncate = Enum.TextTruncate.AtEnd })
+	local hole = function() return isActive() and Current.Element or Current.Background end
+	tab.Icon = makeIcon(button, options.Icon or "cube", 14, color, hole, { Position = Offset(12, 6) })
+	tab.Label = label(button, { Text = options.Name, X = 36, TextSize = 13, RowH = Metrics.TabH, Fg = color, Right = 6, Truncate = Enum.TextTruncate.AtEnd })
 	tab.LabelY = tab.Label.Position.Y.Offset
 
 	-- built in the park, SelectTab brings it into the window (see where Park is made)
@@ -5232,7 +5271,7 @@ function Window:Tab(options)
 	local function paint()
 		tab.Icon.Update()
 		refresh(tab.Label)
-		animate(tab.Label, "Position", Offset(hovering and not isActive() and 35 or 33, tab.LabelY), "Smooth")
+		animate(tab.Label, "Position", Offset(hovering and not isActive() and 38 or 36, tab.LabelY), "Smooth")
 	end
 	tab.Paint = paint
 	hoverable(button, function() hovering = true; paint() end, function() hovering = false; paint() end)
@@ -5251,6 +5290,7 @@ function Window:SelectTab(tab, instant)
 	local previous = self.CurrentTab
 	self.CurrentTab = tab
 	self:CloseFloating()
+	setText(self.PageTitle, tab.Name)
 	if previous then
 		previous.Page.Visible = false
 		previous.Page.Parent = self.Park
@@ -5898,9 +5938,9 @@ local function evenClamp(value, minimum, maximum)
 	return clamped - clamped % 2
 end
 
--- The tab list and search box must both fit, however many tabs were added.
+-- The tab list must fit, however many tabs were added.
 function Window:_minHeight()
-	local needed = math.ceil(self.SidebarY + Metrics.TabH / 2 + Metrics.Gap + Metrics.SearchH + Metrics.Pad)
+	local needed = math.ceil(self.SidebarY + Metrics.TabH / 2 + Metrics.Pad)
 	return evenClamp(math.max(self.MinSize.Y, needed + needed % 2), 0, math.huge)
 end
 
@@ -5908,7 +5948,7 @@ function Window:_applySize(width, height)
 	self.Width, self.Height = width, height
 	self.ColumnW = (width - Metrics.ContentX - Metrics.Pad * 3) / 2
 	self.Holder.Size = Offset(width, height)
-	self.Park.Size = Offset(width - Metrics.ContentX, height - Metrics.Pad * 2)
+	self.Park.Size = Offset(width - Metrics.ContentX, height - Metrics.TopH - Metrics.Pad)
 	for _, tab in self.Tabs do
 		local columnW = tab.Wide and self.ColumnW * 2 + Metrics.Pad or self.ColumnW
 		for index, column in tab.Columns do
@@ -8558,23 +8598,25 @@ function Blossom.new(options)
 	local sidebar = new("Frame", { Size = Dim2(0, Metrics.SidebarW, 1, 0) }, root)
 	win.Sidebar = sidebar
 	win.LogoSpots = {}
-	table.insert(win.LogoSpots, { Parent = sidebar, Size = 20, Position = Offset(Metrics.Pad * 2, 15), Icon = makeLogo(win, sidebar, 20, Offset(Metrics.Pad * 2, 15)) })
-	label(sidebar, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, X = 51, Y = 11, RowH = 28, W = 85 })
-	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, sidebar)
+	table.insert(win.LogoSpots, { Parent = sidebar, Size = 28, Position = Offset(14, 14), Icon = makeLogo(win, sidebar, 28, Offset(14, 14)) })
+	label(sidebar, { Text = win.Title, TextSize = 19, Weight = Enum.FontWeight.Bold, X = 50, Y = 14, RowH = 28, W = 110 })
+	win.Indicator = new("Frame", { Bg = "Element", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Visible = false }, sidebar)
+	new("Frame", { Bg = "Accent", Position = Offset(0, 6), Size = Offset(3, Metrics.TabH - 14), Radius = Metrics.SmallRadius }, win.Indicator)
+	new("Frame", { Bg = "Outline", Position = Offset(Metrics.SidebarW, 0), Size = Dim2(0, 1, 1, 0) }, root)
+	local content = new("Frame", { Bg = "Tab", Position = Offset(Metrics.ContentX, 0), Size = Dim2(1, -Metrics.ContentX, 1, 0), Radius = Metrics.WindowRadius }, root)
+	new("Frame", { Name = "CornerPatch", Bg = "Tab", Size = Dim2(0, 12, 1, 0) }, content)
+	win.PageTitle = label(content, { Text = "", TextSize = 17, Weight = Enum.FontWeight.Bold, X = Metrics.Pad + 2, Y = 11, RowH = 28, Right = Metrics.SearchW + Metrics.Pad * 3, Truncate = Enum.TextTruncate.AtEnd })
 	local searchButton = new("TextButton", {
-		Position = Dim2(0, Metrics.Pad + 1, 1, -(Metrics.Pad + Metrics.SearchH) + 1), Size = Offset(Metrics.TabW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
-	}, sidebar)
+		Position = Dim2(1, -Metrics.SearchW - Metrics.Pad + 1, 0, 12), Size = Offset(Metrics.SearchW - 2, Metrics.SearchH - 2), Radius = Metrics.PillRadius, Border = "Outline", BackgroundTransparency = 0,
+	}, content)
 	interactive(searchButton, "Inline")
 	win.SearchButton = searchButton
 	makeIcon(searchButton, "search", 14, "InactiveText", "Inline", { Position = Offset(6, 6) })
 	win.SearchLabel = label(searchButton, { Fg = "InactiveText", Text = "Search...", X = 30, RowH = Metrics.SearchH - 2, Right = 6 })
 	searchButton.MouseButton1Click:Connect(function() win:OpenSearch() end)
 
-	new("Frame", { Bg = "Outline", Position = Offset(Metrics.SidebarW, 0), Size = Dim2(0, 1, 1, 0) }, root)
-	local content = new("Frame", { Bg = "Tab", Position = Offset(Metrics.ContentX, 0), Size = Dim2(1, -Metrics.ContentX, 1, 0), Radius = Metrics.WindowRadius }, root)
-	new("Frame", { Name = "CornerPatch", Bg = "Tab", Size = Dim2(0, 12, 1, 0) }, content)
 	win.Pages = new("Frame", {
-		Name = "Pages", Position = Offset(0, Metrics.Pad), Size = Dim2(1, 0, 1, -Metrics.Pad * 2), ClipsDescendants = true,
+		Name = "Pages", Position = Offset(0, Metrics.TopH), Size = Dim2(1, 0, 1, -Metrics.TopH - Metrics.Pad), ClipsDescendants = true,
 	}, content)
 	win.Veil = new("Frame", { Bg = "Tab", BackgroundTransparency = 1, Size = Dim2(1, 0, 1, 0), ZIndex = 5 }, win.Pages)
 
@@ -8582,7 +8624,7 @@ function Blossom.new(options)
 	-- them all when it is shown, and with every tab inside that was thousands of objects a frame while dragging. The
 	-- park never moves or shows, and is the size of the page area so that parked pages measure the same.
 	win.Park = new("Frame", {
-		Name = "Park", Visible = false, Size = Offset(startW - Metrics.ContentX, startH - Metrics.Pad * 2),
+		Name = "Park", Visible = false, Size = Offset(startW - Metrics.ContentX, startH - Metrics.TopH - Metrics.Pad),
 	}, screen)
 
 	win.DragLayer = new("Frame", { Name = "Drag", Size = Dim2(1, 0, 1, 0), ZIndex = 30 }, screen)
