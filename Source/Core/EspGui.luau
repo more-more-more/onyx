@@ -41,7 +41,7 @@ local function HealthColor(Fraction)
 	return if Fraction > 0.5 then Yellow:Lerp(Green, Fraction * 2 - 1) else Red:Lerp(Yellow, Fraction * 2)
 end
 
---// Objects. What was last written is kept beside each one, so that only a change reaches the engine
+-- Objects. What was last written is kept beside each one, so that only a change reaches the engine
 local function Make(Class, Parent, Properties)
 	local Object = Instance.new(Class)
 
@@ -96,7 +96,12 @@ end
 
 -- mitred, so that a line round a box keeps sharp corners
 local function Stroke(Node, Color, Thickness)
-	return Make("UIStroke", Node.Object, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter, Color = Color, Thickness = Thickness })
+	return Make("UIStroke", Node.Object, {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		LineJoinMode = Enum.LineJoinMode.Miter,
+		Color = Color,
+		Thickness = Thickness,
+	})
 end
 
 local function Gradient(Node, Rotation, Transparency)
@@ -193,7 +198,17 @@ return function(Layer, OnCleanup)
 
 	local function NewBody()
 		local Root = Frame(Screen, 1, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
-		return { Root = Root, Pools = {}, Used = {}, Seen = 0, Shown = -math.huge, Born = Now, Phase = math.random(), Ease = 1, Flash = 0 }
+		return {
+			Root = Root,
+			Pools = {},
+			Used = {},
+			Seen = 0,
+			Shown = -math.huge,
+			Born = Now,
+			Phase = math.random(),
+			Ease = 1,
+			Flash = 0,
+		}
 	end
 
 	-- what follows is this body's
@@ -254,7 +269,7 @@ return function(Layer, OnCleanup)
 		return Element
 	end
 
-	--// Frames
+	-- Frames
 	-- a new frame, with the text and effect settings for it
 	function Gui.Begin(Given)
 		if Given then
@@ -340,7 +355,7 @@ return function(Layer, OnCleanup)
 		Screen:Destroy()
 	end)
 
-	--// Boxes
+	-- Boxes
 	-- the wash inside a box, deeper towards the feet
 	local function BuildFill(Parent)
 		local Node = Frame(Parent, 2)
@@ -380,7 +395,8 @@ return function(Layer, OnCleanup)
 	end
 
 	local function BuildCorners(Parent)
-		local Element = { Root = Frame(Parent, 3, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }), Bars = {} }
+		local Element =
+			{ Root = Frame(Parent, 3, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }), Bars = {} }
 		local Root = Element.Root.Object
 		Element.Fill = BuildFill(Root)
 
@@ -448,14 +464,18 @@ return function(Layer, OnCleanup)
 		Put(Element.InlineStroke, "Transparency", Clear(Alpha * 0.85))
 
 		Tint(Element.Sweep, Shade, Sheen)
-		Put(Element.Sweep, "Rotation", if Style.Animate then math.floor((Now * SweepSpeed + Current.Phase * 360) % 360) else 90)
+		Put(
+			Element.Sweep,
+			"Rotation",
+			if Style.Animate then math.floor((Now * SweepSpeed + Current.Phase * 360) % 360) else 90
+		)
 
 		Place(Element.Halo, Left, Top)
 		Size(Element.Halo, Width, Height)
 		Glow(Element.Glow, Shade, Alpha * 0.6 * Breath(), Shine)
 	end
 
-	--// Text
+	-- Text
 	local function Measure(Text, Height, FontName)
 		local Key = Height .. FontName
 		local Known = Widths[Key]
@@ -466,7 +486,8 @@ return function(Layer, OnCleanup)
 
 		local Width = Known[Text]
 		if not Width then
-			local Ok, Bounds = pcall(TextService.GetTextSize, TextService, Text, Height, Enum.Font[FontName], Vector2.new(2000, 2000))
+			local Ok, Bounds =
+				pcall(TextService.GetTextSize, TextService, Text, Height, Enum.Font[FontName], Vector2.new(2000, 2000))
 			Width = if Ok then math.ceil(Bounds.X) else math.ceil(#Text * Height * 0.55)
 			Known[Text] = Width
 
@@ -482,8 +503,19 @@ return function(Layer, OnCleanup)
 	end
 
 	local function BuildText(Parent)
-		local Label = Make("TextLabel", Parent, { ZIndex = 8, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center })
-		return { Root = Label, Edge = Make("UIStroke", Label.Object, { ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Color = Black, Thickness = 1 }) }
+		local Label = Make(
+			"TextLabel",
+			Parent,
+			{ ZIndex = 8, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center }
+		)
+		return {
+			Root = Label,
+			Edge = Make(
+				"UIStroke",
+				Label.Object,
+				{ ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Color = Black, Thickness = 1 }
+			),
+		}
 	end
 
 	-- the size a line is written at: "Info" (weapon, distance) and "Flag" lines are small capitals
@@ -511,7 +543,14 @@ return function(Layer, OnCleanup)
 
 		local Node = Element.Root
 		-- held against its own side, so that a word lines up with the box whatever it measures
-		Put(Node, "TextXAlignment", if Align == 0 then Enum.TextXAlignment.Left elseif Align == 1 then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center)
+		Put(
+			Node,
+			"TextXAlignment",
+			if Align == 0
+				then Enum.TextXAlignment.Left
+				elseif Align == 1 then Enum.TextXAlignment.Right
+				else Enum.TextXAlignment.Center
+		)
 		Place(Node, math.floor(X - Width * Align), math.floor(Y))
 		Size(Node, Width, Points + 2)
 		Put(Node, "Font", Enum.Font[Name])
@@ -561,10 +600,19 @@ return function(Layer, OnCleanup)
 		end
 	end
 
-	--// Health
+	-- Health
 	local function BuildNumber(Parent)
-		local Node = Make("TextLabel", Parent, { ZIndex = 8, BackgroundTransparency = 1, Font = Enum.Font.ArialBold, Size = UDim2.fromOffset(30, 12) })
-		return Node, Make("UIStroke", Node.Object, { ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Color = Black, Thickness = 1 })
+		local Node = Make(
+			"TextLabel",
+			Parent,
+			{ ZIndex = 8, BackgroundTransparency = 1, Font = Enum.Font.ArialBold, Size = UDim2.fromOffset(30, 12) }
+		)
+		return Node,
+			Make(
+				"UIStroke",
+				Node.Object,
+				{ ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Color = Black, Thickness = 1 }
+			)
 	end
 
 	local function BuildHealth(Parent)
@@ -699,7 +747,7 @@ return function(Layer, OnCleanup)
 		return if Hurt then 14 else 6
 	end
 
-	--// Lines
+	-- Lines
 	local function BuildSegment(Parent)
 		local Node = Frame(Parent, 4, { AnchorPoint = Centered })
 		return { Root = Node, Edge = Stroke(Node, Black, 1) }
@@ -739,7 +787,7 @@ return function(Layer, OnCleanup)
 		end
 	end
 
-	--// Markers
+	-- Markers
 	local function BuildRing(Parent)
 		local Element = { Root = Frame(Parent, 4, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }) }
 		local Root = Element.Root.Object
@@ -804,9 +852,23 @@ return function(Layer, OnCleanup)
 	local function BuildArrow(Parent)
 		local Image = Base.Icons.arrow
 		local Node = if Image
-			then Make("ImageLabel", Parent, { ZIndex = 9, AnchorPoint = Centered, BackgroundTransparency = 1, Image = Image, Size = UDim2.fromOffset(40, 40) })
+			then Make("ImageLabel", Parent, {
+				ZIndex = 9,
+				AnchorPoint = Centered,
+				BackgroundTransparency = 1,
+				Image = Image,
+				Size = UDim2.fromOffset(40, 40),
+			})
 			-- an executor that cannot load pictures of our own gets a plain triangle
-			else Make("TextLabel", Parent, { ZIndex = 9, AnchorPoint = Centered, BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 22, Text = utf8.char(9654), Size = UDim2.fromOffset(40, 40) })
+			else Make("TextLabel", Parent, {
+				ZIndex = 9,
+				AnchorPoint = Centered,
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 22,
+				Text = utf8.char(9654),
+				Size = UDim2.fromOffset(40, 40),
+			})
 		return { Root = Node, Picture = Image ~= nil }
 	end
 

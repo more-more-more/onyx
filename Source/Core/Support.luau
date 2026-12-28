@@ -42,7 +42,11 @@ Support.Upvalues = Try(function()
 		return Held[1]
 	end
 
-	if debug.getupvalue(Read, 1) ~= Held or debug.getupvalues(Read)[1] ~= Held or type(debug.getinfo(Read)) ~= "table" then
+	if
+		debug.getupvalue(Read, 1) ~= Held
+		or debug.getupvalues(Read)[1] ~= Held
+		or type(debug.getinfo(Read)) ~= "table"
+	then
 		return false
 	end
 
@@ -78,8 +82,11 @@ end)
 Support.Draws = Support.Immediate or Support.Drawing
 
 Support.Files = Try(function()
-	return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
-		and type(isfolder) == "function" and type(makefolder) == "function"
+	return type(writefile) == "function"
+		and type(readfile) == "function"
+		and type(isfile) == "function"
+		and type(isfolder) == "function"
+		and type(makefolder) == "function"
 end)
 
 -- pictures of our own (the logo and the tracer textures)

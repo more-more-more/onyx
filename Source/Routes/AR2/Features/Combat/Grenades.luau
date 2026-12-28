@@ -72,7 +72,8 @@ local function Solve(Character, Config)
 
 	-- the same origin the game throws from
 	local Head = Character.Instance and Character.Instance:FindFirstChild("Head")
-	local Origin = Throwables:GetThrowOrigin(if Head then Head.Position else Root.Position + Vector3.new(0, 1.5, 0), Root.CFrame)
+	local Origin =
+		Throwables:GetThrowOrigin(if Head then Head.Position else Root.Position + Vector3.new(0, 1.5, 0), Root.CFrame)
 
 	-- the target keeps running while the grenade flies, up and down is left out (it lands on the ground anyway)
 	local Velocity = Motion.GetVelocity(Target)
@@ -99,7 +100,13 @@ local function Solve(Character, Config)
 	end
 
 	-- fly it the way the game's preview does, walls and roofs included, and keep it only if it lands on target
-	local _, Impact = Throwables:PredictImpact(Origin, Throwables:GetLaunchVelocity(Look, Config), Throwables:BuildParams(), 6, 1 / 30)
+	local _, Impact = Throwables:PredictImpact(
+		Origin,
+		Throwables:GetLaunchVelocity(Look, Config),
+		Throwables:BuildParams(),
+		6,
+		1 / 30
+	)
 	local Expected = Goal + Lead(Time or 0)
 
 	if not Impact or (Impact - Expected).Magnitude > States["Combat/Grenades/Tolerance"].Value then

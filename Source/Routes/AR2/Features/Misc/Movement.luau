@@ -14,7 +14,7 @@ local StepName = "Onyx Third Person"
 -- library reports and kills the camera if its Step function is replaced, so nothing here replaces a function of it:
 -- third person is done by changing its state just before it steps, and the shake by changing its springs.
 return function(self)
-	--// Teleport
+	-- Teleport
 	-- Dying puts you back at a spawn far from where you died. This remembers where you died and, once you have
 	-- respawned, moves you back there. Where you are is read every frame while you are alive. When the character is
 	-- removed at zero health (Classes/Players.lua "Character Dead" sets the health to 0 and then unloads it), the last of
@@ -153,7 +153,7 @@ return function(self)
 		end
 	end
 
-	--// Fly
+	-- Fly
 	-- The root part is placed where you are going each step, while the humanoid is held falling. Nothing that moves it is
 	-- added to the character, as the game reports body movers it finds there. The server can still put you back: in the
 	-- fly test, moving the root part was refused both falling and ragdolled, at 24 and up and for a jump of 100 studs.
@@ -174,7 +174,7 @@ return function(self)
 	local Killing = false -- a force kill is running (below): it needs the fall, so fly stands aside
 	local Sprinting = false
 
-	--// safe takeoff
+	-- safe takeoff
 	-- Switched on while you stand on the ground, fly takes off with a vault, and until you have been TakeoffAt studs up,
 	-- falling, for Takeoff Wait seconds, it goes no faster than Takeoff Speed; from then on it is full speed. Switched on
 	-- in the air there is no takeoff. A fall of FallFor seconds starts flight by itself.
@@ -189,7 +189,8 @@ return function(self)
 
 	local function Adrift(Character)
 		local State = Character.Humanoid:GetState()
-		return State == Enum.HumanoidStateType.Freefall or State == Enum.HumanoidStateType.Ragdoll
+		return State == Enum.HumanoidStateType.Freefall
+			or State == Enum.HumanoidStateType.Ragdoll
 			or State == Enum.HumanoidStateType.FallingDown
 	end
 
@@ -221,7 +222,8 @@ return function(self)
 
 	-- a step into a hill ends on top of it, not inside it
 	local function OverTerrain(Position)
-		local Hit = workspace:Raycast(Position + Vector3.new(0, 40, 0), Vector3.new(0, -40 - StandHeight, 0), TerrainParams)
+		local Hit =
+			workspace:Raycast(Position + Vector3.new(0, 40, 0), Vector3.new(0, -40 - StandHeight, 0), TerrainParams)
 
 		if Hit then
 			return Vector3.new(Position.X, Hit.Position.Y + StandHeight, Position.Z)
@@ -312,7 +314,10 @@ return function(self)
 	local function SendVault(Character, Start, HighGrab)
 		local Ok, Problem = pcall(function()
 			local Packet = { Start = Start, HighGrab = HighGrab }
-			Game.Libraries.Network:Send("Character Vault", Game.Libraries.Packets:Encode("Vault", Packet, Character.PacketKey))
+			Game.Libraries.Network:Send(
+				"Character Vault",
+				Game.Libraries.Packets:Encode("Vault", Packet, Character.PacketKey)
+			)
 		end)
 		if not Ok then
 			warn("[Onyx] fly:", Problem)
@@ -357,7 +362,9 @@ return function(self)
 			return Solve(Running, Crouching, Climbing, Sitting, Vaulting, Ground)
 		end
 
-		if pcall(function() Config.moveStateSolve = Solved end) then
+		if pcall(function()
+			Config.moveStateSolve = Solved
+		end) then
 			Base.OnCleanup(function()
 				if Config.moveStateSolve == Solved then
 					Config.moveStateSolve = Solve
@@ -379,8 +386,14 @@ return function(self)
 			return
 		end
 
-		if Killing or not Root or not Root.Parent or Character.Health:Get() <= 0
-			or Character.Sitting or Character.Vehicle or Character.Climbing
+		if
+			Killing
+			or not Root
+			or not Root.Parent
+			or Character.Health:Get() <= 0
+			or Character.Sitting
+			or Character.Vehicle
+			or Character.Climbing
 		then
 			Flying, Landing = false, false
 			Virtual = nil
@@ -402,7 +415,9 @@ return function(self)
 			if not Flying and not Landing then
 				MayStart = true
 			end
-		elseif Character.Humanoid:GetState() == Enum.HumanoidStateType.Freefall and Root.AssemblyLinearVelocity.Y > 1 then
+		elseif
+			Character.Humanoid:GetState() == Enum.HumanoidStateType.Freefall and Root.AssemblyLinearVelocity.Y > 1
+		then
 			-- in the falling state but going up (Spider climbing, a jump) is not falling
 			AdriftSince = nil
 		else
@@ -604,9 +619,9 @@ return function(self)
 		Unlock()
 		pcall(RunService.UnbindFromRenderStep, RunService, "Onyx Fly Pin")
 		Game.Flying, Game.FlyResync = nil, nil
-		end)
+	end)
 
-	--// Force kill
+	-- Force kill
 	-- Health is the server's. The game can ask it to reset your character (Roblox's Reset button), which is not used here,
 	-- on purpose. What the client can do is a long fall, which the server judges the way it judges any fall (the game's own fall handling
 	-- in Classes/Characters.lua only plays an animation). So the character is moved straight up and let go with a push
@@ -772,11 +787,18 @@ return function(self)
 		end
 
 		local Frame, Size = Model:GetBoundingBox()
-		local Half = (math.abs(Frame.RightVector.Y) * Size.X + math.abs(Frame.UpVector.Y) * Size.Y
-			+ math.abs(Frame.LookVector.Y) * Size.Z) / 2
+		local Half = (
+			math.abs(Frame.RightVector.Y) * Size.X
+			+ math.abs(Frame.UpVector.Y) * Size.Y
+			+ math.abs(Frame.LookVector.Y) * Size.Z
+		) / 2
 		local Position = Part.Position
 
-		return Vector3.new(Position.X, math.clamp(Frame.Position.Y - Half + 9, Position.Y + 3, Position.Y + 8), Position.Z)
+		return Vector3.new(
+			Position.X,
+			math.clamp(Frame.Position.Y - Half + 9, Position.Y + 3, Position.Y + 8),
+			Position.Z
+		)
 	end
 
 	-- Every vehicle in the world, each with a label of its own that stays with it (Humvee 1, Humvee 2, ...), so a choice
@@ -847,7 +869,9 @@ return function(self)
 				Name = Game.ShownName(Target, true),
 				Gone = "They are not in the server anymore.",
 				Where = function()
-					local Root = Target.Parent == Players and Target.Character and Target.Character:FindFirstChild("HumanoidRootPart")
+					local Root = Target.Parent == Players
+						and Target.Character
+						and Target.Character:FindFirstChild("HumanoidRootPart")
 					return Root and Root.Position + Vector3.new(0, 3, 0)
 				end,
 			}
@@ -1054,7 +1078,7 @@ return function(self)
 		end)
 	end))
 
-	--// Spin bot
+	-- Spin bot
 	-- The game turns the character itself and nothing about the root's turn is ever sent: the state report carries the
 	-- root's position and velocity, and its LookDirection (the goal of the character's look spring), and everyone else,
 	-- the server included, takes the character's facing from that (Classes/Characters.lua syncOut). Turning the root part
@@ -1114,7 +1138,14 @@ return function(self)
 		local Current = Game.Classes.Players.get()
 		local Character = Current and Current.Character
 		local Root = Character and Character.RootPart
-		if not Root or not Root.Parent or Character.Destroyed or Character.Sitting or Character.Climbing or Character.Vehicle then
+		if
+			not Root
+			or not Root.Parent
+			or Character.Destroyed
+			or Character.Sitting
+			or Character.Climbing
+			or Character.Vehicle
+		then
 			return
 		end
 
@@ -1140,7 +1171,7 @@ return function(self)
 		end
 	until Camera
 
-	--// Third person lock
+	-- Third person lock
 	-- First person is Camera.FirstPerson plus the zoom distance num3, an upvalue shared by the camera's local functions.
 	-- setCameraOffsets (upvalue 1 of Step) holds it as upvalue 3, and upvalue 8 is num5, the last third person
 	-- distance. Aiming snaps to first person through Character.AimSnapRequested, and the scroll wheel and the toggle
@@ -1153,12 +1184,14 @@ return function(self)
 	local Offsets = nil
 	local Ready = pcall(function()
 		Offsets = debug.getupvalue(Camera.Step, 1)
-		assert(typeof(Offsets) == "function"
-			and typeof(debug.getupvalue(Offsets, 1)) == "function"
-			and rawequal(debug.getupvalue(Offsets, 11), Offsets)
-			and type(debug.getupvalue(Offsets, 2)) == "boolean"
-			and type(debug.getupvalue(Offsets, 3)) == "number"
-			and type(debug.getupvalue(Offsets, 8)) == "number")
+		assert(
+			typeof(Offsets) == "function"
+				and typeof(debug.getupvalue(Offsets, 1)) == "function"
+				and rawequal(debug.getupvalue(Offsets, 11), Offsets)
+				and type(debug.getupvalue(Offsets, 2)) == "boolean"
+				and type(debug.getupvalue(Offsets, 3)) == "number"
+				and type(debug.getupvalue(Offsets, 8)) == "number"
+		)
 	end)
 
 	if Ready then

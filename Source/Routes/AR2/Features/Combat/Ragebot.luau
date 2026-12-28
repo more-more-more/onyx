@@ -19,8 +19,21 @@ local Groups = {
 
 -- the order bones are tried in: what a hit there is worth, then how big a mark it is
 local Order = {
-	"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg",
-	"LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg", "LeftHand", "RightHand", "LeftFoot", "RightFoot",
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"RightUpperArm",
+	"LeftUpperLeg",
+	"RightUpperLeg",
+	"LeftLowerArm",
+	"RightLowerArm",
+	"LeftLowerLeg",
+	"RightLowerLeg",
+	"LeftHand",
+	"RightHand",
+	"LeftFoot",
+	"RightFoot",
 }
 
 -- bones big enough that an edge of one can show while its middle is covered
@@ -89,7 +102,10 @@ return function(self)
 	local function ForPlayer(Names: { string }, Player): { string }
 		local Mode = States["Combat/Rage/BodyFirst"].Value
 		local Body = Mode == "Always"
-			or Mode == "When Hurt" and Player ~= nil and Game.EstimateHealth ~= nil and Game.EstimateHealth(Player) <= HurtBelow
+			or Mode == "When Hurt"
+				and Player ~= nil
+				and Game.EstimateHealth ~= nil
+				and Game.EstimateHealth(Player) <= HurtBelow
 
 		if not Body then
 			return Names
@@ -140,7 +156,8 @@ return function(self)
 		-- once for a whole answer, not for every path traced
 		if not Shot.Listed then
 			Shot.Listed = true
-			Bodies.FilterDescendantsInstances = { workspace:FindFirstChild("Characters"), workspace:FindFirstChild("Zombies") }
+			Bodies.FilterDescendantsInstances =
+				{ workspace:FindFirstChild("Characters"), workspace:FindFirstChild("Zombies") }
 		end
 
 		local From = Shot.From
@@ -444,7 +461,9 @@ return function(self)
 				Refresh()
 			end
 
-			if Answer.Target and (not Answer.Part or Answer.Part.Parent ~= Answer.Target or not Alive(Answer.Target)) then
+			if
+				Answer.Target and (not Answer.Part or Answer.Part.Parent ~= Answer.Target or not Alive(Answer.Target))
+			then
 				Refresh()
 			end
 
@@ -461,7 +480,7 @@ return function(self)
 		table.clear(Hidden)
 	end)
 
-	--// Status panel: what it is doing, and why it is not firing
+	-- Status panel: what it is doing, and why it is not firing
 	local ShownAt = 0
 
 	local function Show(State: string, Character, Gun)
@@ -484,9 +503,15 @@ return function(self)
 
 			local Head = Character.Instance:FindFirstChild("Head")
 			table.insert(Data.Rows, { "Bone", Answer.Part.Name })
-			table.insert(Data.Rows, { "Chance", `{math.floor(Answer.Chance * 100)}% of {States["Combat/Rage/HitChance"].Value}%` })
+			table.insert(
+				Data.Rows,
+				{ "Chance", `{math.floor(Answer.Chance * 100)}% of {States["Combat/Rage/HitChance"].Value}%` }
+			)
 			if Head then
-				table.insert(Data.Rows, { "Distance", `{math.round((Answer.Part.Position - Head.Position).Magnitude)} st` })
+				table.insert(
+					Data.Rows,
+					{ "Distance", `{math.round((Answer.Part.Position - Head.Position).Magnitude)} st` }
+				)
 			end
 		end
 
@@ -497,7 +522,7 @@ return function(self)
 		Card:Set(Data)
 	end
 
-	--// Best Gun: from the inventory, the carried gun that does the most to this target from here
+	-- Best Gun: from the inventory, the carried gun that does the most to this target from here
 	local function Worth(Character, Gun, Head, Part): number
 		local Config = Gun.FireConfig
 		local Pellets = math.max(Config.PelletCount or 1, 1)
@@ -532,7 +557,7 @@ return function(self)
 		end
 	end
 
-	--// Auto fire: the fire button, pressed by the game's own input action (the same call the keybind makes)
+	-- Auto fire: the fire button, pressed by the game's own input action (the same call the keybind makes)
 	local Pressed, PressedItem = false, nil
 	local PressAfter = 0 -- not pressed again before this
 	local HoldAt = 0.8 -- a burst already going carries on down to this share of Hit Chance, so it does not stutter
@@ -574,11 +599,19 @@ return function(self)
 		end
 
 		local Item = Character and Character.EquippedItem
-		local Carried = Character ~= nil and Game.Holster ~= nil and States["Combat/Guns/FromInventory"].Value
+		local Carried = Character ~= nil
+			and Game.Holster ~= nil
+			and States["Combat/Guns/FromInventory"].Value
 			and (not Item or Item.Type == "Melee")
 		local Firearm = Item ~= nil and Item.Type == "Firearm"
 
-		if not Character or not Character.Actions or not (Carried or Firearm) or Game.SpectateTarget or GuiService.MenuIsOpen then
+		if
+			not Character
+			or not Character.Actions
+			or not (Carried or Firearm)
+			or Game.SpectateTarget
+			or GuiService.MenuIsOpen
+		then
 			Release(Character)
 			Show("No gun to shoot", nil, nil)
 			return
@@ -639,7 +672,8 @@ return function(self)
 			return
 		end
 
-		local Waiting = if IsEmpty(Item) then "Empty"
+		local Waiting = if IsEmpty(Item)
+			then "Empty"
 			elseif Answer.Chance < Need * (if Pressed then HoldAt else 1) then "Hit chance too low"
 			else nil
 
@@ -664,7 +698,11 @@ return function(self)
 		end
 
 		-- the player is already firing, or the gun is not ready for the next shot
-		if Character.UseItemInput or os.clock() < PressAfter or workspace:GetServerTimeNow() < (Item.NextShotValid or 0) then
+		if
+			Character.UseItemInput
+			or os.clock() < PressAfter
+			or workspace:GetServerTimeNow() < (Item.NextShotValid or 0)
+		then
 			return
 		end
 

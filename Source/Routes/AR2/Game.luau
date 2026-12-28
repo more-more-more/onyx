@@ -81,7 +81,7 @@ Game.Checks = {
 	end,
 }
 
---// What can be told about someone else
+-- What can be told about someone else
 -- The game's animator of a character holds what their client sent about them: the item in their hands, whether they
 -- are zoomed in and where they look. Animators.find only returns one that already exists, so far off it may be unknown.
 local function Shown(Model)
@@ -142,7 +142,8 @@ function Game.PriorityScore(Priority)
 	if Priority == "Threat" then
 		-- whoever is aiming at you, then whoever holds a gun, then the rest
 		return function(Player, Character, _, Away)
-			local Rank = if not Player then 2
+			local Rank = if not Player
+				then 2
 				elseif Game.AimsAtMe(Character) then 0
 				elseif Game.HoldsGun(Character) then 1
 				else 2
@@ -313,9 +314,21 @@ end
 
 -- the body parts each "Hit Part" option can aim at (R15 rig, zombies included)
 local Body = {
-	"Head", "UpperTorso", "LowerTorso",
-	"LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
-	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
 }
 
 local HitParts = {
@@ -329,7 +342,7 @@ local HitParts = {
 }
 Game.HitParts = HitParts
 
---// Manipulation
+-- Manipulation
 -- A shot that cannot get through from where it would start is aimed at another point of the target that it can get to,
 -- or started from somewhere else around your head: beside, above, below, ahead or behind. The bullet's path is traced
 -- with its drop, the way the game flies it. A new start must be reachable in a straight line from your head, so a shot
@@ -382,7 +395,13 @@ local function Clear(From: Vector3, To: Vector3, Walls: number?, LookedUp: boole
 		end
 		-- a wall Wallbang has tagged for a shot still flying passes the game's test but is a wall all the same
 		local Walled = Game.Walled and Game.Walled[Hit.Instance]
-		if Walled or (not Game.Libraries.Raycasting.bulletCastLightFilter(Hit.Instance, true) and not Game.IsWindow(Hit.Instance)) then
+		if
+			Walled
+			or (
+				not Game.Libraries.Raycasting.bulletCastLightFilter(Hit.Instance, true)
+				and not Game.IsWindow(Hit.Instance)
+			)
+		then
 			if Used >= Left or Hit.Instance == workspace.Terrain then
 				return false, Used
 			end
@@ -406,7 +425,13 @@ function Game.IsWindow(Part): boolean
 end
 
 -- whether a bullet fired from Origin gets to Goal (moved on by Lead during the flight), following its curve
-local function Arrives(Origin: Vector3, Goal: Vector3, Lead: ((number) -> Vector3)?, Speed: number, Walls: number?): boolean
+local function Arrives(
+	Origin: Vector3,
+	Goal: Vector3,
+	Lead: ((number) -> Vector3)?,
+	Speed: number,
+	Walls: number?
+): boolean
 	local Gravity = Vector3.new(0, Game.Configs.Globals.ProjectileGravity, 0)
 	local Direction, Time = Ballistics.Solve(Origin, Goal, Lead, Speed, Gravity)
 	if not Direction then
@@ -422,7 +447,9 @@ local function Arrives(Origin: Vector3, Goal: Vector3, Lead: ((number) -> Vector
 	-- the same in any order
 	for Index = 1, Steps do
 		local Step = if Index == 1 then Steps elseif Index == 2 then 1 else Index - 1
-		local From = if Step == 1 then Origin else Ballistics.Position(Origin, Direction, Speed, Gravity, Time * (Step - 1) / Steps)
+		local From = if Step == 1
+			then Origin
+			else Ballistics.Position(Origin, Direction, Speed, Gravity, Time * (Step - 1) / Steps)
 		local To = Ballistics.Position(Origin, Direction, Speed, Gravity, Time * Step / Steps)
 		local Open, Used = Clear(From, To, Left, true)
 		if not Open then
@@ -438,11 +465,19 @@ Game.Arrives = Arrives
 
 -- each place a shot may start from, as how far to the right of the line to the target, how far up and how far towards it
 local Places = {
-	{ 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 },
-	{ 0.7, 0.7, 0 }, { -0.7, 0.7, 0 },
-	{ 0.7, 0, 0.7 }, { -0.7, 0, 0.7 }, { 0, 0.7, 0.7 },
-	{ 0.7, -0.7, 0 }, { -0.7, -0.7, 0 }, { 0, -1, 0 },
-	{ 0.7, 0, -0.7 }, { -0.7, 0, -0.7 },
+	{ 1, 0, 0 },
+	{ -1, 0, 0 },
+	{ 0, 1, 0 },
+	{ 0.7, 0.7, 0 },
+	{ -0.7, 0.7, 0 },
+	{ 0.7, 0, 0.7 },
+	{ -0.7, 0, 0.7 },
+	{ 0, 0.7, 0.7 },
+	{ 0.7, -0.7, 0 },
+	{ -0.7, -0.7, 0 },
+	{ 0, -1, 0 },
+	{ 0.7, 0, -0.7 },
+	{ -0.7, 0, -0.7 },
 }
 
 local MostParts = 3 -- of one target: every one is a path traced from every place
@@ -606,7 +641,9 @@ function Game.ManipulateShot(
 		local From = if Way.Shift then Head + Way.Shift else Origin
 		local Goal = Way.On.Position + Way.Offset
 
-		if (not Way.Shift or Clear(Head, From)) and Arrives(From, Goal, Lead, Speed, math.min(Way.Through, Walls or 0)) then
+		if
+			(not Way.Shift or Clear(Head, From)) and Arrives(From, Goal, Lead, Speed, math.min(Way.Through, Walls or 0))
+		then
 			return From, Goal, Way.On
 		end
 	end
@@ -771,7 +808,10 @@ function Game.GetTarget(Fresh)
 
 	-- With Manipulation on, someone you cannot see may still be shot from another place. When nobody passes as things
 	-- are, they are looked at too, all the parts this Hit Part option can use
-	if not Target and Enabled["Visible Only"] and States["Combat/Guns/Manipulation"].Value
+	if
+		not Target
+		and Enabled["Visible Only"]
+		and States["Combat/Guns/Manipulation"].Value
 		and States["Combat/Silent/Enabled"].Value
 	then
 		local Loose = table.clone(Enabled)

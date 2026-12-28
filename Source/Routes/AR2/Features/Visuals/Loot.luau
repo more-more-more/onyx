@@ -39,7 +39,11 @@ local NodeTag, GroupTag, DeployableTag = "Entity Loot Node", "Entity Loot Group"
 
 -- item Type -> the Category chip it belongs to (Configs/ItemData, the Type field the game's info panels show)
 local TypeCategories = {
-	Firearm = "Weapons", Melee = "Weapons", Explosive = "Weapons", ["Placed Explosive"] = "Weapons", Detonator = "Weapons",
+	Firearm = "Weapons",
+	Melee = "Weapons",
+	Explosive = "Weapons",
+	["Placed Explosive"] = "Weapons",
+	Detonator = "Weapons",
 	Ammo = "Ammo",
 	Attachment = "Attachments",
 	Medical = "Medical",
@@ -107,7 +111,11 @@ local function FindEvents()
 
 		while not Handlers do
 			for _, Value in debug.getupvalues(Game.Libraries.Network.Add) do
-				if type(Value) == "table" and rawget(Value, "Add Map Marker") and rawget(Value, "Remove Map Marker") then
+				if
+					type(Value) == "table"
+					and rawget(Value, "Add Map Marker")
+					and rawget(Value, "Remove Map Marker")
+				then
 					Handlers = Value
 					break
 				end
@@ -178,7 +186,13 @@ local function FindEvents()
 				local Point = Camera:WorldToViewportPoint(Position)
 
 				if Point.Z > 0 then
-					Kit.Stack({ { Event.Name, Color }, { `{math.round(Distance)} st`, Color } }, Point.X, Point.Y, Opacity, true)
+					Kit.Stack(
+						{ { Event.Name, Color }, { `{math.round(Distance)} st`, Color } },
+						Point.X,
+						Point.Y,
+						Opacity,
+						true
+					)
 				end
 			end
 		end))
@@ -297,7 +311,7 @@ return function(self)
 		return false
 	end
 
-	--// Index
+	-- Index
 	-- Tagged instances are kept in sets as they come and go, so a scan never walks the whole map. Only the ones in
 	-- workspace count: the map's stored copies carry the same tags.
 	local Tagged = { [NodeTag] = {}, [GroupTag] = {}, [DeployableTag] = {} }
@@ -354,7 +368,7 @@ return function(self)
 		end
 	end)
 
-	--// Scan
+	-- Scan
 	-- Builds the list of marks to draw, watched items first and then nearest first:
 	-- { Part, Label, Color, Opacity, Distance, Loot, Watched }.
 	-- Mark tables are reused.
@@ -368,7 +382,8 @@ return function(self)
 			Mark = {}
 			Marks[MarkCount] = Mark
 		end
-		Mark.Part, Mark.Label, Mark.Color, Mark.Opacity, Mark.Distance, Mark.Loot = Part, Label, Color, Opacity, Distance, Loot
+		Mark.Part, Mark.Label, Mark.Color, Mark.Opacity, Mark.Distance, Mark.Loot =
+			Part, Label, Color, Opacity, Distance, Loot
 		Mark.Watched = Watched == true
 	end
 
@@ -448,7 +463,15 @@ return function(self)
 
 					if ShowItems and Distance <= MaxDistance then
 						local Color = if Watched then WatchColor else ColorOf(Data, ItemColor, ByCategory)
-						AddMark(Part, if Item.BagEmpty == true then Name .. " (empty)" else Name, Color, ItemOpacity, Distance, true, Watched)
+						AddMark(
+							Part,
+							if Item.BagEmpty == true then Name .. " (empty)" else Name,
+							Color,
+							ItemOpacity,
+							Distance,
+							true,
+							Watched
+						)
 					end
 
 					if Alert and Distance <= AlertRange then
@@ -510,7 +533,13 @@ return function(self)
 
 				local Distance = (Part.Position - Origin).Magnitude
 				if Distance <= MaxDistance and EntityOf(Deployable) then
-					AddMark(Part, DeployableNames[Deployable.Name] or (DisplayName(Deployable.Name)), Color, Opacity, Distance)
+					AddMark(
+						Part,
+						DeployableNames[Deployable.Name] or (DisplayName(Deployable.Name)),
+						Color,
+						Opacity,
+						Distance
+					)
 				end
 			end
 		end
@@ -528,7 +557,13 @@ return function(self)
 
 				local Distance = (Part.Position - Origin).Magnitude
 				if Distance <= MaxDistance then
-					AddMark(Part, if Players:FindFirstChild(Corpse.Name) then `{Corpse.Name}'s body` else "Corpse", Color, Opacity, Distance)
+					AddMark(
+						Part,
+						if Players:FindFirstChild(Corpse.Name) then `{Corpse.Name}'s body` else "Corpse",
+						Color,
+						Opacity,
+						Distance
+					)
 				end
 			end
 		end
@@ -558,7 +593,7 @@ return function(self)
 		end
 	end)
 
-	--// Draw
+	-- Draw
 	-- The same drawing kit as the player ESP (Core/Esp). Marks that would write over each other share one list: the
 	-- loot of a shelf reads top to bottom instead of as a pile of names.
 	local Kit = Esp(States, Base.OnCleanup, 0)

@@ -80,7 +80,7 @@ local function TurnAbout(Seat, Goal, Rate, Delta, Limit)
 end
 
 return function(self)
-	--// Roots
+	-- Roots
 	-- the body and each wheel are separate assemblies held together by constraints, so fly moves every one of them
 	local Roots, RootsFor, RootsAt = {}, nil, 0
 
@@ -104,7 +104,7 @@ return function(self)
 		return Roots
 	end
 
-	--// Placing
+	-- Placing
 	-- Fly moves the vehicle by its CFrames, never by a velocity. Every assembly is moved (turned about the seat, then
 	-- shifted) with its velocities at zero, and where each one was put is kept. After the physics step, which drifts it
 	-- (gravity, the springs) and gives it speed, each is put back there and the velocities are zero again, so the vehicle
@@ -138,7 +138,7 @@ return function(self)
 		table.clear(Placed)
 	end))
 
-	--// Handling
+	-- Handling
 	-- Each change is worked out from the value the vehicle came with, kept the first time it is changed, so moving a
 	-- slider or turning a mod off puts back exactly what the game had.
 	-- not weak: an Instance's handle can be collected while it lives, and the changed value would be taken as its own
@@ -209,7 +209,11 @@ return function(self)
 			local Default = Grips.Default
 			for Name, Entry in Grips do
 				if Name ~= "Default" and type(Entry) == "table" then
-					Set(Entry, "Friction", if AllTerrain then Original(Default, "Friction") else Original(Entry, "Friction"))
+					Set(
+						Entry,
+						"Friction",
+						if AllTerrain then Original(Default, "Friction") else Original(Entry, "Friction")
+					)
 					Set(Entry, "Speed", if AllTerrain then Original(Default, "Speed") else Original(Entry, "Speed"))
 				end
 			end
@@ -245,7 +249,7 @@ return function(self)
 		end
 	end
 
-	--// Flip upright, for the button: lifts the vehicle a little and stands it on its wheels, facing the same way
+	-- Flip upright, for the button: lifts the vehicle a little and stands it on its wheels, facing the same way
 	local function FlipUpright()
 		local Controller = GetDriven()
 		if not Controller then
@@ -268,7 +272,9 @@ return function(self)
 
 	local function KeyDown(Key)
 		-- with free cam on the keys fly the camera, not the vehicle
-		return not Game.FreeCamActive and UserInputService:IsKeyDown(Key) and UserInputService:GetFocusedTextBox() == nil
+		return not Game.FreeCamActive
+			and UserInputService:IsKeyDown(Key)
+			and UserInputService:GetFocusedTextBox() == nil
 	end
 
 	-- the game never writes any of these, so they only have to follow the menu and the vehicle: ten times a second
@@ -294,7 +300,7 @@ return function(self)
 		end
 	end))
 
-	--// Safe flight
+	-- Safe flight
 	-- The server decides whether a vehicle is hurt (its Health is an attribute it sets, the client never reports
 	-- damage), and it cannot be read from here, so this only keeps flight from doing the things that wreck a vehicle in
 	-- any physics game: changing speed in a single step, being pushed into a wall or the ground every step, spinning
@@ -406,12 +412,24 @@ return function(self)
 		local Look, Right = View.LookVector, View.RightVector
 		local Move = Vector3.zero
 
-		if KeyDown(Enum.KeyCode.W) then Move += Look end
-		if KeyDown(Enum.KeyCode.S) then Move -= Look end
-		if KeyDown(Enum.KeyCode.D) then Move += Right end
-		if KeyDown(Enum.KeyCode.A) then Move -= Right end
-		if KeyDown(Enum.KeyCode.Space) then Move += Vector3.yAxis end
-		if KeyDown(Enum.KeyCode.LeftControl) then Move -= Vector3.yAxis end
+		if KeyDown(Enum.KeyCode.W) then
+			Move += Look
+		end
+		if KeyDown(Enum.KeyCode.S) then
+			Move -= Look
+		end
+		if KeyDown(Enum.KeyCode.D) then
+			Move += Right
+		end
+		if KeyDown(Enum.KeyCode.A) then
+			Move -= Right
+		end
+		if KeyDown(Enum.KeyCode.Space) then
+			Move += Vector3.yAxis
+		end
+		if KeyDown(Enum.KeyCode.LeftControl) then
+			Move -= Vector3.yAxis
+		end
 
 		if Move.Magnitude > 0 then
 			local Speed = States["Misc/Vehicle/Fly/Speed"].Value
@@ -421,7 +439,7 @@ return function(self)
 		return Move, Look
 	end
 
-	--// What hurts it
+	-- What hurts it
 	-- The game never reports vehicle damage. Every part that matters (the body, the engine, the fuel tank, each wheel)
 	-- carries a Health attribute the server sets, a Vector2 of what is left and the most, and the server decides what
 	-- hurts it from what it can see of the vehicle. So each of them is watched, and when one drops while flying (or
@@ -477,7 +495,8 @@ return function(self)
 			local Overlap = OverlapParams.new()
 			Overlap.FilterType = Enum.RaycastFilterType.Exclude
 			Overlap.FilterDescendantsInstances = { Controller.Instance }
-			local Found = workspace:GetPartBoundsInBox(Controller.Instance:GetPivot() * BoxOffset, BoxSize * 0.9, Overlap)
+			local Found =
+				workspace:GetPartBoundsInBox(Controller.Instance:GetPivot() * BoxOffset, BoxSize * 0.9, Overlap)
 			for _, Other in Found do
 				if #Inside < 4 then
 					table.insert(Inside, Other.Name)
@@ -487,12 +506,21 @@ return function(self)
 
 		local Text = string.format(
 			"Vehicle %s lost %d (%d left)  |  %d st/s, %s up, %s, set %d st/s%s",
-			Describe(Part), math.round(Was - Now), math.round(Now), math.round(Current),
-			if Height then tostring(Height) else "no ground", if #Inside > 0 then "inside " .. table.concat(Inside, ", ") else "clear",
-			States["Misc/Vehicle/Fly/Speed"].Value, if States["Misc/Vehicle/Fly/Safe"].Value then ", safe" else ", unsafe"
+			Describe(Part),
+			math.round(Was - Now),
+			math.round(Now),
+			math.round(Current),
+			if Height then tostring(Height) else "no ground",
+			if #Inside > 0 then "inside " .. table.concat(Inside, ", ") else "clear",
+			States["Misc/Vehicle/Fly/Speed"].Value,
+			if States["Misc/Vehicle/Fly/Safe"].Value then ", safe" else ", unsafe"
 		)
 
-		warn(`[Onyx] {Text}  |  peak {math.round(Peak)} st/s, fly {if WasFlying then "on" else "off"}, landing {tostring(Landing)}`)
+		warn(
+			`[Onyx] {Text}  |  peak {math.round(Peak)} st/s, fly {if WasFlying then "on" else "off"}, landing {tostring(
+				Landing
+			)}`
+		)
 		Base.Notify({ Text = Text, Icon = "info" })
 	end
 
@@ -570,7 +598,7 @@ return function(self)
 		end
 	end))
 
-	--// Ignore tire damage
+	-- Ignore tire damage
 	-- The driver's game works the wheels' motors out itself, and slows a driven wheel whose condition (Health.Y) is under
 	-- 0.8 (Classes/VehicleControler.lua setWheelSpeeds). That cut is divided back out right after the game applies it.
 	-- Anything the server does to a damaged wheel stays.
@@ -593,7 +621,12 @@ return function(self)
 					local Info = Controller.Config.Physics.Wheels[Wheel.Name]
 					local Health = Part and Part:GetAttribute("Health")
 
-					if Motor and Info and Info.DoesDrive and typeof(Health) == "Vector2" and Health.Y < 0.8
+					if
+						Motor
+						and Info
+						and Info.DoesDrive
+						and typeof(Health) == "Vector2"
+						and Health.Y < 0.8
 						and Part:FindFirstChild("Attachment")
 					then
 						Motor.AngularVelocity /= 1 - (1 - Health.Y / 0.8) * 0.7
@@ -605,7 +638,7 @@ return function(self)
 		end
 	end
 
-	--// Suppress Step
+	-- Suppress Step
 	-- The game steps every vehicle it simulates on Stepped (Classes/VehicleControler.lua): Controller:Step reads the keys,
 	-- moves the throttle and steering solvers, sets the wheels' drive motors and steering and adds the drag force. While flying
 	-- that works against the flight: the wheels drive and brake against nothing and the drag drags. The step is looked up on
@@ -649,7 +682,10 @@ return function(self)
 		end
 
 		-- kept for as long as the vehicle is flown or brought down, and given back once it is on the ground again
-		if States["Misc/Vehicle/Fly/NoStep"].Value and (States["Misc/Vehicle/Fly/Enabled"].Value or WasFlying or Landing) then
+		if
+			States["Misc/Vehicle/Fly/NoStep"].Value
+			and (States["Misc/Vehicle/Fly/Enabled"].Value or WasFlying or Landing)
+		then
 			Suppress(Controller)
 		else
 			Release()
@@ -662,7 +698,7 @@ return function(self)
 
 		local Seat = Controller.DriverSeat
 
-		--// Fly
+		-- Fly
 		-- Every part of the vehicle gets the velocity of the keys pressed, before each physics step: W and S along where
 		-- the camera looks, A and D sideways, Space up and Left Control down. Gravity for the step is added back so
 		-- it hovers still with no keys down. The body is turned to face the way the camera looks and kept level.
@@ -728,14 +764,17 @@ return function(self)
 			Place(Controller, Flight * Delta, TurnAbout(Seat, SeatGoal(Seat, Look), 8, Delta, MaxSpin))
 
 			-- on the way down: let go once the ground is a few studs below, or after a long time with none
-			if Landing and (Cast(Controller, Vector3.new(0, -3, 0)) or Grounded(Controller) or os.clock() - LandingSince > 25) then
+			if
+				Landing
+				and (Cast(Controller, Vector3.new(0, -3, 0)) or Grounded(Controller) or os.clock() - LandingSince > 25)
+			then
 				Landing = false
 			end
 
 			return
 		end
 
-		--// Keep upright
+		-- Keep upright
 		-- once the vehicle tips past about 60 degrees it is turned back onto its wheels, at the speed it fell over
 		if States["Misc/Vehicle/Upright"].Value then
 			local Up = Seat.CFrame.UpVector

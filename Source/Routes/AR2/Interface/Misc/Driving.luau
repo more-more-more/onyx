@@ -8,7 +8,7 @@ return function(self)
 		Icon = "car",
 	})
 
-	--@ fly
+	-- fly
 	do
 		local Section = Tab:Section({ Name = "Vehicle Fly", Icon = "globe", Side = 1 })
 
@@ -75,7 +75,7 @@ return function(self)
 		})
 	end
 
-	--@ handling
+	-- handling
 	do
 		local Section = Tab:Section({ Name = "Handling", Icon = "gear", Side = 2 })
 
@@ -128,7 +128,7 @@ return function(self)
 		})
 	end
 
-	--@ utility
+	-- utility
 	do
 		local Section = Tab:Section({ Name = "Driving Aids", Icon = "reset", Side = 2 })
 
@@ -151,7 +151,8 @@ return function(self)
 			Default = false,
 			Tooltip = "Damaged wheels drive at full speed. Only the slowdown your own game applies is removed.",
 			Warning = true,
-			Needs = { "Hooks", "Upvalues" }, Flag = "Misc/Vehicle/NoTireDamage",
+			Needs = { "Hooks", "Upvalues" },
+			Flag = "Misc/Vehicle/NoTireDamage",
 		})
 		Section:Button({
 			Name = "Flip Upright",

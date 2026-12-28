@@ -25,7 +25,7 @@ local function Equipped()
 end
 
 return function(self)
-	--@ all fire modes: a gun carries the list of modes the E key cycles through
+	-- all fire modes: a gun carries the list of modes the E key cycles through
 	-- The original list is kept per gun and put back when this is turned off. The game tells the server about every
 	-- change with "Change Firemode", so a mode the gun does not really have is the server's to refuse.
 	local Original = setmetatable({}, { __mode = "k" })
@@ -66,7 +66,7 @@ return function(self)
 		end
 	end))
 
-	--@ auto reload: the same call the reload key makes
+	-- auto reload: the same call the reload key makes
 	-- A gun is empty when its magazine attachment, or its internal magazine, has nothing left to shoot.
 	local function IsEmpty(Item)
 		local Magazine = Item.Attachments and Item.Attachments.Ammo
@@ -109,8 +109,12 @@ return function(self)
 			end
 		end
 
-		if os.clock() < NextTry
-			or not (States["Combat/Guns/AutoReload"].Value or (States["Combat/Rage/Enabled"].Value and States["Combat/Rage/Reload"].Value))
+		if
+			os.clock() < NextTry
+			or not (
+				States["Combat/Guns/AutoReload"].Value
+				or (States["Combat/Rage/Enabled"].Value and States["Combat/Rage/Reload"].Value)
+			)
 		then
 			return
 		end
@@ -156,7 +160,7 @@ return function(self)
 		end
 	end))
 
-	--@ no sway: what moves the gun apart from recoil
+	-- no sway: what moves the gun apart from recoil
 	-- A scoped shot goes where the gun model points, and the game's animator moves that model with your walking (the
 	-- Wobble and MoveVelocity springs), after your mouse (RotationVelocity) and on a change of stance (StanceBounce). Those
 	-- springs are made to read as at rest, on your own animator only. There is no breathing sway in this game.
@@ -207,7 +211,7 @@ return function(self)
 
 	Base.OnCleanup(Release)
 
-	--@ keep firing through a reload
+	-- keep firing through a reload
 	-- Classes/Characters.lua ends a held trigger when a reload starts: reloadAttempt runs the UseItem action with false,
 	-- which sets UseItemInput to false, and an automatic gun's firing loop (Firearm OnUse) simply returns when the
 	-- magazine runs dry. Nothing starts it again after the reload, so the trigger has to be let go of and pressed anew.
@@ -274,7 +278,7 @@ return function(self)
 		end
 	end))
 
-	--@ shoot from inventory: the fire button, or the ragebot, shoots a gun you carry while your hands hold no gun
+	-- shoot from inventory: the fire button, or the ragebot, shoots a gun you carry while your hands hold no gun
 	-- The shot is the game's own (Libraries/Bullets.Fire, so the other gun features apply to it), aimed at the middle
 	-- of the screen as a hip shot. The gun stays where it is on your side. The server is told it is in your hands
 	-- ("Character Equip Item", the message taking it out sends) before the shot, and what you really hold again once you
@@ -306,7 +310,7 @@ return function(self)
 		return nil, 0
 	end
 
-	--// The fire mode you chose, and the gun you had out last
+	-- The fire mode you chose, and the gun you had out last
 	-- The game keeps the mode on the gun and only two things of its own write it: making the gun, and your mode key.
 	-- Anything else is an update from the server, which can put it back to the gun's default. What you chose is
 	-- remembered: shots from the inventory use it, and it is set again when you take the gun out.
@@ -446,7 +450,9 @@ return function(self)
 	-- your character, when your hands leave a carried gun free to be shot. Auto is the ragebot, which the menu being
 	-- open does not stop
 	local function HandsFree(Auto)
-		if not States["Combat/Guns/FromInventory"].Value or GuiService.MenuIsOpen
+		if
+			not States["Combat/Guns/FromInventory"].Value
+			or GuiService.MenuIsOpen
 			or (not Auto and (Base.Window.Visible or UserInputService:GetFocusedTextBox()))
 		then
 			return nil
@@ -511,13 +517,19 @@ return function(self)
 
 	-- the server is told Gun is in your hands, when it does not think so already
 	local function Borrow(Character, Gun)
-		if not Borrowed or Borrowed.Gun ~= Gun or Borrowed.Character ~= Character or Borrowed.Held ~= Character.EquippedItem then
+		if
+			not Borrowed
+			or Borrowed.Gun ~= Gun
+			or Borrowed.Character ~= Character
+			or Borrowed.Held ~= Character.EquippedItem
+		then
 			Game.Libraries.Network:Send("Character Equip Item", Gun.Id)
 		end
-		Borrowed = { Character = Character, Gun = Gun, Held = Character.EquippedItem, Until = os.clock() + GiveBackAfter }
+		Borrowed =
+			{ Character = Character, Gun = Gun, Held = Character.EquippedItem, Until = os.clock() + GiveBackAfter }
 	end
 
-	--// Reloading a gun you are shooting from the inventory
+	-- Reloading a gun you are shooting from the inventory
 	-- The gun stays put. The game's own reload (the gun's OnReload, Abstracts/ItemInitializers/Firearm.lua) only asks
 	-- whether the gun is in your hands by looking at Character.EquippedItem, so it is set for the length of that one call
 	-- and put straight back. The game then picks the ammunition and sends its own "Initiated". Its animation is not
@@ -525,7 +537,8 @@ return function(self)
 	-- each, so the game sends "Committed" and "Clear" itself. Instant Reload tells it all of them at once. Started by
 	-- Auto Reload, the ragebot's, or your reload key.
 	local function ReloadOn()
-		return States["Combat/Guns/AutoReload"].Value or (States["Combat/Rage/Enabled"].Value and States["Combat/Rage/Reload"].Value)
+		return States["Combat/Guns/AutoReload"].Value
+			or (States["Combat/Rage/Enabled"].Value and States["Combat/Rage/Reload"].Value)
 	end
 
 	local function Said(Text)
@@ -551,8 +564,17 @@ return function(self)
 					Fits = Fits and Item.SubType == "Magazine" and table.find(Gun.MagazineTypes or {}, Item.Name) ~= nil
 				end
 
-				if Fits and (not Best or Item.Amount > Best.Amount or (Item.Amount == Best.Amount
-					and Item.GridPosition[2] + Item.GridPosition[1] / 10 < Best.GridPosition[2] + Best.GridPosition[1] / 10))
+				if
+					Fits
+					and (
+						not Best
+						or Item.Amount > Best.Amount
+						or (
+							Item.Amount == Best.Amount
+							and Item.GridPosition[2] + Item.GridPosition[1] / 10
+								< Best.GridPosition[2] + Best.GridPosition[1] / 10
+						)
+					)
 				then
 					Best = Item
 				end
@@ -597,8 +619,12 @@ return function(self)
 		end
 
 		-- an internal magazine is loaded by how many the server still counts in it, which lags behind your last shots
-		if Config.InternalMag and ((Config.InternalMagSize - (Gun.Amount or 0) <= 0)
-			or ((Gun.Amount or 0) > (Gun.WorkingAmount or 0) and os.clock() - ShotAt < 1))
+		if
+			Config.InternalMag
+			and (
+				(Config.InternalMagSize - (Gun.Amount or 0) <= 0)
+				or ((Gun.Amount or 0) > (Gun.WorkingAmount or 0) and os.clock() - ShotAt < 1)
+			)
 		then
 			return nil
 		end
@@ -650,7 +676,9 @@ return function(self)
 		end
 
 		local Data = Game.Configs.ItemData[Gun.Name]
-		local Case = Data and Data.ReloadData and Data.ReloadData[type(Info) == "table" and Info.ReloadCase or "Default"]
+		local Case = Data
+			and Data.ReloadData
+			and Data.ReloadData[type(Info) == "table" and Info.ReloadCase or "Default"]
 		local Frames = Case and Case.ThirdPerson
 
 		if not Frames or not Frames[1] then
@@ -664,7 +692,8 @@ return function(self)
 			Length = math.max(Length, Frame.Time)
 		end
 
-		Reloading = { Gun = Gun, Callback = Callback, Frames = Frames, Length = Length, Time = 0, Index = 0, Loops = Shells }
+		Reloading =
+			{ Gun = Gun, Callback = Callback, Frames = Frames, Length = Length, Time = 0, Index = 0, Loops = Shells }
 		Said(`{Gun.Name} started, {string.format("%.1f", Length)} s`)
 
 		return true
@@ -879,7 +908,9 @@ return function(self)
 		end
 
 		if _P and _P.cfg == "Debug" then
-			print(`[Onyx] inventory shot: {Gun.Name}, fires {ModeOf(Gun)}, gun says {Gun.FireMode}, you chose {Chosen[Gun.Id]}`)
+			print(
+				`[Onyx] inventory shot: {Gun.Name}, fires {ModeOf(Gun)}, gun says {Gun.FireMode}, you chose {Chosen[Gun.Id]}`
+			)
 		end
 
 		Volley(Character, Gun)
@@ -897,8 +928,12 @@ return function(self)
 				AllDry(Free)
 
 				-- Keep Firing: the button held through the reload carries on once there are rounds
-				if not (States["Combat/Guns/KeepFiring"].Value and ReloadOn()
-					and (Reloading or next(Dry) ~= nil or os.clock() - ReloadedAt < 1.5))
+				if
+					not (
+						States["Combat/Guns/KeepFiring"].Value
+						and ReloadOn()
+						and (Reloading or next(Dry) ~= nil or os.clock() - ReloadedAt < 1.5)
+					)
 				then
 					return
 				end
@@ -964,7 +999,6 @@ return function(self)
 
 		-- there is someone to shoot and nothing loaded to do it with
 		Reload = AllDry,
-
 	}
 
 	Tracker.Connection(RunService.Heartbeat:Connect(function()
@@ -980,7 +1014,7 @@ return function(self)
 		pcall(GiveBack)
 	end)
 
-	--@ auto fill mags: the same "Fill from box" the inventory menu sends for a magazine
+	-- auto fill mags: the same "Fill from box" the inventory menu sends for a magazine
 	-- A magazine is filled when at least Minimum Rounds would go into it. Each magazine is only
 	-- asked once every few seconds, the server answers asynchronously.
 	local Asked = {}
@@ -1052,7 +1086,10 @@ return function(self)
 				local Available = Loose[Magazine.Caliber] or 0
 				local Moved = math.min(Missing, Available)
 
-				if Moved >= States["Combat/Guns/MinFillRounds"].Value and os.clock() - (Asked[Magazine.Id] or 0) > 4 then
+				if
+					Moved >= States["Combat/Guns/MinFillRounds"].Value
+					and os.clock() - (Asked[Magazine.Id] or 0) > 4
+				then
 					Asked[Magazine.Id] = os.clock()
 					Loose[Magazine.Caliber] = Available - Moved
 					pcall(Inventory.Request, Inventory, "FillAmmo", Magazine.Id)
@@ -1062,7 +1099,7 @@ return function(self)
 		end
 	end)
 
-	--@ grab ground ammo
+	-- grab ground ammo
 	-- Items on the ground are "Loot Node" entities (Entities/Loot Nodes.lua). Each item on a node has an interactable
 	-- whose action is what the "Take" prompt runs, and the Interact interface sends its result as "Client Interacted"
 	-- { interactable id, false, nil, item id } (Interface/Interact.lua sendInteractUse). Ammo within reach that the
@@ -1113,7 +1150,10 @@ return function(self)
 					continue
 				end
 
-				if typeof(Entity.Position) == "Vector3" and (Entity.Position - Root.Position).Magnitude > PickupReach + 6 then
+				if
+					typeof(Entity.Position) == "Vector3"
+					and (Entity.Position - Root.Position).Magnitude > PickupReach + 6
+				then
 					continue
 				end
 
@@ -1127,7 +1167,12 @@ return function(self)
 					local Config = Data and ItemData[Data.Name]
 
 					-- BagEmpty is only set on bags, those have their own Open/Transfer prompt
-					if not Config or Config.Type ~= "Ammo" or Data.BagEmpty ~= nil or type(Interactable.InteractAction) ~= "function" then
+					if
+						not Config
+						or Config.Type ~= "Ammo"
+						or Data.BagEmpty ~= nil
+						or type(Interactable.InteractAction) ~= "function"
+					then
 						continue
 					end
 
@@ -1136,7 +1181,11 @@ return function(self)
 					end
 
 					local Ok, Position = pcall(Interactable.GetPosition, Interactable)
-					if not Ok or typeof(Position) ~= "Vector3" or (Position - Root.Position).Magnitude > PickupReach then
+					if
+						not Ok
+						or typeof(Position) ~= "Vector3"
+						or (Position - Root.Position).Magnitude > PickupReach
+					then
 						continue
 					end
 
@@ -1161,7 +1210,15 @@ return function(self)
 
 				if Results[1] then
 					local Network = Game.Libraries.Network
-					pcall(Network.Send, Network, "Client Interacted", Pick.Id, false, nil, table.unpack(Results, 2, Results.n))
+					pcall(
+						Network.Send,
+						Network,
+						"Client Interacted",
+						Pick.Id,
+						false,
+						nil,
+						table.unpack(Results, 2, Results.n)
+					)
 				end
 			end
 		end

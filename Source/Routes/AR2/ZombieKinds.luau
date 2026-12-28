@@ -51,7 +51,11 @@ function ZombieKinds.Of(Name)
 		end
 	end
 
-	Info = { Tags = Found, Is = Is, Label = if #Found > 0 then string.format("%s [%s]", Name, table.concat(Found, ", ")) else Name }
+	Info = {
+		Tags = Found,
+		Is = Is,
+		Label = if #Found > 0 then string.format("%s [%s]", Name, table.concat(Found, ", ")) else Name,
+	}
 	Cache[Name] = Info
 	return Info
 end

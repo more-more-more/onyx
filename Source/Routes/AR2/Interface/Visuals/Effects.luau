@@ -11,7 +11,7 @@ return function(self)
 
 	local Enabled -- the crosshair's
 
-	--@ tracers
+	-- tracers
 	do
 		local Section = Tab:Section({ Name = "Bullet Tracers", Icon = "bullet", Side = 2, Needs = "Drawing" })
 
@@ -25,15 +25,52 @@ return function(self)
 		})
 
 		local Settings = Enabled:Settings()
-		Settings:Segmented({ Name = "Origin", Options = { "Gun", "Camera" }, Default = "Gun", Tooltip = "Where the tracer starts.", Flag = "Combat/Tracers/Origin" })
-		Settings:Toggle({ Name = "Hit Only", Default = false, Tooltip = "Only shots that hit someone.", Flag = "Combat/Tracers/HitOnly" })
-		Settings:Toggle({ Name = "Hit Color", Default = false, Color = Color3.fromRGB(255, 70, 70), Tooltip = "Hits use this color instead.", Flag = "Combat/Tracers/HitColor" })
+		Settings:Segmented({
+			Name = "Origin",
+			Options = { "Gun", "Camera" },
+			Default = "Gun",
+			Tooltip = "Where the tracer starts.",
+			Flag = "Combat/Tracers/Origin",
+		})
+		Settings:Toggle({
+			Name = "Hit Only",
+			Default = false,
+			Tooltip = "Only shots that hit someone.",
+			Flag = "Combat/Tracers/HitOnly",
+		})
+		Settings:Toggle({
+			Name = "Hit Color",
+			Default = false,
+			Color = Color3.fromRGB(255, 70, 70),
+			Tooltip = "Hits use this color instead.",
+			Flag = "Combat/Tracers/HitColor",
+		})
 
 		local Style = Section:Dropdown({
 			Name = "Style",
 			Options = {
-				"Plasma", "DNA", "Chain", "Arrow Stream", "Hearts", "Stars", "Skulls", "Frost", "Matrix", "Equalizer", "Flame",
-				"Galaxy", "Solid", "Beam", "Rainbow", "Pulse", "Lightning", "Dashed", "Comet", "Helix", "Arc", "Rings",
+				"Plasma",
+				"DNA",
+				"Chain",
+				"Arrow Stream",
+				"Hearts",
+				"Stars",
+				"Skulls",
+				"Frost",
+				"Matrix",
+				"Equalizer",
+				"Flame",
+				"Galaxy",
+				"Solid",
+				"Beam",
+				"Rainbow",
+				"Pulse",
+				"Lightning",
+				"Dashed",
+				"Comet",
+				"Helix",
+				"Arc",
+				"Rings",
 			},
 			Default = "Beam",
 			Multi = false,
@@ -51,7 +88,13 @@ return function(self)
 			end
 		end
 
-		Section:Toggle({ Name = "Taper", Default = true, Tooltip = "The beam gets thinner toward the gun.", Flag = "Combat/Tracers/Taper", DependsOn = WithTracers(Style, { "Beam" }) })
+		Section:Toggle({
+			Name = "Taper",
+			Default = true,
+			Tooltip = "The beam gets thinner toward the gun.",
+			Flag = "Combat/Tracers/Taper",
+			DependsOn = WithTracers(Style, { "Beam" }),
+		})
 		Section:Slider({
 			Name = "Comet Speed",
 			Min = 50,
@@ -70,9 +113,34 @@ return function(self)
 			Suffix = " st/s",
 			Tooltip = "How fast the pattern moves or spins.",
 			Flag = "Combat/Tracers/DashSpeed",
-			DependsOn = WithTracers(Style, { "Plasma", "DNA", "Chain", "Arrow Stream", "Hearts", "Stars", "Skulls", "Frost", "Matrix", "Equalizer", "Flame", "Galaxy", "Dashed", "Pulse", "Helix", "Rings" }),
+			DependsOn = WithTracers(Style, {
+				"Plasma",
+				"DNA",
+				"Chain",
+				"Arrow Stream",
+				"Hearts",
+				"Stars",
+				"Skulls",
+				"Frost",
+				"Matrix",
+				"Equalizer",
+				"Flame",
+				"Galaxy",
+				"Dashed",
+				"Pulse",
+				"Helix",
+				"Rings",
+			}),
 		})
-		Section:Slider({ Name = "Thickness", Min = 1, Max = 5, Default = 2, Suffix = "px", Tooltip = "How thick the tracer is.", Flag = "Combat/Tracers/Thickness" })
+		Section:Slider({
+			Name = "Thickness",
+			Min = 1,
+			Max = 5,
+			Default = 2,
+			Suffix = "px",
+			Tooltip = "How thick the tracer is.",
+			Flag = "Combat/Tracers/Thickness",
+		})
 		Section:Slider({
 			Name = "Lifetime",
 			Min = 0.1,
@@ -94,11 +162,24 @@ return function(self)
 			Flag = "Combat/Tracers/Fade",
 		})
 
-		local Impact = Section:Toggle({ Name = "Impact Marker", Default = false, Tooltip = "Marks the spot where the bullet landed.", Flag = "Combat/Tracers/Impact" })
-		Section:Slider({ Name = "Marker Size", Min = 2, Max = 20, Default = 6, Suffix = "px", Tooltip = "Size of the impact mark.", Flag = "Combat/Tracers/ImpactSize" })
+		local Impact = Section:Toggle({
+			Name = "Impact Marker",
+			Default = false,
+			Tooltip = "Marks the spot where the bullet landed.",
+			Flag = "Combat/Tracers/Impact",
+		})
+		Section:Slider({
+			Name = "Marker Size",
+			Min = 2,
+			Max = 20,
+			Default = 6,
+			Suffix = "px",
+			Tooltip = "Size of the impact mark.",
+			Flag = "Combat/Tracers/ImpactSize",
+		})
 	end
 
-	--@ kill feed preview
+	-- kill feed preview
 	do
 		local Section = Tab:Section({ Name = "Kill Feed Preview", Icon = "target", Side = 1 })
 
@@ -118,9 +199,25 @@ return function(self)
 			end,
 		})
 
-		Name = Section:Textbox({ Name = "Name", Placeholder = "Player", Tooltip = "The other player in the line.", Flag = "Visuals/KillFeed/Name" })
-		local Distance = Section:Textbox({ Name = "Distance", Placeholder = "100", Tooltip = "In studs. Left blank or not a number, it is 100.", Flag = "Visuals/KillFeed/Distance" })
-		Section:Segmented({ Name = "Line", Options = { "You Killed", "Killed You" }, Default = "You Killed", Tooltip = "Whether you got them or they got you.", Flag = "Visuals/KillFeed/Line" })
+		Name = Section:Textbox({
+			Name = "Name",
+			Placeholder = "Player",
+			Tooltip = "The other player in the line.",
+			Flag = "Visuals/KillFeed/Name",
+		})
+		local Distance = Section:Textbox({
+			Name = "Distance",
+			Placeholder = "100",
+			Tooltip = "In studs. Left blank or not a number, it is 100.",
+			Flag = "Visuals/KillFeed/Distance",
+		})
+		Section:Segmented({
+			Name = "Line",
+			Options = { "You Killed", "Killed You" },
+			Default = "You Killed",
+			Tooltip = "Whether you got them or they got you.",
+			Flag = "Visuals/KillFeed/Line",
+		})
 
 		-- Features/Visuals/KillFeed.luau writes the line. The boxes are read as they are, typed in or not yet confirmed.
 		Section:Button({
@@ -133,26 +230,29 @@ return function(self)
 		})
 	end
 
-	--@ hit notifications
+	-- hit notifications
 	do
 		local Section = Tab:Section({ Name = "Hits", Icon = "check", Side = 2 })
 		Section:Toggle({
 			Name = "Hit Notifications",
 			Default = false,
 			Tooltip = "Who you hit, the damage, their estimated health left and the distance.",
-			Needs = "Upvalues", Flag = "Combat/Visuals/HitNotify",
+			Needs = "Upvalues",
+			Flag = "Combat/Visuals/HitNotify",
 		})
 		Section:Toggle({
 			Name = "Rejected Shots",
 			Default = true,
 			Tooltip = "Tells you when a hit on a player got no answer from the server, so you know it did not count.",
-			Needs = { "Hooks", "Upvalues" }, Flag = "Combat/Visuals/RejectNotify",
+			Needs = { "Hooks", "Upvalues" },
+			Flag = "Combat/Visuals/RejectNotify",
 		})
 		Section:Toggle({
 			Name = "Shot Log",
 			Default = false,
 			Tooltip = "A panel of your last hits and rejected shots. Drag it while the menu is open.",
-			Needs = "Upvalues", Flag = "Combat/Visuals/ShotLog",
+			Needs = "Upvalues",
+			Flag = "Combat/Visuals/ShotLog",
 		})
 		-- made here, on the menu's own thread; Features/Combat/HitNotify.luau only adds to it
 		Base.ShotFeed = Base.Window:Feed({
@@ -165,7 +265,7 @@ return function(self)
 		})
 	end
 
-	--@ hit sounds
+	-- hit sounds
 	do
 		local Section = Tab:Section({ Name = "Hit Sounds", Icon = "target", Side = 2 })
 
@@ -180,13 +280,15 @@ return function(self)
 			Name = "Instant",
 			Default = true,
 			Tooltip = "Plays the moment your bullet lands, as soon as the game's own hit sound would. Off waits for the server to confirm the hit, which is later by your ping, but a hit the server rejects stays silent.",
-			Needs = "Upvalues", Flag = "Combat/HitSound/Instant",
+			Needs = "Upvalues",
+			Flag = "Combat/HitSound/Instant",
 		})
 		Section:Toggle({
 			Name = "Replace Game Sound",
 			Default = true,
 			Tooltip = "Silences the game's own hit sound so only yours plays.",
-			Needs = "Hooks", Flag = "Combat/HitSound/Replace",
+			Needs = "Hooks",
+			Flag = "Combat/HitSound/Replace",
 		})
 
 		local Names = { table.unpack(Game.HitSounds.Names) }
@@ -258,7 +360,7 @@ return function(self)
 		})
 	end
 
-	--@ shape
+	-- shape
 	do
 		local Section = Tab:Section({ Name = "Crosshair", Icon = "target", Side = 1, Needs = "Draws" })
 
@@ -279,9 +381,25 @@ return function(self)
 			Tooltip = "Screen centre or your mouse.",
 			Flag = "Visuals/Crosshair/Position",
 		})
-		Settings:Toggle({ Name = "Hide Game Crosshair", Default = true, Tooltip = "Hides the game's own crosshair while yours is on.", Needs = "Hooks", Flag = "Visuals/Crosshair/HideGame" })
-		Settings:Toggle({ Name = "Outline", Default = true, Tooltip = "A dark border for any background.", Flag = "Visuals/Crosshair/Outline" })
-		Settings:Toggle({ Name = "Rainbow", Default = false, Tooltip = "Cycles colors instead of the swatch.", Flag = "Visuals/Crosshair/Rainbow" })
+		Settings:Toggle({
+			Name = "Hide Game Crosshair",
+			Default = true,
+			Tooltip = "Hides the game's own crosshair while yours is on.",
+			Needs = "Hooks",
+			Flag = "Visuals/Crosshair/HideGame",
+		})
+		Settings:Toggle({
+			Name = "Outline",
+			Default = true,
+			Tooltip = "A dark border for any background.",
+			Flag = "Visuals/Crosshair/Outline",
+		})
+		Settings:Toggle({
+			Name = "Rainbow",
+			Default = false,
+			Tooltip = "Cycles colors instead of the swatch.",
+			Flag = "Visuals/Crosshair/Rainbow",
+		})
 
 		local Style = Section:Segmented({
 			Name = "Style",
@@ -290,14 +408,50 @@ return function(self)
 			Tooltip = "The shape of the crosshair.",
 			Flag = "Visuals/Crosshair/Style",
 		})
-		Section:Slider({ Name = "Length", Min = 2, Max = 40, Default = 8, Suffix = "px", Tooltip = "How long each line is.", Flag = "Visuals/Crosshair/Length" })
-		Section:Slider({ Name = "Gap", Min = 0, Max = 40, Default = 4, Suffix = "px", Tooltip = "Space between the centre and the lines.", Flag = "Visuals/Crosshair/Gap" })
-		Section:Slider({ Name = "Thickness", Min = 1, Max = 6, Default = 2, Suffix = "px", Tooltip = "How thick the lines are.", Flag = "Visuals/Crosshair/Thickness" })
-		Section:Toggle({ Name = "Center Dot", Default = true, Tooltip = "A dot in the middle.", Flag = "Visuals/Crosshair/Dot" })
-		Section:Toggle({ Name = "T Style", Default = false, Tooltip = "Leaves out the top line.", Flag = "Visuals/Crosshair/TStyle", DependsOn = Style, DependsValue = "Cross" })
+		Section:Slider({
+			Name = "Length",
+			Min = 2,
+			Max = 40,
+			Default = 8,
+			Suffix = "px",
+			Tooltip = "How long each line is.",
+			Flag = "Visuals/Crosshair/Length",
+		})
+		Section:Slider({
+			Name = "Gap",
+			Min = 0,
+			Max = 40,
+			Default = 4,
+			Suffix = "px",
+			Tooltip = "Space between the centre and the lines.",
+			Flag = "Visuals/Crosshair/Gap",
+		})
+		Section:Slider({
+			Name = "Thickness",
+			Min = 1,
+			Max = 6,
+			Default = 2,
+			Suffix = "px",
+			Tooltip = "How thick the lines are.",
+			Flag = "Visuals/Crosshair/Thickness",
+		})
+		Section:Toggle({
+			Name = "Center Dot",
+			Default = true,
+			Tooltip = "A dot in the middle.",
+			Flag = "Visuals/Crosshair/Dot",
+		})
+		Section:Toggle({
+			Name = "T Style",
+			Default = false,
+			Tooltip = "Leaves out the top line.",
+			Flag = "Visuals/Crosshair/TStyle",
+			DependsOn = Style,
+			DependsValue = "Cross",
+		})
 	end
 
-	--@ motion
+	-- motion
 	do
 		local Section = Tab:Section({ Name = "Crosshair Motion", Icon = "reset", Side = 1, Needs = "Draws" })
 
@@ -320,14 +474,29 @@ return function(self)
 			DependsOn = Rotation,
 			DependsValue = { "Constant", "On Shoot", "Swing" },
 		})
-		Section:Toggle({ Name = "Pulse", Default = false, Tooltip = "The gap breathes in and out.", Flag = "Visuals/Crosshair/Pulse" })
+		Section:Toggle({
+			Name = "Pulse",
+			Default = false,
+			Tooltip = "The gap breathes in and out.",
+			Flag = "Visuals/Crosshair/Pulse",
+		})
 
 		Section:Divider({ Text = "Dynamic" })
-		Section:Toggle({ Name = "Follow Spread", Default = true, Tooltip = "The gap grows with your gun's real spread.", Flag = "Visuals/Crosshair/Spread" })
-		Section:Toggle({ Name = "Kick When Firing", Default = true, Tooltip = "Opens up for a moment while you shoot.", Flag = "Visuals/Crosshair/Kick" })
+		Section:Toggle({
+			Name = "Follow Spread",
+			Default = true,
+			Tooltip = "The gap grows with your gun's real spread.",
+			Flag = "Visuals/Crosshair/Spread",
+		})
+		Section:Toggle({
+			Name = "Kick When Firing",
+			Default = true,
+			Tooltip = "Opens up for a moment while you shoot.",
+			Flag = "Visuals/Crosshair/Kick",
+		})
 	end
 
-	--@ hit effects
+	-- hit effects
 	do
 		local Section = Tab:Section({ Name = "Hit Marker", Icon = "check", Side = 1, Needs = "Draws" })
 
@@ -338,7 +507,12 @@ return function(self)
 			Tooltip = "Four glowing marks snap out when a bullet hits someone.",
 			Flag = "Visuals/Crosshair/HitMarker",
 		})
-		Section:Toggle({ Name = "Flash On Hit", Default = true, Tooltip = "The crosshair takes the hit color for a moment.", Flag = "Visuals/Crosshair/Flash" })
+		Section:Toggle({
+			Name = "Flash On Hit",
+			Default = true,
+			Tooltip = "The crosshair takes the hit color for a moment.",
+			Flag = "Visuals/Crosshair/Flash",
+		})
 		Section:Slider({
 			Name = "Duration",
 			Min = 0.1,

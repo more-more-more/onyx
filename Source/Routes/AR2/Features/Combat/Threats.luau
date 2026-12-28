@@ -69,7 +69,7 @@ return function(self)
 		end)
 	end
 
-	--// Shots at you
+	-- Shots at you
 	local ShotAt = {} -- player -> os.clock() of their last shot past you
 	local Told = {} -- player -> os.clock() of the last notice about them
 	local Arrows = {} -- player -> { Drawing, From, Until }
@@ -130,7 +130,7 @@ return function(self)
 		end
 	end
 
-	--// Reloading
+	-- Reloading
 	-- No message says a reload ran out, so it is timed here the way the animator plays it, and ended early by what ends
 	-- one in their game: the animator's "Stop Firearm Reload", a shot, another item in hand, aiming, swimming, a fall.
 	local Reloads = {} -- model -> { Gun, Until, Seen, Zooming, Falling }
@@ -138,7 +138,8 @@ return function(self)
 	-- the third person keyframes' length, plus one more turn of the loop for each extra round of a gun loaded one at a time
 	local function ReloadSeconds(Gun, Config): number?
 		local Data = Game.Configs.ItemData[Gun]
-		local Case = type(Data) == "table" and Data.ReloadData
+		local Case = type(Data) == "table"
+			and Data.ReloadData
 			and Data.ReloadData[type(Config) == "table" and Config.ReloadCase or "Default"]
 		local Frames = Case and Case.ThirdPerson
 		if not Frames then
@@ -198,7 +199,8 @@ return function(self)
 
 			Reload.Falling = if Known.MoveState == "Falling" then Reload.Falling or Now else nil
 
-			if Reload.Falling and Now - Reload.Falling > LongFall
+			if
+				Reload.Falling and Now - Reload.Falling > LongFall
 				or type(Known.MoveState) == "string" and Known.MoveState:find("Swimming")
 			then
 				Over = true
@@ -245,7 +247,12 @@ return function(self)
 			Reloads[Shooter.Character] = nil
 		end
 
-		if typeof(Shooter) ~= "Instance" or Shooter == LocalPlayer or typeof(Origin) ~= "Vector3" or typeof(Direction) ~= "Vector3" then
+		if
+			typeof(Shooter) ~= "Instance"
+			or Shooter == LocalPlayer
+			or typeof(Origin) ~= "Vector3"
+			or typeof(Direction) ~= "Vector3"
+		then
 			return
 		end
 
@@ -262,7 +269,7 @@ return function(self)
 		end
 	end)
 
-	--// Your killer
+	-- Your killer
 	local Killer = nil
 	local Label = nil
 

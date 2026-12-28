@@ -17,7 +17,7 @@ return function(self)
 		end
 	end
 
-	do --@ auto ping
+	do -- auto ping
 		-- A world ping is a position and the type from your ping wheel, sent as the game sends it ("Set World Ping",
 		-- Classes/Characters.lua tryWorldPing). Your squad sees it. It goes out through pcall so that the caller the
 		-- game's tamper check notes is a C function, like the other packets sent from here.
@@ -44,7 +44,10 @@ return function(self)
 
 			local Model = Part:FindFirstAncestorOfClass("Model")
 			local Root = Model and Model:FindFirstChild("HumanoidRootPart")
-			if not Root or (Root.Position - Character.RootPart.Position).Magnitude > States["Combat/Ping/Distance"].Value then
+			if
+				not Root
+				or (Root.Position - Character.RootPart.Position).Magnitude > States["Combat/Ping/Distance"].Value
+			then
 				return
 			end
 
@@ -77,7 +80,7 @@ return function(self)
 		end)
 	end
 
-	if Support.Drawing then --@ target line
+	if Support.Drawing then -- target line
 		local Line = Tracker.Drawing("Line", {
 			Visible = false,
 			Thickness = 1,
@@ -116,7 +119,7 @@ return function(self)
 		end))
 	end
 
-	if Support.Drawing then --@ fov circle
+	if Support.Drawing then -- fov circle
 		local Circle = Tracker.Drawing("Circle", {
 			Visible = States["Combat/Silent/FOV/Visible"].Value and States["Combat/Silent/FOV/Enabled"].Value,
 			Radius = States["Combat/Silent/FOV/Radius"].Value,

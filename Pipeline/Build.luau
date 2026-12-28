@@ -1,56 +1,93 @@
---!nocheck
---!nolint LocalUnused
-
 --[[
-	Usage: lune run Pipeline/Build.luau <config.json> [mode]
+	Bundles Source into the scripts under dist.
 
-	(no mode)       pick one build configuration from a prompt and build it
-	<ConfigName>    build that configuration without prompting
-	All             build every configuration without prompting
-	Deploy [Name]   build a configuration, then publish it as a GitHub release with notes
-	Deploy <Name> <Version> <NotesFile>
-	                the same without the prompts: the version and the notes (a markdown file) are given, nothing is asked
+	lune run Pipeline/Build.luau            dist/Onyx.luau and dist/Onyx_test.luau, each with a readable copy
+	lune run Pipeline/Build.luau Debug      Build/Debug.luau, with the debug prints on
 ]]
 
---// Imports
-local Io = require("@lune/stdio")
+local DateTime = require("@lune/datetime")
 local Fs = require("@lune/fs")
+local Luau = require("@lune/luau")
 local Process = require("@lune/process")
 local Serde = require("@lune/serde")
-local Net = require("@lune/net")
-local DateTime = require("@lune/datetime")
-local Task = require("@lune/task")
-local Luau = require("@lune/luau")
 
---// Variables
-local Config = Serde.decode("json", Fs.readFile(Process.args[1]))
-local BuildConfigs = Config.buildConfigs
-local Mode = Process.args[2]
-local ExitCode = 0 -- 1 once anything failed, so whatever ran this can tell
+local Compact = "Pipeline/.darklua.json"
+local Readable = "Pipeline/.darklua_readable.json"
+local Version = "v1.0.0"
 
---// Constants
-local ReleaseBody = (Process.env.TEMP or Process.env.TMP) .. "/RELEASE_BODY.md"
-local DefaultVersion = "v0.0.0"
+-- loading a script much past this size has cut it off before
+local SizeLimit = 1000000
 
---// Functions
-local function GetBaseName(Path)
-	return Path:match("^.+[\\/](.+)$") or Path
+local Targets = {
+	{ Config = "Release", Output = "dist/Onyx.luau", Rules = Compact },
+	{ Config = "Test", Output = "dist/Onyx_test.luau", Rules = Compact },
+	{ Config = "Release", Output = "dist/readable/Onyx.luau", Rules = Readable },
+	{ Config = "Test", Output = "dist/readable/Onyx_test.luau", Rules = Readable },
+}
+
+if Process.args[1] == "Debug" then
+	Targets = { { Config = "Debug", Output = "Build/Debug.luau", Rules = Readable } }
 end
 
-local function EscapePattern(Text)
-	return (Text:gsub("%p", "%%%0"))
+local function Run(Program, Arguments)
+	local Result = Process.exec(Program, Arguments)
+	if not Result.ok then
+		error(`{Program} failed:\n{Result.stderr}`, 0)
+	end
 end
 
--- local time in the machine's timezone, e.g. "December 9, 2026 at 10:06 AM CST"
-local function FormatDate()
-	local Now = DateTime.now()
-	local Zone = os.date("*t").isdst and "CDT" or "CST"
-	local Day = tonumber(Now:formatLocalTime("%d"))
-	return `{Now:formatLocalTime("%B")} {Day}, {Now:formatLocalTime("%Y")} at {Now:formatLocalTime("%I:%M %p")} {Zone}`
+-- Tabs follow the route's Order.json. Anything it does not list goes after, alphabetically
+local function Sorted(Names, Order)
+	local function Rank(Name)
+		return table.find(Order, (Name:gsub("%.luau$", ""))) or math.huge
+	end
+
+	table.sort(Names, function(A, B)
+		if Rank(A) == Rank(B) then
+			return A < B
+		end
+		return Rank(A) < Rank(B)
+	end)
+
+	return Names
 end
 
--- A PNG as the inside of a Luau string: letters and signs as they are, the rest as the shortest escape. Every number is
--- written in full only where a digit follows, which would otherwise be read as part of it.
+local function ListModules(Root, Kind, Order)
+	local Lines = {}
+
+	for _, Category in Sorted(Fs.readDir(`{Root}/{Kind}`), Order) do
+		for _, File in Sorted(Fs.readDir(`{Root}/{Kind}/{Category}`), Order) do
+			local Name = File:match("^(.+)%.luau$")
+			if Name then
+				local Path = `./{Kind}/{Category}/{Name}`
+				table.insert(Lines, `\t\t\{ Category = "{Category}", Name = "{Name}", Load = require("{Path}") },\n`)
+			end
+		end
+	end
+
+	return table.concat(Lines)
+end
+
+-- darklua only bundles literal require paths, so every route gets a list of its modules for the length of the build
+local function WriteModuleLists()
+	local Written = {}
+
+	for _, Route in Fs.readDir("Source/Routes") do
+		local Root = `Source/Routes/{Route}`
+		local Order = Serde.decode("json", Fs.readFile(`{Root}/Order.json`))
+		local Interface, Features = ListModules(Root, "Interface", Order), ListModules(Root, "Features", Order)
+
+		Fs.writeFile(
+			`{Root}/Modules.luau`,
+			`return \{\n\tInterface = \{\n{Interface}\t},\n\tFeatures = \{\n{Features}\t},\n}\n`
+		)
+		table.insert(Written, `{Root}/Modules.luau`)
+	end
+
+	return Written
+end
+
+-- A file's bytes as the inside of a Luau string. An escape is padded to three digits only where a digit follows it
 local function EscapeBytes(Bytes)
 	local Pieces = table.create(#Bytes)
 
@@ -69,407 +106,70 @@ local function EscapeBytes(Bytes)
 	return table.concat(Pieces)
 end
 
--- The update check compares versions number by number (Source/Core/Updates.luau) and passes over a release it cannot
--- read, so one published under any other name would never be offered to anybody
-local function IsVersion(Version)
-	local Rest = type(Version) == "string" and Version:match("^v%d+%.%d+%.%d+(.*)$")
-	return Rest == "" or (Rest and Rest:match("^%-%a+%.%d+$")) ~= nil
-end
-
-local function FindConfig(Name)
-	for _, Options in BuildConfigs do
-		if Options.name == Name then
-			return Options
-		end
-	end
-	return nil
-end
-
---// Module lists
--- darklua can only bundle literal require paths, so write them out for each route
--- menu order for categories and tabs, read from each route's Order.json
--- anything not listed goes after, alphabetically
-local Order = {}
-
-local function InOrder(A, B)
-	local X = table.find(Order, (A:gsub("%.luau$", ""))) or math.huge
-	local Y = table.find(Order, (B:gsub("%.luau$", ""))) or math.huge
-	if X == Y then
-		return A < B
-	end
-	return X < Y
-end
-
-local function ListModules(Root, Kind)
-	local Lines = {}
-	local Base = `{Root}/{Kind}`
-	if not Fs.isDir(Base) then
-		return ""
-	end
-
-	local Categories = Fs.readDir(Base)
-	table.sort(Categories, InOrder)
-
-	for _, Category in Categories do
-		local Files = Fs.readDir(`{Base}/{Category}`)
-		table.sort(Files, InOrder)
-
-		for _, File in Files do
-			local Name = File:match("^(.+)%.luau$")
-			-- empty files are skipped, they return nothing to call
-			if Name and Fs.readFile(`{Base}/{Category}/{File}`):match("%S") then
-				table.insert(Lines, `\t\t\{ Category = "{Category}", Name = "{Name}", Load = require("./{Kind}/{Category}/{Name}") },\n`)
-			end
-		end
-	end
-
-	return table.concat(Lines)
-end
-
-local GeneratedModules = {}
-
-local function GenerateModules()
-	for _, Route in Fs.readDir("Source/Routes") do
-		local Root = `Source/Routes/{Route}`
-		if Fs.isDir(Root) then
-			local OrderFile = `{Root}/Order.json`
-			Order = Fs.isFile(OrderFile) and Serde.decode("json", Fs.readFile(OrderFile)) or {}
-
-			table.insert(GeneratedModules, `{Root}/Modules.luau`)
-			Fs.writeFile(
-				`{Root}/Modules.luau`,
-				"-- Generated by Pipeline/Build.luau, do not edit\n"
-					.. `return \{\n\tInterface = \{\n{ListModules(Root, "Interface")}\t},\n`
-					.. `\tFeatures = \{\n{ListModules(Root, "Features")}\t},\n}\n`
-			)
-		end
-	end
-end
-
--- Modules.luau only exists so darklua has literal require paths to bundle, remove it afterwards
-local function CleanupModules()
-	for _, Path in GeneratedModules do
-		if Fs.isFile(Path) then
-			Fs.removeFile(Path)
-		end
-	end
-end
-
---// Icons
-local IconsCache
-
-local function GenerateIcons()
-	if IconsCache then
-		return IconsCache
-	end
-
+local function PackIcons()
 	local Entries = {}
 
-	for _, File in Fs.readDir("Source/Icons") do
+	for _, File in Sorted(Fs.readDir("Source/Icons"), {}) do
 		local Name = File:match("^(.+)%.png$")
 		if Name then
-			table.insert(Entries, `["{Name}"] = "{EscapeBytes(Fs.readFile(`Source/Icons/{File}`))}"`)
+			table.insert(Entries, `{Name} = "{EscapeBytes(Fs.readFile(`Source/Icons/{File}`))}"`)
 		end
 	end
 
-	IconsCache = `\{{table.concat(Entries, ",")}}`
-	return IconsCache
+	return `\{ {table.concat(Entries, ", ")} }`
 end
 
---// Build
-local function Build(Options, Version)
-	-- darklua's own output is only half a script (no header, no icons), so it goes to a file beside the real one: a build
-	-- that fails leaves the last good output as it was
-	local BundlePath = Options.output:gsub("%.luau$", "") .. ".bundle.luau"
-	local SrcResult = Process.exec("darklua", {
-		"process",
-		Options.input,
-		BundlePath,
-		"-c",
-		Options.darkluaConfig,
-	})
-
-	local Bundled = Fs.isFile(BundlePath) and Fs.readFile(BundlePath) or nil
-	if Bundled then
-		Fs.removeFile(BundlePath)
-	end
-
-	if not SrcResult.ok or not Bundled then
-		print(`[{Options.name}] darklua failed:`)
-		print(SrcResult.stderr)
-		return false
-	end
-
-	local Frame = Fs.readFile(Options.frame)
-
-	local Markers = {
-		["__COMPOSER.Insert(__COMPOSER.build)"] = Bundled,
-		["__COMPOSER.Insert(__COMPOSER.genDate)"] = string.format("%q", FormatDate()),
-		["__COMPOSER.Insert(__COMPOSER.cfg)"] = string.format("%q", Options.name or ""),
-		["__COMPOSER.Insert(__COMPOSER.vers)"] = string.format("%q", Version or ""),
-	}
-
-	for Marker, Replacement in Markers do
-		Frame = Frame:gsub(EscapePattern(Marker), function()
-			return Replacement
-		end)
-	end
-
-	local Icons = GenerateIcons()
-	Frame = Frame:gsub("__ICONS__", function()
-		return Icons
-	end)
-
-	-- a script can bundle fine and still not load: a function holds at most 200 registers, which a darklua rule can push
-	-- past. Nothing that does not compile is written, copied or deployed
-	local Compiles, Problem = pcall(Luau.compile, Frame, { optimizationLevel = 1 })
-	if not Compiles then
-		print(`[{Options.name}] the built script does not compile:`)
-		print(Problem)
-		return false
-	end
-
-	Fs.writeFile(Options.output, Frame)
-
-	print(`[{Options.name}] Build complete: {Options.output} ({Version})`)
-
-	if Config.copyOutputTo then
-		local Destination = `{Config.copyOutputTo}/{GetBaseName(Options.output)}`
-		local Copied, Err = pcall(function()
-			if not Fs.isDir(Config.copyOutputTo) then
-				Fs.writeDir(Config.copyOutputTo)
-			end
-
-			Fs.writeFile(Destination, Frame)
-		end)
-
-		print(Copied and `[{Options.name}] Copied to: {Destination}` or `[{Options.name}] Copy failed: {Err}`)
-	end
-
-	if Config.openComposedOutput and Process.os == "windows" then
-		Process.exec("powershell", {
-			"-ExecutionPolicy",
-			"Bypass",
-			"-NoProfile",
-			"-Command",
-			`code '{Options.output}'`,
-		})
-	end
-
-	return true
+local function Fill(Text, Marker, Replacement)
+	local Start, Stop = Text:find(Marker, 1, true)
+	assert(Start, `{Marker} is missing`)
+	return Text:sub(1, Start - 1) .. Replacement .. Text:sub(Stop + 1)
 end
 
---// Deploy
-local function Deploy(Options, Version, NotesFile)
-	local GhCfg = Config.deployment and Config.deployment.github
-	if not (Config.deployment and Config.deployment.enabled and GhCfg and GhCfg.enabled == true) then
-		print("Deployment is disabled in the pcmp configuration file.")
-		return
+local function Build(Target, Icons, Built)
+	local Bundle = `{Target.Output}.bundle.luau`
+	Fs.writeDir(Target.Output:match("^(.+)/"))
+	Run("darklua", { "process", "Source/main.luau", Bundle, "-c", Target.Rules })
+
+	if Target.Rules == Readable then
+		-- darklua leaves a module's first comment on the line that opens the module
+		Fs.writeFile(Bundle, (Fs.readFile(Bundle):gsub("(function OnyxBundle%.%w+%(%)) ?%-%-", "%1\n--")))
+		Run("stylua", { Bundle })
 	end
 
-	-- prefer an environment variable so the token never has to live in the config
-	local Token = Process.env.GITHUB_TOKEN
-	if not Token or Token == "" then
-		Token = GhCfg.apiKey
-	end
-	if not Token or Token == "" then
-		ExitCode = 1
-		warn("No GitHub token found. Set the GITHUB_TOKEN environment variable or deployment.github.apiKey.")
-		return
-	end
+	local Script = Fs.readFile("Pipeline/Frame.luau")
+	Script = Fill(Script, "__CONFIG__", Target.Config)
+	Script = Fill(Script, "__VERSION__", Version)
+	Script = Fill(Script, "__DATE__", Built)
+	Script = Fill(Script, "__BUNDLE__", Fs.readFile(Bundle))
+	Script = Fill(Script, "__ICONS__", Icons)
+	Fs.removeFile(Bundle)
 
-	-- with a notes file given the whole run is unattended: the file is the notes, and there is nothing to confirm
-	if not NotesFile and not Io.prompt("confirm", `Publish {Options.name} {Version} as a GitHub release?`) then
-		print("Deployment cancelled.")
-		return
+	-- a script can bundle and still not load, a function holds at most 200 locals
+	Luau.compile(Script, { optimizationLevel = 1 })
+
+	if Target.Rules == Compact and #Script > SizeLimit then
+		error(`{Target.Output} is {#Script} bytes, over the {SizeLimit} limit`, 0)
 	end
 
-	Fs.writeFile(ReleaseBody, `# {GhCfg.repo} {Version}\n\n` .. (NotesFile and Fs.readFile(NotesFile) or ""))
-
-	if Process.os == "windows" and not NotesFile then
-		Process.exec("powershell", {
-			"-ExecutionPolicy",
-			"Bypass",
-			"-NoProfile",
-			"-Command",
-			-- the first of VS Code, VS Code Insiders found, and Notepad if neither is installed. Every one of them is
-			-- waited for, so the next prompt comes only after the notes window is closed.
-			"$File = '" .. ReleaseBody .. "'; "
-				.. "$Editor = Get-Command code, code-insiders -ErrorAction SilentlyContinue | Select-Object -First 1; "
-				.. "if ($Editor) { & $Editor.Source --wait $File } else { Start-Process notepad -ArgumentList $File -Wait }",
-		})
-		print("Notes window closed.")
-	end
-
-	if not NotesFile and not Io.prompt("confirm", "Release notes saved? Confirm to publish") then
-		print("Deployment cancelled.")
-		if Fs.isFile(ReleaseBody) then
-			Fs.removeFile(ReleaseBody)
-		end
-		return
-	end
-
-	local Response = Net.request({
-		url = string.format("https://api.github.com/repos/%s/%s/releases", GhCfg.owner, GhCfg.repo),
-		method = "POST",
-		headers = {
-			["Authorization"] = "Bearer " .. Token,
-			["Content-Type"] = "application/json",
-		},
-		body = Serde.encode("json", {
-			tag_name = Version,
-			name = `{Options.name} {Version}`,
-			body = Fs.isFile(ReleaseBody) and Fs.readFile(ReleaseBody) or "",
-			draft = false,
-			prerelease = Options.prerelease or false,
-		}),
-	})
-
-	if Response.ok then
-		print("Deployment successful: " .. Response.statusMessage)
-		local ReleaseData = Serde.decode("json", Response.body)
-		local ReleaseId = ReleaseData.id
-		if ReleaseId and Fs.isFile(Options.output) then
-			local AssetName = GetBaseName(Options.output)
-			local UploadUrl = string.format(
-				"https://uploads.github.com/repos/%s/%s/releases/%s/assets?name=%s",
-				GhCfg.owner,
-				GhCfg.repo,
-				tostring(ReleaseId),
-				AssetName
-			)
-			local UploadResponse = Net.request({
-				url = UploadUrl,
-				method = "POST",
-				headers = {
-					["Authorization"] = "Bearer " .. Token,
-					["Content-Type"] = "application/octet-stream",
-				},
-				body = Fs.readFile(Options.output),
-			})
-			if UploadResponse.ok then
-				print("Asset uploaded: " .. AssetName)
-			else
-				ExitCode = 1
-				print("Asset upload failed: " .. UploadResponse.statusMessage)
-				print(UploadResponse.body)
-				print(`{Version} is published without its script: attach {Options.output} to it by hand, or delete the release.`)
-			end
-		else
-			ExitCode = 1
-			print("Could not upload asset: release id or file missing")
-		end
-	else
-		ExitCode = 1
-		print("Deployment failed: " .. Response.statusMessage)
-		print(Response.body)
-		if Response.body:find("Bad credentials") then
-			warn("Check your GitHub token (GITHUB_TOKEN or deployment.github.apiKey).")
-		end
-	end
-
-	if Fs.isFile(ReleaseBody) then
-		Fs.removeFile(ReleaseBody)
-	end
+	Fs.writeFile(Target.Output, Script)
+	print(`{Target.Output}  {#Script // 1000} KB`)
 end
 
---// Run
--- Modules.luau is written right before the bundling and not when the script starts: the prompts below can sit open for
--- minutes, and any other build that finishes meanwhile removes the file (CleanupModules), which left a deploy with
--- nothing to bundle.
-local function Main()
-	if Mode == "All" then
-		GenerateModules()
-		-- process.exec yields, so each darklua run goes in parallel while the others wait on it
-		GenerateIcons()
+local Lists = WriteModuleLists()
+local Ok, Problem = pcall(function()
+	local Icons = PackIcons()
+	local Built = DateTime.now():formatUniversalTime("%Y-%m-%d %H:%M UTC")
 
-		local Failed = {}
-		local Pending = #BuildConfigs
-		local Started = os.clock()
-
-		for _, Options in BuildConfigs do
-			Task.spawn(function()
-				local Ok, Result = pcall(Build, Options, DefaultVersion)
-				if not Ok or not Result then
-					table.insert(Failed, Options.name)
-					if not Ok then
-						print(`[{Options.name}] {Result}`)
-					end
-				end
-				Pending -= 1
-			end)
-		end
-
-		while Pending > 0 do
-			Task.wait()
-		end
-
-		print(string.format("Built %d configurations in %.2fs", #BuildConfigs, os.clock() - Started))
-
-		if #Failed > 0 then
-			print(`Failed builds: {table.concat(Failed, ", ")}`)
-			ExitCode = 1
-		end
-	elseif Mode == "Deploy" then
-		local Deployable = {}
-		for _, Options in BuildConfigs do
-			if Options.promptDeploy then
-				table.insert(Deployable, Options.name)
-			end
-		end
-
-		local Requested = Process.args[3]
-		local Selected
-		if Requested then
-			Selected = table.find(Deployable, Requested)
-			assert(Selected, `{Requested} is not a deployable build configuration`)
-		else
-			Selected = Io.prompt("select", "Configuration to deploy", Deployable)
-		end
-
-		local Options = FindConfig(Deployable[Selected])
-		local Version = Process.args[4] or Io.prompt("text", "Release version (vMAJOR.MINOR.PATCH)")
-
-		assert(IsVersion(Version), `"{Version}" is not a version: write it as v1.2.3 or v1.2.3-beta.4`)
-
-		GenerateModules()
-
-		if Build(Options, Version) then
-			Deploy(Options, Version, Process.args[5])
-		else
-			ExitCode = 1
-		end
-	else
-		local Names = {}
-		for _, Options in BuildConfigs do
-			table.insert(Names, Options.name)
-		end
-
-		local Selected
-		if Mode then
-			Selected = table.find(Names, Mode)
-			assert(Selected, `Unknown build configuration: {Mode}`)
-		else
-			Selected = Io.prompt("select", "Build configuration", Names)
-		end
-
-		local Options = BuildConfigs[Selected]
-		local Version = Options.promptVersion and Io.prompt("text", "Build version (vMAJOR.MINOR.PATCH)") or DefaultVersion
-
-		GenerateModules()
-		if not Build(Options, Version) then
-			ExitCode = 1
-		end
+	for _, Target in Targets do
+		Build(Target, Icons, Built)
 	end
-end
+end)
 
-local Ok, Err = pcall(Main)
-CleanupModules()
+for _, Path in Lists do
+	Fs.removeFile(Path)
+end
 
 if not Ok then
-	error(Err, 0)
-end
-
-if ExitCode ~= 0 then
-	Process.exit(ExitCode)
+	print(Problem)
+	Process.exit(1)
 end

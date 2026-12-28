@@ -103,7 +103,7 @@ return function(self)
 		end
 	end
 
-	--// Free cam
+	-- Free cam
 	-- The same borrowed camera, flown around on its own. The character stays: its walk speed and jump are held at zero
 	-- (Features/Misc/Actions.luau, Game.FreeCamActive), and the game's camera is told not to turn with the mouse, so you
 	-- keep facing the way you were.
@@ -268,7 +268,8 @@ return function(self)
 			-- pull the camera in front of walls instead of putting it inside them
 			local Params = RaycastParams.new()
 			Params.FilterType = Enum.RaycastFilterType.Exclude
-			Params.FilterDescendantsInstances = { Character, LocalPlayer.Character, workspace:FindFirstChild("Effects") }
+			Params.FilterDescendantsInstances =
+				{ Character, LocalPlayer.Character, workspace:FindFirstChild("Effects") }
 
 			local Hit = workspace:Raycast(Focus, Rotation.LookVector * -Distance, Params)
 
@@ -291,7 +292,7 @@ return function(self)
 		Camera.FieldOfView = FieldOfView
 	end)
 
-	--// Info panel
+	-- Info panel
 	-- Everything the server sends this client about whoever is being watched, drawn on the card the Utility tab makes.
 	-- Their inventory is left out: the server only sends it when asked, and it tells them who asked.
 	local Pinged = { Root = nil } -- what "Replication Update" last said about the watched character
@@ -351,16 +352,37 @@ return function(self)
 	end
 
 	local Names = {
-		EquippedItem = "Item", AtEase = "At Ease", FirstPerson = "First Person", ShoulderSwap = "Shoulder Swap",
-		InventorySearch = "Searching", CleanGun = "Gun Cleaning Kit", Ninja = "Padded Soles", LookDirection = "Looking",
-		GroundMaterial = "Standing On", GroundSoundLoop = "Ground Sound", GroundVelocity = "Ground Speed",
-		MoveState = "Move State", UserId = "User ID",
+		EquippedItem = "Item",
+		AtEase = "At Ease",
+		FirstPerson = "First Person",
+		ShoulderSwap = "Shoulder Swap",
+		InventorySearch = "Searching",
+		CleanGun = "Gun Cleaning Kit",
+		Ninja = "Padded Soles",
+		LookDirection = "Looking",
+		GroundMaterial = "Standing On",
+		GroundSoundLoop = "Ground Sound",
+		GroundVelocity = "Ground Speed",
+		MoveState = "Move State",
+		UserId = "User ID",
 	}
 
 	-- the order they are listed in, anything the server adds later follows by name
 	local Order = {
-		"MoveState", "LookDirection", "AtEase", "FirstPerson", "ShoulderSwap", "Zooming", "Binoculars", "Light",
-		"InventorySearch", "CleanGun", "Ninja", "GroundMaterial", "GroundSoundLoop", "GroundVelocity",
+		"MoveState",
+		"LookDirection",
+		"AtEase",
+		"FirstPerson",
+		"ShoulderSwap",
+		"Zooming",
+		"Binoculars",
+		"Light",
+		"InventorySearch",
+		"CleanGun",
+		"Ninja",
+		"GroundMaterial",
+		"GroundSoundLoop",
+		"GroundVelocity",
 	}
 
 	local Compass = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
@@ -559,7 +581,11 @@ return function(self)
 			Row("Shot With", Text(Shot.Weapon))
 		end
 
-		Row("Inspecting You", Text(Inspecting[Player] == true), if Inspecting[Player] then Color3.fromRGB(255, 110, 110) else nil)
+		Row(
+			"Inspecting You",
+			Text(Inspecting[Player] == true),
+			if Inspecting[Player] then Color3.fromRGB(255, 110, 110) else nil
+		)
 		Row("Account Age", `{Player.AccountAge} days`)
 		Row("User ID", tostring(Player.UserId))
 		Attributes(Rows, Player)

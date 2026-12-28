@@ -1,8 +1,8 @@
 {
-    "aliases": {
-        "core": "./Source/Core",
-        "libraries": "./Source/Libraries",
-        "routes": "./Source/Routes",
-        "icons": "./Source/Icons"
-    }
+	"aliases": {
+		"core": "./Source/Core",
+		"libraries": "./Source/Libraries",
+		"routes": "./Source/Routes",
+		"icons": "./Source/Icons"
+	}
 }

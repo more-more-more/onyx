@@ -92,7 +92,11 @@ return function(self)
 				return nil
 			end
 
-			if Hit.Material == Enum.Material.Water or Hit.Instance:HasTag("Water Part") or Hit.Instance.Name == "Water" then
+			if
+				Hit.Material == Enum.Material.Water
+				or Hit.Instance:HasTag("Water Part")
+				or Hit.Instance.Name == "Water"
+			then
 				return Hit.Position.Y
 			end
 
@@ -186,8 +190,13 @@ return function(self)
 		if Character.Rubberbanding then
 			if not Blocked and os.clock() - WalkedAt < PutBackWithin then
 				Blocked = true
-				local Height = if Over then string.format(" You were %.1f studs above the floor under the water.", Over) else ""
-				Base.Notify(`Walk On Water: the server put you back.{Height} A higher Sink may pass. It starts again once you have stood on land.`, "info")
+				local Height = if Over
+					then string.format(" You were %.1f studs above the floor under the water.", Over)
+					else ""
+				Base.Notify(
+					`Walk On Water: the server put you back.{Height} A higher Sink may pass. It starts again once you have stood on land.`,
+					"info"
+				)
 			end
 
 			Since = nil
@@ -195,8 +204,15 @@ return function(self)
 		end
 
 		-- something else has you: the game's teleport or spawn, a seat, a ladder, a vault, or fly
-		if Root.Anchored or Character.Sitting or Character.Vehicle or Character.Climbing or Character.Mounting
-			or Character.Dismounting or Character.Vaulting or (Game.Flying and Game.Flying())
+		if
+			Root.Anchored
+			or Character.Sitting
+			or Character.Vehicle
+			or Character.Climbing
+			or Character.Mounting
+			or Character.Dismounting
+			or Character.Vaulting
+			or (Game.Flying and Game.Flying())
 		then
 			Since, WalkedAt = nil, -math.huge
 			return Remove()

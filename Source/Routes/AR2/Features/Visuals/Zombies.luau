@@ -46,9 +46,21 @@ local TagColors = {
 -- Zombies are R15 rigs with the same limbs and Motor6D names as players (the game's zombie animator waits for
 -- exactly these). The root part is left out of the box, it does not follow the pose.
 local BodyNames = {
-	"Head", "UpperTorso", "LowerTorso",
-	"LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
-	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
 }
 
 local Joints = {
@@ -69,14 +81,28 @@ local Joints = {
 }
 
 local Bones = {
-	{ "Head", "Neck" }, { "Neck", "Waist" },
-	{ "Neck", "LeftShoulder" }, { "LeftShoulder", "LeftElbow" }, { "LeftElbow", "LeftWrist" }, { "LeftWrist", "LeftHand" },
-	{ "Neck", "RightShoulder" }, { "RightShoulder", "RightElbow" }, { "RightElbow", "RightWrist" }, { "RightWrist", "RightHand" },
-	{ "Waist", "LeftHip" }, { "LeftHip", "LeftKnee" }, { "LeftKnee", "LeftAnkle" }, { "LeftAnkle", "LeftFoot" },
-	{ "Waist", "RightHip" }, { "RightHip", "RightKnee" }, { "RightKnee", "RightAnkle" }, { "RightAnkle", "RightFoot" },
+	{ "Head", "Neck" },
+	{ "Neck", "Waist" },
+	{ "Neck", "LeftShoulder" },
+	{ "LeftShoulder", "LeftElbow" },
+	{ "LeftElbow", "LeftWrist" },
+	{ "LeftWrist", "LeftHand" },
+	{ "Neck", "RightShoulder" },
+	{ "RightShoulder", "RightElbow" },
+	{ "RightElbow", "RightWrist" },
+	{ "RightWrist", "RightHand" },
+	{ "Waist", "LeftHip" },
+	{ "LeftHip", "LeftKnee" },
+	{ "LeftKnee", "LeftAnkle" },
+	{ "LeftAnkle", "LeftFoot" },
+	{ "Waist", "RightHip" },
+	{ "RightHip", "RightKnee" },
+	{ "RightKnee", "RightAnkle" },
+	{ "RightAnkle", "RightFoot" },
 }
 
-local Ends = { Head = "Head", LeftHand = "LeftHand", RightHand = "RightHand", LeftFoot = "LeftFoot", RightFoot = "RightFoot" }
+local Ends =
+	{ Head = "Head", LeftHand = "LeftHand", RightHand = "RightHand", LeftFoot = "LeftFoot", RightFoot = "RightFoot" }
 
 return function(self)
 	local Inspect
@@ -137,7 +163,7 @@ return function(self)
 		return if Value then (Value :: any).Value else nil
 	end
 
-	--// Chams
+	-- Chams
 	local function HideChams(Entry)
 		if Entry.ChamsShown then
 			for _, Adornment in Entry.Chams do
@@ -248,7 +274,7 @@ return function(self)
 		Entry.ChamsShown = true
 	end
 
-	--// Parts
+	-- Parts
 	local function Rebuild(Entry)
 		local Model = Entry.Model
 		local Parts, Named = {}, {}
@@ -332,7 +358,7 @@ return function(self)
 		return Entry
 	end
 
-	--// The zombies folder is watched instead of read every frame
+	-- The zombies folder is watched instead of read every frame
 	local function WatchFolder(Folder)
 		for _, Child in Folder:GetChildren() do
 			if Child:IsA("Model") then
@@ -362,7 +388,7 @@ return function(self)
 		end
 	end)
 
-	--// Projection, the same hand-made projection as the player ESP
+	-- Projection, the same hand-made projection as the player ESP
 	local Inverse = CFrame.identity
 	local HalfW, HalfH, Scale = 0, 0, 1
 	local TanX, TanY, SecX, SecY = 1, 1, 1, 1
@@ -443,14 +469,26 @@ return function(self)
 				end
 
 				local LeftX, RightX = A.X / DepthA, B.X / DepthB
-				if LeftX > RightX then LeftX, RightX = RightX, LeftX end
-				if LeftX < MinX then MinX = LeftX end
-				if RightX > MaxX then MaxX = RightX end
+				if LeftX > RightX then
+					LeftX, RightX = RightX, LeftX
+				end
+				if LeftX < MinX then
+					MinX = LeftX
+				end
+				if RightX > MaxX then
+					MaxX = RightX
+				end
 
 				local LowY, HighY = A.Y / DepthA, B.Y / DepthB
-				if LowY > HighY then LowY, HighY = HighY, LowY end
-				if LowY < MinY then MinY = LowY end
-				if HighY > MaxY then MaxY = HighY end
+				if LowY > HighY then
+					LowY, HighY = HighY, LowY
+				end
+				if LowY < MinY then
+					MinY = LowY
+				end
+				if HighY > MaxY then
+					MaxY = HighY
+				end
 			end
 		end
 
@@ -461,7 +499,7 @@ return function(self)
 		return HalfW + MinX * Scale, HalfH - MaxY * Scale, HalfW + MaxX * Scale, HalfH - MinY * Scale
 	end
 
-	--// Pieces
+	-- Pieces
 	local function ToggleColor(Flag)
 		local Toggle = States[Flag]
 		return Toggle.Color.Value, 1 - Toggle.Color.Alpha
@@ -539,7 +577,7 @@ return function(self)
 		Kit.Lines(Strokes, Count, Color, Opacity, Bare)
 	end
 
-	--// One zombie
+	-- One zombie
 	local DefaultLayout = { Name = "Top", Distance = "Bottom", Item = "Bottom", Flags = "Right" }
 
 	-- The text around one body, by side. The tables are kept: a body has up to a dozen lines and there are many bodies.
@@ -595,7 +633,16 @@ return function(self)
 		local Fade = Kit.Fade(Entry.Distance, Settings.MaxDistance)
 
 		if Settings.Boxes then
-			Kit.Box(Left, Top, Right, Bottom, Settings.BoxColor, Settings.BoxOpacity * Fade, Settings.BoxStyle, Settings.BoxFill)
+			Kit.Box(
+				Left,
+				Top,
+				Right,
+				Bottom,
+				Settings.BoxColor,
+				Settings.BoxOpacity * Fade,
+				Settings.BoxStyle,
+				Settings.BoxFill
+			)
 		end
 
 		if Settings.Skeleton then
@@ -607,7 +654,15 @@ return function(self)
 		ClearSides()
 
 		if Settings.Names then
-			Add(Layout, "Name", KnownName(Entry, Now), Unusual or Settings.NameColor, Settings.NameOpacity * Fade, nil, "Name")
+			Add(
+				Layout,
+				"Name",
+				KnownName(Entry, Now),
+				Unusual or Settings.NameColor,
+				Settings.NameOpacity * Fade,
+				nil,
+				"Name"
+			)
 		end
 
 		if Settings.Distance then
@@ -634,7 +689,7 @@ return function(self)
 		end
 	end
 
-	--// Hordes
+	-- Hordes
 	-- Zombies are linked when they stand within HordeLink studs of each other, and a group of linked zombies is a
 	-- horde once it has HordeSize members. Searched a couple of times a second, the label follows the members every frame.
 	-- Candidates come nearest first: two that differ by more than HordeLink in how far they are from you cannot be that
@@ -732,7 +787,7 @@ return function(self)
 		return Closest, ClosestSize
 	end
 
-	--// Every frame
+	-- Every frame
 	local Settings = {}
 	local Candidates, Previous = {}, {} -- the zombies in range, nearest first, this frame's and the last one's
 	local Hidden = false
@@ -841,7 +896,10 @@ return function(self)
 		local Now = os.clock()
 
 		if LastOrigin then
-			Travelled += (Origin - LastOrigin).Magnitude + (Now - LastTime) * TopSpeed + math.max(Settings.MaxDistance - LastRange, 0)
+			Travelled += (Origin - LastOrigin).Magnitude + (Now - LastTime) * TopSpeed + math.max(
+				Settings.MaxDistance - LastRange,
+				0
+			)
 		end
 		LastOrigin, LastTime, LastRange = Origin, Now, Settings.MaxDistance
 
@@ -870,7 +928,12 @@ return function(self)
 				if not Entry.Announced and #Entry.Type.Tags > 0 then
 					Entry.Announced = true
 					Base.Notify({
-						Text = string.format("%s zombie nearby: %s  |  %d studs", table.concat(Entry.Type.Tags, ", "), Entry.Model.Name, math.round(Entry.Distance)),
+						Text = string.format(
+							"%s zombie nearby: %s  |  %d studs",
+							table.concat(Entry.Type.Tags, ", "),
+							Entry.Model.Name,
+							math.round(Entry.Distance)
+						),
 						Icon = "info",
 					})
 				end
@@ -889,7 +952,10 @@ return function(self)
 					for _, Group in Hordes do
 						Biggest = math.max(Biggest, #Group)
 					end
-					Base.Notify({ Text = string.format("Horde nearby: %d zombies close together", Biggest), Icon = "info" })
+					Base.Notify({
+						Text = string.format("Horde nearby: %d zombies close together", Biggest),
+						Icon = "info",
+					})
 				end
 			end
 		elseif #Hordes > 0 then

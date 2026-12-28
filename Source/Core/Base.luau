@@ -8,14 +8,14 @@ local Icons = {}
 
 -- an executor that cannot load pictures of our own does without them
 if Support.Assets then
-	for name, bytes in __ICONS__ do
-		local path = `Onyx/{name}.png`
-		writefile(path, bytes)
-		Icons[name] = getcustomasset(path)
+	for Name, Bytes in __ICONS__ do
+		local Path = `Onyx/{Name}.png`
+		writefile(Path, Bytes)
+		Icons[Name] = getcustomasset(Path)
 	end
 end
 
-local Interface = require("@libraries/Interface")
+local Interface = require("@libraries/Interface/Library")
 
 -- the version is typed in when a Beta or Release is built (Pipeline/Build.luau), other builds carry none
 local Version = _P.vers

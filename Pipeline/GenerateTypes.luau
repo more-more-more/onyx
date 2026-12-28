@@ -11,11 +11,11 @@
 	Every public function becomes a member with its real parameter names, typed as any.
 ]]
 
---// Imports
+-- Imports
 local Fs = require("@lune/fs")
 local Process = require("@lune/process")
 
---// Constants
+-- Constants
 local ClientFolder = Process.args[1] or "C:/Users/Admin/Documents/Client"
 local OutputFile = Process.args[2] or ".globals/GameTypes.d.luau"
 local Bins = { "Abstracts", "Classes", "Configs", "Entities", "Interface", "Libraries" }
@@ -35,7 +35,7 @@ declare extern type GameFramework with
 end
 ]]
 
---// Functions
+-- Functions
 local function IsIdentifier(Text)
 	return Text:match("^[%a_][%w_]*$") ~= nil
 end
@@ -107,7 +107,8 @@ end
 local function FindOwner(Lines)
 	for Index = #Lines, 1, -1 do
 		local Line = Lines[Index]
-		local Owner = Line:match("^return%s+([%a_][%w_]*)%s*$") or Line:match("^return%s+table%.freeze%(([%a_][%w_]*)%)")
+		local Owner = Line:match("^return%s+([%a_][%w_]*)%s*$")
+			or Line:match("^return%s+table%.freeze%(([%a_][%w_]*)%)")
 		if Owner then
 			return Owner
 		end
@@ -158,7 +159,7 @@ local function Key(Name)
 	return IsIdentifier(Name) and Name or `["{Name}"]`
 end
 
---// Generate
+-- Generate
 local Out = {}
 local function Write(Text)
 	table.insert(Out, Text)

@@ -31,8 +31,15 @@ local FontNames = { UI = "UI", System = "System", Plex = "Plex", Mono = "Monospa
 
 -- how many arguments each draw function takes
 local Arity = {
-	Line = 5, Circle = 6, FilledCircle = 5, Triangle = 6, FilledTriangle = 5,
-	Rectangle = 6, FilledRectangle = 5, Text = 7, OutlinedText = 9,
+	Line = 5,
+	Circle = 6,
+	FilledCircle = 5,
+	Triangle = 6,
+	FilledTriangle = 5,
+	Rectangle = 6,
+	FilledRectangle = 5,
+	Text = 7,
+	OutlinedText = 9,
 }
 
 return function(States, OnCleanup, Layer)
@@ -64,7 +71,7 @@ return function(States, OnCleanup, Layer)
 
 	Kit.Push = Push
 
-	--// Frame
+	-- Frame
 	if Immediate then
 		local Paint = Immediate.GetPaint(Layer):Connect(function()
 			for Index = 1, Count do
@@ -84,9 +91,23 @@ return function(States, OnCleanup, Layer)
 
 	function Kit.Body() end
 
-	--// Drawing or ScreenGui
+	-- Drawing or ScreenGui
 	-- the pieces a feature draws with, swapped for Core/EspGui's while ScreenGui ESP is on
-	local Pieces = { "Line", "Lines", "Stroke", "Snapline", "Ring", "Text", "Stack", "Box", "Side", "Health", "Dot", "Arrow", "Body" }
+	local Pieces = {
+		"Line",
+		"Lines",
+		"Stroke",
+		"Snapline",
+		"Ring",
+		"Text",
+		"Stack",
+		"Box",
+		"Side",
+		"Health",
+		"Dot",
+		"Arrow",
+		"Body",
+	}
 	local Drawn = {}
 	local Gui, UsingGui = nil, false
 	local Style = {}
@@ -151,7 +172,7 @@ return function(States, OnCleanup, Layer)
 		return 1 - math.clamp(Far, 0, 1) * (1 - FadeFloor)
 	end
 
-	--// Lines and text
+	-- Lines and text
 	function Kit.Line(From, To, Color, Opacity)
 		Push("Line", From, To, Color, Opacity, 1)
 	end
@@ -220,7 +241,7 @@ return function(States, OnCleanup, Layer)
 		end
 	end
 
-	--// Boxes
+	-- Boxes
 	-- Style is "Full" or "Corners", Fill washes the inside with the box color, deeper towards the feet
 	function Kit.Box(Left, Top, Right, Bottom, Color, Opacity, Style, Fill)
 		local Width, Height = Right - Left, Bottom - Top
@@ -256,19 +277,41 @@ return function(States, OnCleanup, Layer)
 				for Index = 1, 4 do
 					local X, Across = Left, 1
 					local Y, Down = Top, 1
-					if Index % 2 == 0 then X, Across = Right, -1 end
-					if Index > 2 then Y, Down = Bottom, -1 end
+					if Index % 2 == 0 then
+						X, Across = Right, -1
+					end
+					if Index > 2 then
+						Y, Down = Bottom, -1
+					end
 
-					Push("Line", Vector2.new(X - Across, Y), Vector2.new(X + Across * (Length + 1), Y), Under, Opacity * Share, Thickness)
-					Push("Line", Vector2.new(X, Y - Down), Vector2.new(X, Y + Down * (Length + 1)), Under, Opacity * Share, Thickness)
+					Push(
+						"Line",
+						Vector2.new(X - Across, Y),
+						Vector2.new(X + Across * (Length + 1), Y),
+						Under,
+						Opacity * Share,
+						Thickness
+					)
+					Push(
+						"Line",
+						Vector2.new(X, Y - Down),
+						Vector2.new(X, Y + Down * (Length + 1)),
+						Under,
+						Opacity * Share,
+						Thickness
+					)
 				end
 			end
 
 			for Index = 1, 4 do
 				local X, Across = Left, Length
 				local Y, Down = Top, Length
-				if Index % 2 == 0 then X, Across = Right, -Length end
-				if Index > 2 then Y, Down = Bottom, -Length end
+				if Index % 2 == 0 then
+					X, Across = Right, -Length
+				end
+				if Index > 2 then
+					Y, Down = Bottom, -Length
+				end
 
 				local Point = Vector2.new(X, Y)
 				Push("Line", Point, Vector2.new(X + Across, Y), Color, Opacity, 1)
@@ -284,7 +327,7 @@ return function(States, OnCleanup, Layer)
 		end
 	end
 
-	--// Around a box
+	-- Around a box
 	-- Text on one side of a box: { { Text, Color, Opacity, Size }, ... }, the first line at the top. Clear is the room
 	-- to leave on that side for the health bar.
 	function Kit.Side(Side, Lines, Left, Top, Right, Bottom, Clear)
@@ -315,7 +358,7 @@ return function(States, OnCleanup, Layer)
 		end
 	end
 
-	--// Health
+	-- Health
 	-- red when empty, yellow at half, green when full
 	local function HealthColor(Fraction)
 		return if Fraction > 0.5 then Yellow:Lerp(Green, Fraction * 2 - 1) else Red:Lerp(Yellow, Fraction * 2)
@@ -372,7 +415,7 @@ return function(States, OnCleanup, Layer)
 		return if Hurt then 25 else 7
 	end
 
-	--// Markers
+	-- Markers
 	-- the small diamond that marks a spot in the world: a circle of four sides
 	function Kit.Dot(X, Y, Color, Opacity)
 		local Center = Vector2.new(X, Y)

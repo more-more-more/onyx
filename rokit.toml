@@ -6,3 +6,4 @@
 [tools]
 darklua = "seaofvoices/darklua@0.16.0"
 lune = "lune-org/lune@0.9.3"
+stylua = "JohnnyMorganz/StyLua@2.0.2"

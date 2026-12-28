@@ -236,7 +236,8 @@ function Warning.Ask(Options)
 	end
 
 	local Cancel = Button(Options.Cancel or "Cancel", 1, Colors.Element, Colors.Outline)
-	local Confirm = Button(Options.Confirm or "Continue", 2, Options.Accent or Colors.Danger, Options.Accent or Colors.Danger)
+	local Confirm =
+		Button(Options.Confirm or "Continue", 2, Options.Accent or Colors.Danger, Options.Accent or Colors.Danger)
 
 	for _, Object in { Cancel, Confirm } do
 		local Base = Object.BackgroundColor3
@@ -249,7 +250,11 @@ function Warning.Ask(Options)
 	end
 
 	TweenService:Create(Dim, Fast, { BackgroundTransparency = 0.45 }):Play()
-	TweenService:Create(Card, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	TweenService:Create(
+		Card,
+		TweenInfo.new(0.2, Enum.EasingStyle.Quad),
+		{ GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }
+	):Play()
 
 	-- Continue waits a few seconds so the warning is read, counting down on the button
 	local Answer = nil

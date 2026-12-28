@@ -48,10 +48,13 @@ return function()
 		return Current() == Character and Character.Health:Get() > 0
 	end
 
-	--// what was clicked
+	-- what was clicked
 	local function Inside(Object, Point)
 		local Corner, Size = Object.AbsolutePosition, Object.AbsoluteSize
-		return Point.X >= Corner.X and Point.Y >= Corner.Y and Point.X <= Corner.X + Size.X and Point.Y <= Corner.Y + Size.Y
+		return Point.X >= Corner.X
+			and Point.Y >= Corner.Y
+			and Point.X <= Corner.X + Size.X
+			and Point.Y <= Corner.Y + Size.Y
 	end
 
 	-- The world point under the pointer, asked of the map as a ping asks it (GetWorldPointAt), and nil off the map. On
@@ -73,7 +76,10 @@ return function()
 				-- only the event markers have a text with a bright copy of it
 				local Label = Child:FindFirstChild("TextLabel")
 
-				if Label and Label:FindFirstChild("Bright") and Child.Visible
+				if
+					Label
+					and Label:FindFirstChild("Bright")
+					and Child.Visible
 					and (Inside(Child, Pointer) or Inside(Label, Pointer))
 				then
 					local Away = (Child.AbsolutePosition + Child.AbsoluteSize * Child.AnchorPoint - Pointer).Magnitude
@@ -102,7 +108,7 @@ return function()
 		end)
 	end
 
-	--// where you would stand there
+	-- where you would stand there
 	-- the ground is Map.Elements and Map.Terrain, what the game's own spawn and teleport wait for
 	local function GroundAt(Spot)
 		local Map = workspace.Map
@@ -200,7 +206,7 @@ return function()
 		return Load(Hold.Root.Position, Free)
 	end
 
-	--// go
+	-- go
 	-- The spot is looked at before you are killed: its area is loaded and the floor found, and with no floor nothing is
 	-- done. Loading it unloads the buildings around you, so you are held in place until they are back.
 	local function Go(Spot, Name, Asked)
@@ -264,11 +270,13 @@ return function()
 		end
 	end
 
-	--// ask
+	-- ask
 	-- the game's own map toggle. Opening it puts away the inventory and binoculars, so with either out it is left shut.
 	local function SetMap(Character, Open)
 		InGame(function()
-			if Open and (Game.Libraries.Interface:IsVisible("MainMenu") or (Character.BinocularsEnabled or "") ~= "") then
+			if
+				Open and (Game.Libraries.Interface:IsVisible("MainMenu") or (Character.BinocularsEnabled or "") ~= "")
+			then
 				return
 			end
 
@@ -316,9 +324,13 @@ return function()
 		})
 	end
 
-	--// the click
+	-- the click
 	local function Listening()
-		if not States["Misc/MapTeleport"].Value or Busy or Base.Window.Visible or GuiService.MenuIsOpen
+		if
+			not States["Misc/MapTeleport"].Value
+			or Busy
+			or Base.Window.Visible
+			or GuiService.MenuIsOpen
 			or (Base.Window.ActiveDialog and Base.Window.ActiveDialog ~= Pending)
 			or UserInputService:GetFocusedTextBox()
 			or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) -- dragging the map

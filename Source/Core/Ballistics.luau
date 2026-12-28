@@ -1,4 +1,4 @@
---@ bullet flight maths, game agnostic
+-- bullet flight maths, game agnostic
 local Ballistics = {}
 
 local Iterations = 16
@@ -51,7 +51,13 @@ function Ballistics.Solve(
 end
 
 -- where a bullet is after Time seconds, the same formula the Solve above inverts
-function Ballistics.Position(Origin: Vector3, Direction: Vector3, Speed: number, Gravity: Vector3, Time: number): Vector3
+function Ballistics.Position(
+	Origin: Vector3,
+	Direction: Vector3,
+	Speed: number,
+	Gravity: Vector3,
+	Time: number
+): Vector3
 	return Origin + Direction * Speed * Time + Gravity * Time ^ 2
 end
 

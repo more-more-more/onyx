@@ -11,12 +11,24 @@ return function(self)
 		Icon = "sliders",
 	})
 
-	--@ session
+	-- session
 	do
 		local Section = Tab:Section({ Name = "Alerts", Icon = "gear", Side = 1 })
-		Section:Toggle({ Name = "Shot At Warning", Default = false, Color = Color3.fromRGB(255, 90, 60), Tooltip = "An arrow and a notice when someone's shot passes close to your head. Squad mates and whitelisted players are left out.", Needs = { "Upvalues", "Drawing" }, Flag = "Misc/ShotWarning" })
+		Section:Toggle({
+			Name = "Shot At Warning",
+			Default = false,
+			Color = Color3.fromRGB(255, 90, 60),
+			Tooltip = "An arrow and a notice when someone's shot passes close to your head. Squad mates and whitelisted players are left out.",
+			Needs = { "Upvalues", "Drawing" },
+			Flag = "Misc/ShotWarning",
+		})
 
-		Section:Toggle({ Name = "Join Alerts", Default = false, Tooltip = "A notification when someone joins or leaves.", Flag = "Misc/JoinAlerts" })
+		Section:Toggle({
+			Name = "Join Alerts",
+			Default = false,
+			Tooltip = "A notification when someone joins or leaves.",
+			Flag = "Misc/JoinAlerts",
+		})
 		local Staff = Section:Toggle({
 			Name = "Staff Alert",
 			Default = true,
@@ -49,7 +61,15 @@ return function(self)
 			Tooltip = "A notification when a player comes within range. Squad mates are left out.",
 			Flag = "Misc/NearbyPlayer",
 		})
-		Nearby:Settings():Slider({ Name = "Range", Min = 20, Max = 500, Default = 120, Suffix = " st", Tooltip = "How close a player has to get.", Flag = "Misc/NearbyPlayer/Range" })
+		Nearby:Settings():Slider({
+			Name = "Range",
+			Min = 20,
+			Max = 500,
+			Default = 120,
+			Suffix = " st",
+			Tooltip = "How close a player has to get.",
+			Flag = "Misc/NearbyPlayer/Range",
+		})
 
 		local Low = Section:Toggle({
 			Name = "Low Health Alert",
@@ -57,10 +77,18 @@ return function(self)
 			Tooltip = "A notification when your health drops under the set share.",
 			Flag = "Misc/LowHealth",
 		})
-		Low:Settings():Slider({ Name = "Threshold", Min = 5, Max = 80, Default = 35, Suffix = "%", Tooltip = "The share of full health.", Flag = "Misc/LowHealth/Threshold" })
+		Low:Settings():Slider({
+			Name = "Threshold",
+			Min = 5,
+			Max = 80,
+			Default = 35,
+			Suffix = "%",
+			Tooltip = "The share of full health.",
+			Flag = "Misc/LowHealth/Threshold",
+		})
 	end
 
-	--@ auto ping
+	-- auto ping
 	do
 		local Section = Tab:Section({ Name = "Auto Ping", Icon = "search", Side = 1 })
 		Section:Toggle({
@@ -70,11 +98,25 @@ return function(self)
 			Tooltip = "Pings silent aim's target for your squad when you can see them, with the ping type you last used.",
 			Flag = "Combat/Ping/Enabled",
 		})
-		Section:Slider({ Name = "Max Distance", Min = 50, Max = 1000, Default = 300, Suffix = "st", Flag = "Combat/Ping/Distance" })
-		Section:Slider({ Name = "Interval", Min = 1, Max = 15, Default = 4, Suffix = "s", Flag = "Combat/Ping/Interval" })
+		Section:Slider({
+			Name = "Max Distance",
+			Min = 50,
+			Max = 1000,
+			Default = 300,
+			Suffix = "st",
+			Flag = "Combat/Ping/Distance",
+		})
+		Section:Slider({
+			Name = "Interval",
+			Min = 1,
+			Max = 15,
+			Default = 4,
+			Suffix = "s",
+			Flag = "Combat/Ping/Interval",
+		})
 	end
 
-	--@ privacy
+	-- privacy
 	do
 		local Section = Tab:Section({ Name = "Privacy", Icon = "user", Side = 1 })
 
@@ -120,11 +162,12 @@ return function(self)
 			Name = "Invite Blocker",
 			Default = false,
 			Tooltip = "Declines squad invites as they arrive: no invite card, no sound, and the squad list stays closed.",
-			Needs = "Upvalues", Flag = "Misc/InviteBlocker",
+			Needs = "Upvalues",
+			Flag = "Misc/InviteBlocker",
 		})
 	end
 
-	--@ staff
+	-- staff
 	do
 		local Section = Tab:Section({ Name = "Staff", Icon = "user", Side = 1 })
 
@@ -152,7 +195,7 @@ return function(self)
 		})
 	end
 
-	--@ spectate
+	-- spectate
 	do
 		local Section = Tab:Section({ Name = "Spectate", Icon = "user", Side = 2, Needs = "Hooks" })
 
@@ -184,10 +227,31 @@ return function(self)
 			end,
 		})
 
-		Section:Segmented({ Name = "View", Options = { "Third Person", "First Person" }, Default = "Third Person", Tooltip = "Watch from behind them or through their eyes.", Flag = "Misc/Spectate/View" })
-		Section:Slider({ Name = "Distance", Min = 4, Max = 40, Default = 12, Suffix = "st", Tooltip = "How far behind them the camera sits.", Flag = "Misc/Spectate/Distance", DependsOn = "Misc/Spectate/View", DependsValue = "Third Person" })
+		Section:Segmented({
+			Name = "View",
+			Options = { "Third Person", "First Person" },
+			Default = "Third Person",
+			Tooltip = "Watch from behind them or through their eyes.",
+			Flag = "Misc/Spectate/View",
+		})
+		Section:Slider({
+			Name = "Distance",
+			Min = 4,
+			Max = 40,
+			Default = 12,
+			Suffix = "st",
+			Tooltip = "How far behind them the camera sits.",
+			Flag = "Misc/Spectate/Distance",
+			DependsOn = "Misc/Spectate/View",
+			DependsValue = "Third Person",
+		})
 
-		Section:Toggle({ Name = "Info Panel", Default = true, Tooltip = "Everything the server sends about them, on screen while you watch. Their inventory is not asked for.", Flag = "Misc/Spectate/Info" })
+		Section:Toggle({
+			Name = "Info Panel",
+			Default = true,
+			Tooltip = "Everything the server sends about them, on screen while you watch. Their inventory is not asked for.",
+			Flag = "Misc/Spectate/Info",
+		})
 
 		Base.SpectateCard = Base.Window:Card({
 			Title = "Spectating",

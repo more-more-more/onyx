@@ -19,7 +19,7 @@ local MaxDistance = 10 -- how close a player has to be to the hit position to be
 -- game keeps its handlers for network events in a table (an upvalue of Network.Add) and calls them by name, so the
 -- entry is wrapped here instead of hooking any function: the game's own handler still runs first.
 return function(self)
-	--// Hit sounds
+	-- Hit sounds
 	-- A sound for every hit the server confirms ("Bullet Damage"). That message only says where and how much, so the part
 	-- that was hit comes from your own bullets: the impact kept here that landed nearest to it, a head, a limb or the body.
 	local Landed = {} -- { Time, Position, Kind }
@@ -104,12 +104,15 @@ return function(self)
 		Get = Hooks.new(Resources.Get, function(Class, Path, ...)
 			local Result = Get(Class, Path, ...)
 
-			if type(Path) == "string"
+			if
+				type(Path) == "string"
 				and Path:find("^ReplicatedStorage%.Assets%.Sounds%.Impact%.")
 				and typeof(Result) == "Instance"
 				and Result:IsA("Sound")
-				and States["Combat/HitSound/Enabled"] and States["Combat/HitSound/Enabled"].Value
-				and States["Combat/HitSound/Replace"] and States["Combat/HitSound/Replace"].Value
+				and States["Combat/HitSound/Enabled"]
+				and States["Combat/HitSound/Enabled"].Value
+				and States["Combat/HitSound/Replace"]
+				and States["Combat/HitSound/Replace"].Value
 			then
 				if #Made >= 24 then
 					table.remove(Made, 1)
@@ -209,7 +212,9 @@ return function(self)
 		local Closest, Best = nil, MaxDistance
 
 		for _, Player in Players:GetPlayers() do
-			local Root = Player ~= LocalPlayer and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+			local Root = Player ~= LocalPlayer
+				and Player.Character
+				and Player.Character:FindFirstChild("HumanoidRootPart")
 
 			if Root then
 				local Distance = (Root.Position - Position).Magnitude
@@ -299,7 +304,7 @@ return function(self)
 		})
 	end
 
-	--// Shot log
+	-- Shot log
 	-- The last hits and rejected shots, in the panel the Aim tab makes (Window:Feed)
 	local HitColor = Color3.fromRGB(140, 230, 140)
 	local RejectColor = Color3.fromRGB(240, 120, 110)
@@ -314,7 +319,7 @@ return function(self)
 		Log("HIT", HitColor, `{Name}  {math.round(Damage)} dmg`, Distance)
 	end
 
-	--// Rejected shots
+	-- Rejected shots
 	-- Every impact the game reports is sent to the server, which works out whether it was a real hit and, if it was,
 	-- answers with "Bullet Damage" for the shooter. A rejection has no message of its own: the answer just never comes.
 	-- So each impact on a player is kept here until a damage answer lands near it, and one that is still unanswered after
@@ -328,14 +333,19 @@ return function(self)
 	local NoticeEvery = 2 -- seconds between notices about the same player, the count in them adds up meanwhile
 
 	Game.ShotSent = function(Position)
-		if typeof(Position) ~= "Vector3" or not (States["Combat/Visuals/RejectNotify"].Value or States["Combat/Visuals/ShotLog"].Value) then
+		if
+			typeof(Position) ~= "Vector3"
+			or not (States["Combat/Visuals/RejectNotify"].Value or States["Combat/Visuals/ShotLog"].Value)
+		then
 			return
 		end
 
 		local Target, Best = nil, PlayerReach
 
 		for _, Player in Players:GetPlayers() do
-			local Root = Player ~= LocalPlayer and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+			local Root = Player ~= LocalPlayer
+				and Player.Character
+				and Player.Character:FindFirstChild("HumanoidRootPart")
 			local Distance = Root and (Root.Position - Position).Magnitude
 
 			if Distance and Distance < Best then

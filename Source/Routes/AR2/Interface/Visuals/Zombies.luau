@@ -10,7 +10,7 @@ return function(self)
 		Icon = "skull",
 	})
 
-	--@ esp
+	-- esp
 	do
 		local Section = Tab:Section({ Name = "ESP", Icon = "smile", Side = 1 })
 
@@ -19,7 +19,8 @@ return function(self)
 			Default = false,
 			KeybindName = "Zombie ESP",
 			Tooltip = "Draws information over zombies.",
-			Needs = "Draws", Flag = "Visuals/Zombies/Enabled",
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Enabled",
 		})
 
 		local Boxes = Section:Toggle({
@@ -27,7 +28,8 @@ return function(self)
 			Default = false,
 			Color = Color3.fromRGB(255, 170, 60),
 			Tooltip = "A box fitted to the body from every angle.",
-			Needs = "Draws", Flag = "Visuals/Zombies/Boxes",
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Boxes",
 		})
 		Boxes:Settings():Segmented({
 			Name = "Box Style",
@@ -36,21 +38,28 @@ return function(self)
 			Tooltip = "The whole box or its corners.",
 			Flag = "Visuals/Zombies/BoxStyle",
 		})
-		Boxes:Settings():Toggle({ Name = "Fill", Default = true, Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.", Flag = "Visuals/Zombies/BoxFill" })
+		Boxes:Settings():Toggle({
+			Name = "Fill",
+			Default = true,
+			Tooltip = "A see-through wash of the box color inside it, deeper towards the feet.",
+			Flag = "Visuals/Zombies/BoxFill",
+		})
 
 		Section:Toggle({
 			Name = "Names",
 			Default = false,
 			Color = Color3.fromRGB(255, 170, 60),
-			Tooltip = "The name you learn by inspecting a zombie, \"Infected\" before that.",
-			Needs = "Draws", Flag = "Visuals/Zombies/Names",
+			Tooltip = 'The name you learn by inspecting a zombie, "Infected" before that.',
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Names",
 		})
 		Section:Toggle({
 			Name = "Skeleton",
 			Default = false,
 			Color = Color3.fromRGB(255, 170, 60),
 			Tooltip = "Lines through the joints.",
-			Needs = "Draws", Flag = "Visuals/Zombies/Skeleton",
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Skeleton",
 		})
 
 		Section:Toggle({
@@ -62,22 +71,30 @@ return function(self)
 		})
 
 		Section:Divider({ Text = "Info" })
-		Section:Toggle({ Name = "Distance", Default = false, Tooltip = "Studs from you.", Needs = "Draws", Flag = "Visuals/Zombies/Distance" })
+		Section:Toggle({
+			Name = "Distance",
+			Default = false,
+			Tooltip = "Studs from you.",
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Distance",
+		})
 		Section:Toggle({
 			Name = "Type",
 			Default = false,
 			Tooltip = "What kind of zombie it is, its Rare, Special, Legacy or Event tag, and whether it is buried.",
-			Needs = "Draws", Flag = "Visuals/Zombies/Type",
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Type",
 		})
 		Section:Toggle({
 			Name = "Chase Flag",
 			Default = false,
 			Tooltip = "CHASING beside a zombie that is attacking, ALERT beside one that is investigating.",
-			Needs = "Draws", Flag = "Visuals/Zombies/Chase",
+			Needs = "Draws",
+			Flag = "Visuals/Zombies/Chase",
 		})
 	end
 
-	--@ chams
+	-- chams
 	do
 		local Section = Tab:Section({ Name = "Chams", Icon = "cube", Side = 1 })
 
@@ -89,10 +106,15 @@ return function(self)
 			Tooltip = "Colors every limb of a zombie.",
 			Flag = "Visuals/Zombies/Highlight",
 		})
-		Section:Toggle({ Name = "Through Walls", Default = true, Tooltip = "Drawn on top of everything. Off: hidden where a wall is in the way.", Flag = "Visuals/Zombies/ChamsWalls" })
+		Section:Toggle({
+			Name = "Through Walls",
+			Default = true,
+			Tooltip = "Drawn on top of everything. Off: hidden where a wall is in the way.",
+			Flag = "Visuals/Zombies/ChamsWalls",
+		})
 	end
 
-	--@ range, for the ESP, chams and alerts
+	-- range, for the ESP, chams and alerts
 	do
 		local Section = Tab:Section({ Name = "Range", Icon = "layout", Side = 1 })
 
@@ -125,7 +147,7 @@ return function(self)
 		})
 	end
 
-	--@ preview and editor
+	-- preview and editor
 	do
 		local Section = Tab:Section({ Name = "Preview", Icon = "user", Side = 2 })
 
@@ -168,15 +190,30 @@ return function(self)
 			end,
 			Words = { Name = "Infected", Item = "Special Infected", Flags = "CHASING" },
 			Parts = {
-				Enabled = Part("Enabled"), Box = Part("Boxes"), BoxStyle = Part("BoxStyle"), BoxFill = Part("BoxFill"),
-				Name = Part("Names"), Skeleton = Part("Skeleton"), Flags = Part("Chase"), Info = Info,
-				Font = Style("Font"), TextSize = Style("TextSize"), Outline = Style("TextOutline"),
+				Enabled = Part("Enabled"),
+				Box = Part("Boxes"),
+				BoxStyle = Part("BoxStyle"),
+				BoxFill = Part("BoxFill"),
+				Name = Part("Names"),
+				Skeleton = Part("Skeleton"),
+				Flags = Part("Chase"),
+				Info = Info,
+				Font = Style("Font"),
+				TextSize = Style("TextSize"),
+				Outline = Style("TextOutline"),
 			},
 		})
 
 		-- quick switches for the same settings as the ESP section
 		local Names = { "Box", "Name", "Skeleton", "Distance", "Type", "Chase" }
-		local Toggles = { Box = "Boxes", Name = "Names", Skeleton = "Skeleton", Distance = "Distance", Type = "Type", Chase = "Chase" }
+		local Toggles = {
+			Box = "Boxes",
+			Name = "Names",
+			Skeleton = "Skeleton",
+			Distance = "Distance",
+			Type = "Type",
+			Chase = "Chase",
+		}
 
 		local Elements = Section:Chips({
 			Name = "Elements",
@@ -216,7 +253,7 @@ return function(self)
 		})
 	end
 
-	--@ alerts
+	-- alerts
 	do
 		local Section = Tab:Section({ Name = "Alerts", Icon = "bomb", Side = 2 })
 

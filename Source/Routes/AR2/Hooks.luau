@@ -15,7 +15,7 @@ local States = Base.Flags
 return function(self)
 	local Bullets = Game.Libraries.Bullets
 
-	--// No spread
+	-- No spread
 	-- Bullets.Fire picks a shot's spread from Random.new(ShotSeed * 10000): every pellet is the aim direction turned by two
 	-- numbers from it (getSpreadVector), inside the cone getSpredAngle gives. The server is told the direction and the seed,
 	-- so it can work out the same turn. The turn is therefore cancelled, not shrunk: before the first pellet the numbers
@@ -49,7 +49,9 @@ return function(self)
 			for _, Candidate in { Swing - Lean, -Swing - Lean } do
 				Candidate = math.atan2(math.sin(Candidate), math.cos(Candidate))
 
-				if math.cos(Candidate) > 0 and (not Pitch or math.abs(Candidate - Wanted) < math.abs(Pitch - Wanted)) then
+				if
+					math.cos(Candidate) > 0 and (not Pitch or math.abs(Candidate - Wanted) < math.abs(Pitch - Wanted))
+				then
 					Pitch = Candidate
 				end
 			end
@@ -113,9 +115,7 @@ return function(self)
 		if typeof(GetSpreadAngle) == "function" then
 			local Original
 			Original = Hooks.new(GetSpreadAngle, function(Class, Camera, Gun, Bloom)
-				if not NoSpreadShot and false
-					and Gun and Gun.FireConfig and (Gun.FireConfig.PelletCount or 1) <= 1
-				then
+				if not NoSpreadShot and false and Gun and Gun.FireConfig and (Gun.FireConfig.PelletCount or 1) <= 1 then
 					return 0
 				end
 
@@ -124,7 +124,7 @@ return function(self)
 		end
 	end
 
-	--// Wallbang
+	-- Wallbang
 	-- The game's bullet cast (Raycasting.BulletCastLight) passes through every part tagged "Bullets Penetrate", which
 	-- is how bullets go through glass and foliage. Before a shot, its path is traced the way castLocalBullet moves it
 	-- (1/60s steps, with drop). When that path reaches a player or zombie, every wall on the way gets the tag until the
@@ -184,7 +184,8 @@ return function(self)
 						for _ = 1, 3 do
 							local Tangent = Velocity + 2 * Gravity * Time
 							local Here = Origin + Velocity * Time + Gravity * Time ^ 2
-							Time = math.max(Time + (Position - Here):Dot(Tangent) / math.max(Tangent:Dot(Tangent), 1), 0)
+							Time =
+								math.max(Time + (Position - Here):Dot(Tangent) / math.max(Tangent:Dot(Tangent), 1), 0)
 						end
 
 						local Here = Origin + Velocity * Time + Gravity * Time ^ 2
@@ -305,7 +306,7 @@ return function(self)
 		task.delay(Time + 0.5, ReleaseWalls, Walls)
 	end
 
-	--// Shooting from a vehicle
+	-- Shooting from a vehicle
 	-- The game's casts skip only your own character, so from a seat your own vehicle is in the way of all of them: the
 	-- aim (Reticle.GetWorldCastInfo, a camera behind the car looks straight at it), the start of the shot, which is
 	-- pulled in to the first thing between your head and the muzzle, and the bullet itself. The aim and start are worked
@@ -364,7 +365,8 @@ return function(self)
 		local Rage = States["Combat/Rage/Enabled"].Value and Game.Rage
 
 		if not Rage then
-			if States["Combat/Shots/AimOnly"].Value
+			if
+				States["Combat/Shots/AimOnly"].Value
 				and not (type(Character) == "table" and (Character.Zooming == true or Character.AimingInput == true))
 			then
 				return
@@ -409,7 +411,9 @@ return function(self)
 		local Speed = Game.MuzzleSpeed(Arguments[3])
 
 		local Instant = false
-		local Lead = if Predict and not Instant then Game.GetLead(Target, type(Arguments[1]) == "table" and Arguments[1].Instance or nil) else nil
+		local Lead = if Predict and not Instant
+			then Game.GetLead(Target, type(Arguments[1]) == "table" and Arguments[1].Instance or nil)
+			else nil
 
 		-- Manipulation (Game.Manipulate): when the shot cannot get through from here, it is aimed at a point it can get to,
 		-- and started from another place when it has to be
@@ -426,7 +430,11 @@ return function(self)
 			end
 		end
 
-		if not Open and States["Combat/Guns/Manipulation"].Value and type(Character) == "table" and Character.Instance
+		if
+			not Open
+			and States["Combat/Guns/Manipulation"].Value
+			and type(Character) == "table"
+			and Character.Instance
 			and not (Hopeless == Target and os.clock() - HopelessAt < HopelessFor)
 		then
 			local Ok, From, Aim = pcall(function()
@@ -437,7 +445,9 @@ return function(self)
 
 				local Names = if Rage then Rage.Names() else Game.AimNames
 				-- the ragebot never goes through anything, whatever Wallbang is set to
-				local Walls = if States["Combat/Guns/Wallbang"].Value and not Rage then States["Combat/Guns/Wallbang/Max"].Value else 0
+				local Walls = if States["Combat/Guns/Wallbang"].Value and not Rage
+					then States["Combat/Guns/Wallbang/Max"].Value
+					else 0
 
 				return Game.ManipulateShot(Origin, Head.Position, Game.PartsOf(Target, Part, Names), Lead, Speed, Walls)
 			end)
@@ -469,7 +479,7 @@ return function(self)
 		return Aimed
 	end
 
-	do --@ target motion, measured every frame so a target's speed is already known when a shot is fired
+	do -- target motion, measured every frame so a target's speed is already known when a shot is fired
 		local Folders = { "Characters", "Zombies" }
 
 		-- Only while something reads it (silent aim, aim assist, grenade aim), and zombies only when they can be targets:
@@ -477,9 +487,15 @@ return function(self)
 		Tracker.Connection(RunService.Heartbeat:Connect(function()
 			local Bind = States["Combat/Silent/Enabled"].Keybind
 
-			if not (States["Combat/Silent/Enabled"].Value or (Bind and Bind.Key) or States["Combat/Aim/Enabled"].Value
-				or States["Combat/Aim/PredictionPoint"].Value
-				or States["Combat/Grenades/ThrowAim"].Value or States["Combat/Rage/Enabled"].Value)
+			if
+				not (
+					States["Combat/Silent/Enabled"].Value
+					or (Bind and Bind.Key)
+					or States["Combat/Aim/Enabled"].Value
+					or States["Combat/Aim/PredictionPoint"].Value
+					or States["Combat/Grenades/ThrowAim"].Value
+					or States["Combat/Rage/Enabled"].Value
+				)
 			then
 				return
 			end
@@ -511,7 +527,7 @@ return function(self)
 		end))
 	end
 
-	--// Loading who you shoot at
+	-- Loading who you shoot at
 	-- The game builds the map only around its camera (Libraries/World, in chunks of 250 studs), and past its detail range
 	-- a character is hidden and its animation put to sleep, so its body does not even take the pose others see. For a
 	-- while after you shoot at someone far off, the chunks around them are kept along with the ones around you, and their
@@ -561,7 +577,9 @@ return function(self)
 					end
 
 					local Angle = math.acos(math.clamp(Heading:Dot(Flat.Unit), -1, 1))
-					local Height = math.abs(math.asin(math.clamp(Offset.Unit.Y, -1, 1)) - math.asin(math.clamp(Direction.Unit.Y, -1, 1)))
+					local Height = math.abs(
+						math.asin(math.clamp(Offset.Unit.Y, -1, 1)) - math.asin(math.clamp(Direction.Unit.Y, -1, 1))
+					)
 
 					if Angle < BestAngle and Height < math.rad(10) then
 						Best, BestAngle = Model, Angle
@@ -578,8 +596,11 @@ return function(self)
 		end
 
 		local function Keep(Class, Gun, Origin, Direction)
-			if not States["Combat/Guns/LoadTargets"].Value or type(Class) ~= "table"
-				or typeof(Origin) ~= "Vector3" or typeof(Direction) ~= "Vector3"
+			if
+				not States["Combat/Guns/LoadTargets"].Value
+				or type(Class) ~= "table"
+				or typeof(Origin) ~= "Vector3"
+				or typeof(Direction) ~= "Vector3"
 			then
 				return
 			end
@@ -691,7 +712,7 @@ return function(self)
 		end)
 	end
 
-	do --@ silent aim and always suppressed, both change what the game is given for one shot
+	do -- silent aim and always suppressed, both change what the game is given for one shot
 		local Fire
 
 		Fire = Hooks.new(Bullets.Fire, function(self, ...)
@@ -701,7 +722,9 @@ return function(self)
 			local Penetrate = States["Combat/Guns/Wallbang"].Value
 			local _, _, Gun = ...
 
-			NoSpreadShot = if false and type(Gun) == "table" and Gun.FireConfig
+			NoSpreadShot = if false
+					and type(Gun) == "table"
+					and Gun.FireConfig
 				then { Pellets = math.max(Gun.FireConfig.PelletCount or 1, 1) }
 				else nil
 
@@ -723,8 +746,12 @@ return function(self)
 			end
 
 			-- after silent aim, so the path traced is the one the bullet will take
-			if Penetrate and type(Arguments[1]) == "table" and type(Arguments[3]) == "table"
-				and typeof(Arguments[4]) == "Vector3" and typeof(Arguments[5]) == "Vector3"
+			if
+				Penetrate
+				and type(Arguments[1]) == "table"
+				and type(Arguments[3]) == "table"
+				and typeof(Arguments[4]) == "Vector3"
+				and typeof(Arguments[5]) == "Vector3"
 			then
 				local Ok, Error = pcall(Wallbang, Arguments[1], Arguments[3], Arguments[4], Arguments[5], Aimed)
 				if not Ok then
@@ -763,7 +790,7 @@ return function(self)
 		end).Reference
 	end
 
-	do --@ always head
+	do -- always head
 		-- Once a bullet has hit a character, the game casts the same ray again against only the head, upper torso and
 		-- lower torso (Raycasting.CastWithWhiteList, head first) and uses that result when one of them is hit. Arms and
 		-- legs, or a ray that slips past those three, fall back to whatever was hit first. With this on that second cast
@@ -771,8 +798,11 @@ return function(self)
 		local Raycasting = Game.Libraries.Raycasting
 		local Cast
 		Cast = Hooks.new(Raycasting.CastWithWhiteList, function(self, Ray, Whitelist)
-			if (States["Combat/Guns/AlwaysHead"].Value or (States["Combat/Rage/Enabled"].Value and States["Combat/Rage/Head"].Value))
-				and type(Whitelist) == "table"
+			if
+				(
+					States["Combat/Guns/AlwaysHead"].Value
+					or (States["Combat/Rage/Enabled"].Value and States["Combat/Rage/Head"].Value)
+				) and type(Whitelist) == "table"
 			then
 				local Head = Whitelist[1]
 
@@ -785,7 +815,8 @@ return function(self)
 
 					-- the point of the ray closest to the head, pulled to a spot inside it
 					local Direction = Ray.Direction
-					local Along = math.clamp((Head.Position - Ray.Origin):Dot(Direction) / Direction:Dot(Direction), 0, 1)
+					local Along =
+						math.clamp((Head.Position - Ray.Origin):Dot(Direction) / Direction:Dot(Direction), 0, 1)
 					local Closest = Ray.Origin + Direction * Along
 					local Offset = Closest - Head.Position
 					local Reach = Head.Size.Y / 2.5
@@ -802,7 +833,7 @@ return function(self)
 		end).Reference
 	end
 
-	do --@ map loading while spectating
+	do -- map loading while spectating
 		-- the game loads the map in chunks around its own camera, once a second, asking World:Set with the source
 		-- "Camera". While spectating that is the spectated player's position instead of the game camera's.
 		local World = Game.Libraries.World
@@ -848,7 +879,7 @@ return function(self)
 		end).Reference
 	end
 
-	do --@ hide the game's crosshair while the custom one is on
+	do -- hide the game's crosshair while the custom one is on
 		-- Interface/Reticle.lua reads the "Crosshair Behavior" setting every frame, and its "Hidden" value fades every
 		-- part of the game's crosshair out and then hides it, the same as choosing Hidden in the game's own settings. So
 		-- while the custom crosshair is drawn, that one setting reads "Hidden". The saved setting is not touched, it is
@@ -857,7 +888,8 @@ return function(self)
 		local UserSettings = Game.Libraries.UserSettings
 		local GetSetting
 		GetSetting = Hooks.new(UserSettings.GetSetting, function(self, Name, ...)
-			if Name == "Crosshair Behavior"
+			if
+				Name == "Crosshair Behavior"
 				and States["Visuals/Crosshair/Enabled"].Value
 				and States["Visuals/Crosshair/HideGame"].Value
 			then
@@ -870,7 +902,7 @@ return function(self)
 
 	local Animators = Game.Classes.Animators
 
-	do --@ no recoil
+	do -- no recoil
 		local RunAction
 		-- these actions are only touched on your own character's animator, everyone else's play as the game has them
 		local function IsOwn(Animator)
@@ -956,10 +988,10 @@ return function(self)
 		end).Reference
 	end
 
-	--// Interactables
+	-- Interactables
 	local Interactables = Game.Classes.Interactables
 
-	do --@ instant use
+	do -- instant use
 		local InputPrompt
 		InputPrompt = Hooks.new(Interactables.inputPrompt, function(...)
 			local Result = InputPrompt(...)
@@ -974,7 +1006,7 @@ return function(self)
 
 	local Packets = Game.Libraries.Packets
 
-	do --@ shot watcher: reads each impact for the hit log (Features/Combat/HitNotify.luau), sends it unchanged
+	do -- shot watcher: reads each impact for the hit log (Features/Combat/HitNotify.luau), sends it unchanged
 		local Encode
 		Encode = Hooks.new(Packets.Encode, function(self, Name, Arguments, Other)
 			if Name == "BulletImpact" and type(Arguments) == "table" and Game.ShotSent then

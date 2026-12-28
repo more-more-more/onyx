@@ -23,7 +23,7 @@ return function(self)
 	local Bullets = Game.Libraries.Bullets
 	local Raycasting = Game.Libraries.Raycasting
 
-	--// Draw queue
+	-- Draw queue
 	-- Filled in RenderStepped, replayed by the paint callback, the outlines pushed before what they wrap
 	local Queue, Count = {}, 0
 
@@ -118,7 +118,7 @@ return function(self)
 			then UserInputService:GetMouseLocation()
 			else Camera.ViewportSize / 2
 
-		--// Dynamic gap
+		-- Dynamic gap
 		local Smooth = 1 - math.exp(-Delta * 14)
 
 		local SpreadNow = 0
@@ -133,7 +133,9 @@ return function(self)
 		if States["Visuals/Crosshair/Kick"].Value or States["Visuals/Crosshair/Rotation"].Value == "On Shoot" then
 			local Current = Game.Classes.Players.get()
 			local Equipped = Current and Current.Character and Current.Character.EquippedItem
-			Firing = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) and Equipped ~= nil and Equipped.Type == "Firearm"
+			Firing = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+				and Equipped ~= nil
+				and Equipped.Type == "Firearm"
 		end
 		Kick = if Firing then 1 else math.max(Kick - Delta * 5, 0)
 
@@ -142,7 +144,7 @@ return function(self)
 
 		Gap = math.max(Gap + Spread + KickGap + Breath, 0)
 
-		--// Rotation
+		-- Rotation
 		local Mode = States["Visuals/Crosshair/Rotation"].Value
 		local Speed = States["Visuals/Crosshair/Speed"].Value
 
@@ -156,7 +158,7 @@ return function(self)
 			Angle = 0
 		end
 
-		--// Color
+		-- Color
 		local Color = Toggle.Color.Value
 		local Opacity = 1 - Toggle.Color.Alpha
 
@@ -173,7 +175,7 @@ return function(self)
 		end
 
 		if Drawn then
-			--// Rays
+			-- Rays
 			local Set = Rays[Style] or Rays.Cross
 			local Outlines = {}
 			local Colored = {}
@@ -203,7 +205,7 @@ return function(self)
 				Push("Line", Pair[1], Pair[2], Color, Opacity, Thickness)
 			end
 
-			--// Ring
+			-- Ring
 			if Style == "Circle" then
 				local Radius = Gap + Length / 2
 
@@ -213,7 +215,7 @@ return function(self)
 				Push("Circle", Center, Radius, Color, Opacity, 48, Thickness)
 			end
 
-			--// Dot
+			-- Dot
 			if States["Visuals/Crosshair/Dot"].Value then
 				if Outlined then
 					Push("FilledCircle", Center, Thickness + 1, Black, Opacity * 0.8, 16)
@@ -222,7 +224,7 @@ return function(self)
 			end
 		end
 
-		--// Hit marker: four diagonal marks that snap outward, shorten and fade
+		-- Hit marker: four diagonal marks that snap outward, shorten and fade
 		if Marker.Value and Age < 1 then
 			local Life = math.clamp(Age, 0, 1)
 			local Fade = 1 - Life * Life
@@ -243,7 +245,14 @@ return function(self)
 					local Radians = math.rad(45 + (Index - 1) * 90)
 					local Direction = Vector2.new(math.sin(Radians), -math.cos(Radians))
 
-					Push("Line", Center + Direction * Out, Center + Direction * (Out + Reach), Under, Fade * Share, Wide)
+					Push(
+						"Line",
+						Center + Direction * Out,
+						Center + Direction * (Out + Reach),
+						Under,
+						Fade * Share,
+						Wide
+					)
 				end
 			end
 		end

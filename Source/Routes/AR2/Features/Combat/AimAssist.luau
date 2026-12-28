@@ -79,15 +79,9 @@ return function()
 
 		local Velocity = Motion.GetVelocity(Character)
 		local Flat = Vector3.new(Velocity.X, 0, Velocity.Z)
-		local _, _, Point = Ballistics.Solve(
-			workspace.CurrentCamera.CFrame.Position,
-			Part.Position,
-			function(Time)
-				return Flat * Time
-			end,
-			Game.MuzzleSpeed(Gun),
-			Vector3.new(0, Game.Configs.Globals.ProjectileGravity, 0)
-		)
+		local _, _, Point = Ballistics.Solve(workspace.CurrentCamera.CFrame.Position, Part.Position, function(Time)
+			return Flat * Time
+		end, Game.MuzzleSpeed(Gun), Vector3.new(0, Game.Configs.Globals.ProjectileGravity, 0))
 
 		return Point or Part.Position
 	end
@@ -103,7 +97,11 @@ return function()
 			Circle.Radius = States["Aim/FOV"].Value
 		end
 
-		if not Enabled or not Camera or not Focused or UserInputService:GetFocusedTextBox()
+		if
+			not Enabled
+			or not Camera
+			or not Focused
+			or UserInputService:GetFocusedTextBox()
 			or not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
 		then
 			Locked, Rest = nil, Vector2.zero

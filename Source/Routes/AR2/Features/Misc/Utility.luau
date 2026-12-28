@@ -15,7 +15,7 @@ local function PlayerName(Player)
 end
 
 return function(self)
-	--// Notification position
+	-- Notification position
 	-- The game's hotbar (its slots, with the ammo and combat panel above them when something is equipped) is along the
 	-- bottom of the screen, where notifications would otherwise cover it. Hotbar:GetTop is the game's own number for
 	-- the top of all that, nothing while the hotbar is hidden. It is in the game's gui space, which starts below the
@@ -57,7 +57,7 @@ return function(self)
 		Base.Window.NotifyLimit = nil
 	end)
 
-	--// Low health
+	-- Low health
 	-- Once when health drops under the set share, and again only after it has been back above it
 	Tracker.NewThread(function()
 		local Warned = false
@@ -87,7 +87,7 @@ return function(self)
 		end
 	end)
 
-	--// Nearby players
+	-- Nearby players
 	-- Said once when someone comes within Range of you, and not again for them until they have left it and a while has
 	-- passed. People in your squad are not counted.
 	Tracker.NewThread(function()
@@ -101,7 +101,10 @@ return function(self)
 			local Now = os.clock()
 
 			for _, Player in Players:GetPlayers() do
-				local Root = Player ~= LocalPlayer and Mine and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+				local Root = Player ~= LocalPlayer
+					and Mine
+					and Player.Character
+					and Player.Character:FindFirstChild("HumanoidRootPart")
 				local Distance = Root and (Root.Position - Mine.Position).Magnitude
 
 				if Distance and Distance <= Range then
@@ -113,9 +116,16 @@ return function(self)
 							Squad = Game.Interface.PlayerList:IsSquadCharacter(Player.Character)
 						end)
 
-						if States["Misc/NearbyPlayer"].Value and not Squad and Now - (Last[Player] or -math.huge) > 30 then
+						if
+							States["Misc/NearbyPlayer"].Value
+							and not Squad
+							and Now - (Last[Player] or -math.huge) > 30
+						then
 							Last[Player] = Now
-							Notify({ Text = `{PlayerName(Player)} is nearby  |  {math.round(Distance)} studs`, Icon = "user" })
+							Notify({
+								Text = `{PlayerName(Player)} is nearby  |  {math.round(Distance)} studs`,
+								Icon = "user",
+							})
 						end
 					end
 				else
@@ -134,7 +144,7 @@ return function(self)
 		end
 	end)
 
-	--// Join alerts
+	-- Join alerts
 	Tracker.Connection(Players.PlayerAdded:Connect(function(Player)
 		if States["Misc/JoinAlerts"].Value then
 			Notify(`{PlayerName(Player)} joined`, "user")
@@ -147,7 +157,7 @@ return function(self)
 		end
 	end))
 
-	--// Staff
+	-- Staff
 	-- Configs/Staff (the module the game's own player list uses) turns a player into a rank: the role they hold in AR2's
 	-- staff group (Contractor, Moderator, Senior Moderator, Administrator, Chief Administrator, Developer), "Tester" for
 	-- the testers group, or nothing. It asks Roblox for the role, which can take a moment, so each player is looked at on
@@ -200,7 +210,12 @@ return function(self)
 	end
 
 	local function LookAt(Player)
-		if Player == LocalPlayer or Resolved[Player] or Looking[Player] or os.clock() - (Failed[Player] or -math.huge) < RetryAfter then
+		if
+			Player == LocalPlayer
+			or Resolved[Player]
+			or Looking[Player]
+			or os.clock() - (Failed[Player] or -math.huge) < RetryAfter
+		then
 			return
 		end
 
@@ -291,7 +306,7 @@ return function(self)
 		end
 	end)
 
-	--// Instant respawn
+	-- Instant respawn
 	-- Dying normally puts two things in the way: the corpse camera (Abstracts/Cameras/Corpse, 10 seconds) and then the
 	-- death screen (Interface/DeathScreen:Start), whose Respawn button tells the server "Death Sequence Complete" and
 	-- runs Classes/Players.playButtonPress, which waits for the world and sends "Spawn In Character".
@@ -306,7 +321,7 @@ return function(self)
 	local Timeout, BuildLimit = 15, 45
 	local Death = nil -- the corpse camera's StartTime for the death being respawned from
 
-	--// One character at a time
+	-- One character at a time
 	-- The game's "Load Character" (Classes/Players.lua) unloads your character, then builds the new one, which waits for
 	-- the map and the floor around it, up to 30 seconds, before you are given it. It cannot run twice at once: a second
 	-- one arriving meanwhile has nothing to unload yet, both build, and whichever ends last is the one you hold. When that
@@ -428,8 +443,12 @@ return function(self)
 
 		-- the game's own steps can wait for as long as the server likes, so they run beside the timer below
 		task.spawn(function()
-			pcall(function() Game.Interface.DamageCorners:Clear() end)
-			pcall(function() Game.Libraries.Network:Fetch("Death Sequence Complete") end)
+			pcall(function()
+				Game.Interface.DamageCorners:Clear()
+			end)
+			pcall(function()
+				Game.Libraries.Network:Fetch("Death Sequence Complete")
+			end)
 
 			if Death == This and not Alive() then
 				local Ok, Error = pcall(Game.Classes.Players.playButtonPress)
@@ -477,7 +496,11 @@ return function(self)
 
 		local Camera = CorpseCamera()
 
-		if Camera and Camera.Enabled and Camera.StartTime and Death ~= Camera.StartTime
+		if
+			Camera
+			and Camera.Enabled
+			and Camera.StartTime
+			and Death ~= Camera.StartTime
 			and os.clock() - Camera.StartTime >= States["Misc/FastRespawn/Delay"].Value
 		then
 			Death = Camera.StartTime
@@ -490,7 +513,7 @@ return function(self)
 		DeathScreen.Start = OriginalStart
 	end)
 
-	--// Fix respawn screen
+	-- Fix respawn screen
 	-- Classes/Players.playButtonPress covers the screen with the Fade interface ("Loading character...") and then waits,
 	-- with no limit, for the character to be added. When the server never answers "Spawn In Character", or the character
 	-- model never reaches this client (the "Load Character" handler waits for it just as long), the cover stays up for
@@ -498,13 +521,19 @@ return function(self)
 	-- the game's own Home menu is opened, with its Play button pointed at the same spawn, so the spawn can be asked for again.
 	-- If the server then still does not place you, nothing on this side can: that is its call.
 	Game.FixRespawn = function()
-		pcall(function() Game.Interface.Fade:SetText("") end)
-		pcall(function() Game.Interface.Fade:Fade(1, 0.3) end)
+		pcall(function()
+			Game.Interface.Fade:SetText("")
+		end)
+		pcall(function()
+			Game.Interface.Fade:Fade(1, 0.3)
+		end)
 
 		local Current = Game.Classes.Players.get()
 
 		if Current and Current.Character then
-			pcall(function() Game.Libraries.Cameras:SetCurrent("Character") end)
+			pcall(function()
+				Game.Libraries.Cameras:SetCurrent("Character")
+			end)
 			Notify("You are in the world. The loading screen is cleared.", "info")
 			return
 		end
@@ -525,7 +554,7 @@ return function(self)
 		Game.FixRespawn = nil
 	end)
 
-	--// Auto fix loading screen
+	-- Auto fix loading screen
 	-- Watches the game's "Loading character..." cover (Interface/Fade, set by Players.playButtonPress). The game takes it
 	-- away itself when the character arrives, and a few seconds after that is all it ever needs. So:
 	--   a character is in the world but the cover is still up for ClearAfter seconds: it missed the arrival, the cover is
@@ -569,7 +598,7 @@ return function(self)
 		end
 	end)
 
-	--// Invite blocker
+	-- Invite blocker
 	-- The game's "Prompt Invite To Squad" handler (Interface/PlayerList) calls queueSquadInvite, which keeps the invite in
 	-- a list, draws its card, plays a sound and opens the squad list. A step of the game's own, ten times a second,
 	-- declines every invite in that list whose ExpiresAt has passed (they get 60 seconds). So a blocked invite is put in
@@ -632,5 +661,4 @@ return function(self)
 	else
 		warn("[Onyx] invite blocker: the game's invite handling was not found")
 	end
-
 end

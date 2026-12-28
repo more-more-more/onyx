@@ -28,8 +28,12 @@ local AimSpread = 0.07
 
 -- what the flags column says for the way someone moves (the MoveState their client reports)
 local Stances = {
-	Crouching = "CROUCH", Running = "RUN", Swimming = "SWIM", SprintSwimming = "SWIM",
-	Climbing = "CLIMB", Sitting = "SIT",
+	Crouching = "CROUCH",
+	Running = "RUN",
+	Swimming = "SWIM",
+	SprintSwimming = "SWIM",
+	Climbing = "CLIMB",
+	Sitting = "SIT",
 }
 
 local AimFlag = Color3.fromRGB(255, 90, 90)
@@ -44,9 +48,21 @@ local AttachmentSlots = { "Sight", "Barrel", "Underbarrel" }
 -- The R15 limbs the box is fitted to. The root part is left out: it is an invisible block around the hips that does
 -- not follow the pose, and it would make the box wider than the body.
 local BodyNames = {
-	"Head", "UpperTorso", "LowerTorso",
-	"LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
-	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot",
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
 }
 
 -- The skeleton runs through the joints. A joint is the Motor6D inside the part it moves (the game's animator uses
@@ -70,15 +86,29 @@ local Joints = {
 }
 
 local Bones = {
-	{ "Head", "Neck" }, { "Neck", "Waist" },
-	{ "Neck", "LeftShoulder" }, { "LeftShoulder", "LeftElbow" }, { "LeftElbow", "LeftWrist" }, { "LeftWrist", "LeftHand" },
-	{ "Neck", "RightShoulder" }, { "RightShoulder", "RightElbow" }, { "RightElbow", "RightWrist" }, { "RightWrist", "RightHand" },
-	{ "Waist", "LeftHip" }, { "LeftHip", "LeftKnee" }, { "LeftKnee", "LeftAnkle" }, { "LeftAnkle", "LeftFoot" },
-	{ "Waist", "RightHip" }, { "RightHip", "RightKnee" }, { "RightKnee", "RightAnkle" }, { "RightAnkle", "RightFoot" },
+	{ "Head", "Neck" },
+	{ "Neck", "Waist" },
+	{ "Neck", "LeftShoulder" },
+	{ "LeftShoulder", "LeftElbow" },
+	{ "LeftElbow", "LeftWrist" },
+	{ "LeftWrist", "LeftHand" },
+	{ "Neck", "RightShoulder" },
+	{ "RightShoulder", "RightElbow" },
+	{ "RightElbow", "RightWrist" },
+	{ "RightWrist", "RightHand" },
+	{ "Waist", "LeftHip" },
+	{ "LeftHip", "LeftKnee" },
+	{ "LeftKnee", "LeftAnkle" },
+	{ "LeftAnkle", "LeftFoot" },
+	{ "Waist", "RightHip" },
+	{ "RightHip", "RightKnee" },
+	{ "RightKnee", "RightAnkle" },
+	{ "RightAnkle", "RightFoot" },
 }
 
 -- the ends of the limbs, drawn to the part's centre
-local Ends = { Head = "Head", LeftHand = "LeftHand", RightHand = "RightHand", LeftFoot = "LeftFoot", RightFoot = "RightFoot" }
+local Ends =
+	{ Head = "Head", LeftHand = "LeftHand", RightHand = "RightHand", LeftFoot = "LeftFoot", RightFoot = "RightFoot" }
 
 return function(self)
 	local Animators = Game.Classes.Animators
@@ -109,7 +139,7 @@ return function(self)
 		warn("[Onyx] player ESP: this executor cannot draw, only chams will show")
 	end
 
-	--// Chams
+	-- Chams
 	-- One BoxHandleAdornment per limb instead of a Highlight. Roblox only draws 31 Highlights at a time, adornments have
 	-- no such limit, they follow the limb they are on with no work from us, and each one can be colored on its own. With
 	-- Through Walls they draw on top of everything. Each character is also checked for line of sight now and then, so
@@ -152,7 +182,7 @@ return function(self)
 		Entries[Entry.Model] = nil
 	end
 
-	--// Parts
+	-- Parts
 	-- The parts, joints and humanoid are looked up once and kept. A model that gains or loses a child is looked at
 	-- again, and one that is still loading its limbs is retried every RetryDelay seconds.
 	local function Rebuild(Entry)
@@ -201,9 +231,12 @@ return function(self)
 		if not Same then
 			UnwatchSizes(Entry)
 			for Index, Part in Parts do
-				table.insert(Entry.SizeWatch, Part:GetPropertyChangedSignal("Size"):Connect(function()
-					Entry.Sizes[Index] = nil
-				end))
+				table.insert(
+					Entry.SizeWatch,
+					Part:GetPropertyChangedSignal("Size"):Connect(function()
+						Entry.Sizes[Index] = nil
+					end)
+				)
 			end
 		end
 
@@ -248,7 +281,7 @@ return function(self)
 		return Entry
 	end
 
-	--// Corpses
+	-- Corpses
 	-- dead players are left in workspace.Corpses as a copy of their body, the folder is watched instead of read every frame
 	local function WatchCorpses(Folder)
 		for _, Child in Folder:GetChildren() do
@@ -275,7 +308,7 @@ return function(self)
 		end
 	end)
 
-	--// Game state
+	-- Game state
 	-- The game's animator for a character holds what other clients sent about it: States.EquippedItem (with the
 	-- item's ItemName and the names of its Attachments), LookDirection, MoveState, Zooming, Light and Binoculars. Animators.find only returns one that already exists. A destroyed
 	-- animator is emptied with table.clear (Destroyed included), so a kept one is only trusted while it has States.
@@ -385,7 +418,7 @@ return function(self)
 		Entry.InInventory = Open and not Aiming and not Entry.ClosedInventory
 	end
 
-	--// The text around one body, by side
+	-- The text around one body, by side
 	-- The tables are kept and filled again: making new ones for every body every frame is what costs
 	local Sides = { Top = {}, Bottom = {}, Left = {}, Right = {} }
 	local Clear = { Top = 0, Bottom = 0, Left = 0, Right = 0 }
@@ -490,7 +523,7 @@ return function(self)
 		return Entry.Squad
 	end
 
-	--// Projection
+	-- Projection
 	-- Points are moved into the camera's space once (Inverse * point) and projected by hand, the same maths as
 	-- Camera:WorldToViewportPoint: x and y divided by the depth, scaled by the vertical field of view. Doing it here
 	-- saves a call into the engine for each of the 120 corners a character has.
@@ -575,14 +608,26 @@ return function(self)
 				end
 
 				local LeftX, RightX = A.X / DepthA, B.X / DepthB
-				if LeftX > RightX then LeftX, RightX = RightX, LeftX end
-				if LeftX < MinX then MinX = LeftX end
-				if RightX > MaxX then MaxX = RightX end
+				if LeftX > RightX then
+					LeftX, RightX = RightX, LeftX
+				end
+				if LeftX < MinX then
+					MinX = LeftX
+				end
+				if RightX > MaxX then
+					MaxX = RightX
+				end
 
 				local LowY, HighY = A.Y / DepthA, B.Y / DepthB
-				if LowY > HighY then LowY, HighY = HighY, LowY end
-				if LowY < MinY then MinY = LowY end
-				if HighY > MaxY then MaxY = HighY end
+				if LowY > HighY then
+					LowY, HighY = HighY, LowY
+				end
+				if LowY < MinY then
+					MinY = LowY
+				end
+				if HighY > MaxY then
+					MaxY = HighY
+				end
 			end
 		end
 
@@ -593,7 +638,7 @@ return function(self)
 		return HalfW + MinX * Scale, HalfH - MaxY * Scale, HalfW + MaxX * Scale, HalfH - MinY * Scale
 	end
 
-	--// Settings for one frame
+	-- Settings for one frame
 	local function ToggleColor(Flag)
 		local Toggle = States[Flag]
 		return Toggle.Color.Value, 1 - Toggle.Color.Alpha
@@ -846,7 +891,7 @@ return function(self)
 		Entry.ChamsShown = true
 	end
 
-	--// One character
+	-- One character
 	local function Update(Entry, Settings, Origin, Now, Camera)
 		local Model = Entry.Model
 
@@ -863,7 +908,10 @@ return function(self)
 		local Dead = Entry.Dead
 		local Squad = not Dead and IsSquad(Entry, Now)
 		Marked = Entry.Player and MarkOf(Entry.Player) or nil
-		local Show = if Dead then Settings.Show["Dead Players"] elseif Squad then Settings.Show["Squad Members"] else Settings.Show.Enemies
+		local Show = if Dead
+			then Settings.Show["Dead Players"]
+			elseif Squad then Settings.Show["Squad Members"]
+			else Settings.Show.Enemies
 		local Position = Root.Position
 		local Distance = (Position - Origin).Magnitude
 		local Relative = Inverse * Position
@@ -885,7 +933,11 @@ return function(self)
 
 		local Fade = Kit.Fade(Distance, Settings.MaxDistance)
 		local Head = Entry.Named.Head
-		local Warned = Settings.Warn and not Dead and not Squad and Head ~= nil and Settings.Mine ~= nil
+		local Warned = Settings.Warn
+			and not Dead
+			and not Squad
+			and Head ~= nil
+			and Settings.Mine ~= nil
 			and IsAimingAt(Entry, Now, Head, Settings.Mine)
 		local Left, Top, Right, Bottom
 		local OffScreen = not MaybeVisible(Relative)
@@ -951,7 +1003,11 @@ return function(self)
 
 			if Depth > NearPlane then
 				local Color, Opacity = Pick(Squad, Settings, Settings.HeadDotColor, Settings.HeadDotOpacity)
-				local Radius = math.clamp(((Game.HitboxRealSizes and Game.HitboxRealSizes[Head]) or Head.Size).Y * 0.5 / Depth * Scale, 2, 60)
+				local Radius = math.clamp(
+					((Game.HitboxRealSizes and Game.HitboxRealSizes[Head]) or Head.Size).Y * 0.5 / Depth * Scale,
+					2,
+					60
+				)
 				Kit.Ring(ToScreen(Point), Radius, Color, Opacity * Fade)
 			end
 		end
@@ -978,7 +1034,8 @@ return function(self)
 		end
 
 		if Settings.Names then
-			local Name = if Dead then "Corpse"
+			local Name = if Dead
+				then "Corpse"
 				elseif Entry.Player then Game.ShownName(Entry.Player, Settings.DisplayName)
 				else Model.Name
 
@@ -1018,7 +1075,7 @@ return function(self)
 		end
 	end
 
-	--// Every frame
+	-- Every frame
 	local Settings = {}
 	local Seen = {}
 	local Order = {} -- this frame's entries, farthest first so that nearer ones are drawn over them

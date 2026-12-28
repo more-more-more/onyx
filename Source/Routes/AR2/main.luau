@@ -40,16 +40,25 @@ return function(self)
 	Window:Prune()
 
 	local Lacking = {}
-	for _, Entry in {
-		{ "Hooks", "hookfunction" }, { "Upvalues", "debug upvalue functions" }, { "Readonly", "setreadonly" },
-		{ "Modules", "getloadedmodules" }, { "Draws", "drawing functions" },
-	} do
+	for _, Entry in
+		{
+			{ "Hooks", "hookfunction" },
+			{ "Upvalues", "debug upvalue functions" },
+			{ "Readonly", "setreadonly" },
+			{ "Modules", "getloadedmodules" },
+			{ "Draws", "drawing functions" },
+		}
+	do
 		if not Support[Entry[1]] then
 			table.insert(Lacking, Entry[2])
 		end
 	end
 	if #Lacking > 0 then
-		Base.Notify({ Text = `Some options are hidden, your executor has no {table.concat(Lacking, ", ")}`, Icon = "info", Duration = 10 })
+		Base.Notify({
+			Text = `Some options are hidden, your executor has no {table.concat(Lacking, ", ")}`,
+			Icon = "info",
+			Duration = 10,
+		})
 	end
 
 	-- the rest loads without a part that fails (after a game update, say), and you are told that something is missing

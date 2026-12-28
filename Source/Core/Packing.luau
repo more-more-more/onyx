@@ -61,7 +61,14 @@ local function FindSpot(Board, Containers, Item, Allowed)
 			for X = 1, Container.Width do
 				for _, Turn in Ways do
 					if IsFree(Board, Container, X, Y, Turn.Width, Turn.Height, Item.Id) then
-						local Spot = { Container = Container.Id, X = X, Y = Y, Width = Turn.Width, Height = Turn.Height, Rotated = Turn.Rotated }
+						local Spot = {
+							Container = Container.Id,
+							X = X,
+							Y = Y,
+							Width = Turn.Width,
+							Height = Turn.Height,
+							Rotated = Turn.Rotated,
+						}
 						if not Allowed or Allowed(Spot) then
 							return Spot, Container
 						end
@@ -160,8 +167,10 @@ end
 
 local function Overlaps(A, B)
 	return A.Container == B.Container
-		and A.X < B.X + B.Width and B.X < A.X + A.Width
-		and A.Y < B.Y + B.Height and B.Y < A.Y + A.Height
+		and A.X < B.X + B.Width
+		and B.X < A.X + A.Width
+		and A.Y < B.Y + B.Height
+		and B.Y < A.Y + A.Height
 end
 
 -- the moves that turn what is there into the layout, each into cells that are empty by then. Nil when items block each
@@ -177,12 +186,28 @@ local function Order(Containers, Items, Layout)
 	local Pending = {}
 
 	for _, Item in Items do
-		local Spot = { Container = Item.Container, X = Item.X, Y = Item.Y, Width = Item.Width, Height = Item.Height, Rotated = Item.Rotated }
+		local Spot = {
+			Container = Item.Container,
+			X = Item.X,
+			Y = Item.Y,
+			Width = Item.Width,
+			Height = Item.Height,
+			Rotated = Item.Rotated,
+		}
 		Now[Item.Id] = Spot
 		Fill(Board, ById[Spot.Container], Spot, Item.Id)
 
 		local Want = Layout[Item.Id]
-		if Want and not (Want.Container == Spot.Container and Want.X == Spot.X and Want.Y == Spot.Y and Want.Width == Spot.Width and Want.Height == Spot.Height) then
+		if
+			Want
+			and not (
+				Want.Container == Spot.Container
+				and Want.X == Spot.X
+				and Want.Y == Spot.Y
+				and Want.Width == Spot.Width
+				and Want.Height == Spot.Height
+			)
+		then
 			table.insert(Pending, Item)
 		end
 	end
@@ -193,7 +218,10 @@ local function Order(Containers, Items, Layout)
 		Fill(Board, ById[Now[Item.Id].Container], Now[Item.Id], nil)
 		Fill(Board, ById[Spot.Container], Spot, Item.Id)
 		Now[Item.Id] = Spot
-		table.insert(Moves, { Id = Item.Id, Container = Spot.Container, X = Spot.X, Y = Spot.Y, Rotated = Spot.Rotated })
+		table.insert(
+			Moves,
+			{ Id = Item.Id, Container = Spot.Container, X = Spot.X, Y = Spot.Y, Rotated = Spot.Rotated }
+		)
 	end
 
 	local Aside = 0
@@ -308,7 +336,9 @@ local function Compact(Containers, Items)
 			local Sooner = Spot
 				and (
 					Place[Spot.Container] < Place[Item.Container]
-					or (Spot.Container == Item.Container and (Spot.Y < Item.Y or (Spot.Y == Item.Y and Spot.X < Item.X)))
+					or (
+						Spot.Container == Item.Container and (Spot.Y < Item.Y or (Spot.Y == Item.Y and Spot.X < Item.X))
+					)
 				)
 
 			if Sooner then
@@ -316,7 +346,10 @@ local function Compact(Containers, Items)
 				Item.Container, Item.X, Item.Y = Spot.Container, Spot.X, Spot.Y
 				Item.Width, Item.Height, Item.Rotated = Spot.Width, Spot.Height, Spot.Rotated
 				Fill(Board, ById[Item.Container], Item, Item.Id)
-				table.insert(Moves, { Id = Item.Id, Container = Item.Container, X = Item.X, Y = Item.Y, Rotated = Item.Rotated })
+				table.insert(
+					Moves,
+					{ Id = Item.Id, Container = Item.Container, X = Item.X, Y = Item.Y, Rotated = Item.Rotated }
+				)
 				Moved = true
 			end
 		end

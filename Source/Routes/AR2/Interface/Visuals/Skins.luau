@@ -125,7 +125,7 @@ return function(self)
 	local Gallery
 	local Chosen = nil -- the weapon's item name
 
-	--// Previews
+	-- Previews
 	local Clean = {} -- item name -> a copy of the gun made ready to be looked at
 
 	local function Prepared(Entry)
@@ -182,7 +182,7 @@ return function(self)
 		end
 	end
 
-	--// Cards
+	-- Cards
 	-- every card is a painted 3D model, so a list is only built while the page can be seen (the gun you hold changes
 	-- it, menu open or not). One left over is built when the page is next looked at
 	local CardsDue, WardrobeDue = false, false
@@ -226,7 +226,10 @@ return function(self)
 				continue
 			end
 
-			table.insert(Found, { Skin = Skin, Name = Skin.Name, Chance = Skin.Chance, Color = Skin.Color, Owned = Owned })
+			table.insert(
+				Found,
+				{ Skin = Skin, Name = Skin.Name, Chance = Skin.Chance, Color = Skin.Color, Owned = Owned }
+			)
 		end
 		table.sort(Found, Sorts[Sort.Value] or Sorts["Rarest First"])
 
@@ -270,7 +273,7 @@ return function(self)
 		end,
 	})
 
-	--@ character skins
+	-- character skins
 	local Character = Tab:Section({ Name = "Character Skins", Icon = "smile" })
 
 	local Top = Character:Row()
@@ -370,7 +373,7 @@ return function(self)
 		Wardrobe()
 	end)
 
-	--@ options
+	-- options
 	local Options = Tab:Section({ Name = "Options", Icon = "gear" })
 
 	Options:Toggle({
@@ -404,7 +407,7 @@ return function(self)
 		end,
 	})
 
-	--// Keeping the page in step
+	-- Keeping the page in step
 	local NameOf = {} -- label in the list -> item name
 
 	local function Pick(Name)

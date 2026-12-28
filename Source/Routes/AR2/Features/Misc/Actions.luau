@@ -76,8 +76,7 @@ return function(self)
 			and SprintWanted
 			and os.clock() - FiredAt < 0.4
 			and not (Character.Zooming or Character.CrouchingInput or Character.Climbing or Character.Sitting)
-			and not (Character.Shoving or Character.Staggered or Character.FallImpacting or Character.UsingItem == true
-				and Character.EquippedItem and Character.EquippedItem.ConsumeConfig)
+			and not (Character.Shoving or Character.Staggered or Character.FallImpacting or Character.UsingItem == true and Character.EquippedItem and Character.EquippedItem.ConsumeConfig)
 			and Character.MoveVector.Magnitude > 0.01
 			and CanRun(Character)
 	end
@@ -97,7 +96,8 @@ return function(self)
 		end
 
 		-- sprinting takes you out of aim on the ground too, unless the gun cannot sprint in this direction
-		if Character.RunningInput
+		if
+			Character.RunningInput
 			and not (Item.CanTurnCharacter and not Character.AtEaseInput and Character.MoveVector.Z > -0.707)
 		then
 			return false
@@ -117,7 +117,7 @@ return function(self)
 
 	local HoppedAt = 0 -- os.clock() of the last bunny hop
 
-	--// ladders and seats
+	-- ladders and seats
 	-- Getting on a ladder or into a seat puts your item away, and the game then refuses to take one out (and, in a
 	-- seat, to reload). Both are lifted the same way, whatever the item: nothing is put away, so the server is never
 	-- told you let go of it, and the calls that refuse are made as if you stood on the ground.
@@ -159,7 +159,7 @@ return function(self)
 			and (Character.Climbing or Character.Mounting or Character.Dismounting or Character.Sitting)
 	end
 
-	--// per character
+	-- per character
 	-- MoveSpeedSpring:StepTo is given the walk speed the logic step worked out, right before the physics step writes it
 	-- to the humanoid, so that is where the speed is changed. The game's checks allow up to 30, and nothing here goes over
 	-- the game's own sprint speed.
@@ -206,16 +206,22 @@ return function(self)
 			if Game.FreeCamActive then
 				Goal = 0
 			elseif not Character.Rubberbanding then
-				if States["Misc/Actions/InventoryMove"].Value and MenuOpen()
+				if
+					States["Misc/Actions/InventoryMove"].Value
+					and MenuOpen()
 					and not (Character.Shoving or Character.Staggered or Character.FallImpacting)
 				then
-					local State = if Character.CrouchingInput then "Crouching"
+					local State = if Character.CrouchingInput
+						then "Crouching"
 						elseif Character.RunningInput then "Running"
 						else "Walking"
 					Goal = Speeds[State]
 				end
 
-				if States["Misc/Actions/AimSprint"].Value and Character.Zooming and SprintWanted
+				if
+					States["Misc/Actions/AimSprint"].Value
+					and Character.Zooming
+					and SprintWanted
 					and Character.MoveVector.Magnitude > 0.01
 				then
 					Goal = Speeds.Running
@@ -326,7 +332,7 @@ return function(self)
 		}
 	end
 
-	--// instant vault
+	-- instant vault
 	-- A vault lasts its animation time times the length modifier passed here (Climbing Gear uses it), and the animation
 	-- is played at one over it. A smaller modifier makes the whole vault faster.
 	local Vaulting = Game.Libraries.Vaulting
@@ -340,7 +346,7 @@ return function(self)
 		return Sequence(Self, Root, Height, Config, Ledge, High, Length, ...)
 	end
 
-	--// no swim limits
+	-- no swim limits
 	-- Swimming is nothing more than standing on a part tagged "Swim Surface": that tag is what unequips your item, stops
 	-- reloads and consumables and refuses aiming. It is taken off here, on your side only, and put back when turned off.
 	local Untagged = {}
@@ -366,7 +372,9 @@ return function(self)
 		end
 
 		local Controller = Game.Classes.VehicleControler.get(Character.Vehicle)
-		return Controller ~= nil and Controller.Config ~= nil and Controller.Config.Physics ~= nil
+		return Controller ~= nil
+			and Controller.Config ~= nil
+			and Controller.Config.Physics ~= nil
 			and Controller.Config.Physics.BoatMode == true
 	end
 
@@ -380,7 +388,7 @@ return function(self)
 		end
 	end
 
-	--// instant aim
+	-- instant aim
 	-- Aiming takes no time for the game's rules (spread uses the Zooming flag at once). What takes time is what you see:
 	-- the springs for the gun's pose (Handling.AimSpeed, Abstracts/Animators/Character) and for the field of view
 	-- (Handling.CameraZoom, Abstracts/Cameras/Character). Both are item data, made stiff here and put back.
@@ -438,7 +446,7 @@ return function(self)
 		end
 	end
 
-	--// spider
+	-- spider
 	-- Walking into a wall goes up it: while you press forwards and a ray from your waist, knees or feet hits something
 	-- solid ahead, the root is given upward speed. The feet ray keeps it going until you are over the edge.
 	local Heights = { 0, -1.4, -2.6 }
@@ -447,7 +455,13 @@ return function(self)
 		local Root = Character.RootPart
 		local Camera = workspace.CurrentCamera
 
-		if Character.MoveVector.Z >= 0 or Character.Climbing or Character.Sitting or Character.Vehicle or Character.Vaulting then
+		if
+			Character.MoveVector.Z >= 0
+			or Character.Climbing
+			or Character.Sitting
+			or Character.Vehicle
+			or Character.Vaulting
+		then
 			return
 		end
 
@@ -484,7 +498,7 @@ return function(self)
 		end
 	end))
 
-	--// every frame, after the game's logic step (which runs on Stepped)
+	-- every frame, after the game's logic step (which runs on Stepped)
 	local Boosting = false
 
 	Game.SprintReport = function()
@@ -511,12 +525,13 @@ return function(self)
 		local Menu = MenuOpen()
 		local Busy = Character.Climbing or Character.Sitting or Character.Vehicle
 
-		--// inventory move
+		-- inventory move
 		-- the movement code itself only reads the keys, but with the inventory open the key bindings may not reach it
 		-- and the walk speed is zero (handled on the spring above)
 		if States["Misc/Actions/InventoryMove"].Value and Menu and not UserInputService:GetFocusedTextBox() then
 			local X = (if IsDown(Binds.MoveRight.Key) then 1 else 0) - (if IsDown(Binds.MoveLeft.Key) then 1 else 0)
-			local Z = (if IsDown(Binds.MoveBackwards.Key) then 1 else 0) - (if IsDown(Binds.MoveForwards.Key) then 1 else 0)
+			local Z = (if IsDown(Binds.MoveBackwards.Key) then 1 else 0)
+				- (if IsDown(Binds.MoveForwards.Key) then 1 else 0)
 			Character.MoveVector = Vector3.new(X, 0, Z)
 
 			if Binds.Sprint.Mechanism.Value == "Hold" then
@@ -524,7 +539,7 @@ return function(self)
 			end
 		end
 
-		--// sprinting
+		-- sprinting
 		local Firing, Aiming = Character.UseItemInput, Character.AimingInput
 		local Item = Character.EquippedItem
 
@@ -566,13 +581,18 @@ return function(self)
 		Boosting = SprintShooting(Character)
 			or States["Misc/Actions/AimSprint"].Value and Character.Zooming and SprintWanted and Moving
 
-		--// bunny hop
+		-- bunny hop
 		-- Jump held: the game's own jump is asked for again as soon as you are back on your feet, without the pause it
 		-- puts between jumps. Speed is whatever you were walking or sprinting at, which the game keeps through the air.
 		-- Seats, ladders and vaults are left alone: there the jump key gets you out, or does nothing.
-		if States["Misc/Actions/BunnyHop"].Value and not Game.FreeCamActive and not Busy and not Menu
+		if
+			States["Misc/Actions/BunnyHop"].Value
+			and not Game.FreeCamActive
+			and not Busy
+			and not Menu
 			and not (Character.Mounting or Character.Vaulting or Character.Rubberbanding)
-			and not UserInputService:GetFocusedTextBox() and IsDown(Binds.Jump.Key)
+			and not UserInputService:GetFocusedTextBox()
+			and IsDown(Binds.Jump.Key)
 		then
 			local State = Character.Humanoid:GetState()
 			local Standing = State == Enum.HumanoidStateType.Running
@@ -592,7 +612,7 @@ return function(self)
 			end
 		end
 
-		--// jump
+		-- jump
 		-- the pause between jumps and the longer one after three in a fight
 		if Game.FreeCamActive then
 			Character.JumpDebounce = 1
@@ -604,7 +624,7 @@ return function(self)
 
 	Tracker.Connection(RunService.Heartbeat:Connect(Step))
 
-	--// air jump
+	-- air jump
 	-- The game only jumps from the ground (Classes/Characters.lua attemptJump refuses in Freefall), so the second jump
 	-- is made here the way it makes the first one: the same power, the humanoid told to jump, and its animation. No jump
 	-- message is sent. Once until you are on something again.
@@ -652,10 +672,18 @@ return function(self)
 			return
 		end
 
-		if Game.FreeCamActive or (Game.Flying and Game.Flying()) or Character.Sitting or Character.Vehicle
-			or Character.Climbing or Character.Vaulting or Character.Mounting or Character.Rubberbanding
+		if
+			Game.FreeCamActive
+			or (Game.Flying and Game.Flying())
+			or Character.Sitting
+			or Character.Vehicle
+			or Character.Climbing
+			or Character.Vaulting
+			or Character.Mounting
+			or Character.Rubberbanding
 			or (MenuOpen() and not States["Misc/Actions/InventoryMove"].Value)
-			or UserInputService:GetFocusedTextBox() or not HandsFree(Character)
+			or UserInputService:GetFocusedTextBox()
+			or not HandsFree(Character)
 		then
 			return
 		end

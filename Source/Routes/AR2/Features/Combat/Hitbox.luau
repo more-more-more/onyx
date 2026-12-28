@@ -358,7 +358,9 @@ return function(self)
 			if Box and Box.Parent then
 				local Local = Box.CFrame:PointToObjectSpace(Position)
 				local Half = Box.Size / 2 + Vector3.new(2, 2, 2)
-				local Inside = math.abs(Local.X) <= Half.X and math.abs(Local.Y) <= Half.Y and math.abs(Local.Z) <= Half.Z
+				local Inside = math.abs(Local.X) <= Half.X
+					and math.abs(Local.Y) <= Half.Y
+					and math.abs(Local.Z) <= Half.Z
 				local Wanted = if Inside then 1 else Alpha
 
 				if Box.Transparency ~= Wanted then

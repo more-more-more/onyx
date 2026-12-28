@@ -10,14 +10,39 @@ return function()
 	do
 		local Section = Tab:Section({ Name = "Aspect Ratio", Icon = "layout", Side = 1 })
 
-		Section:Toggle({ Name = "Enabled", Default = false, KeybindName = "Aspect Ratio", Tooltip = "Stretches the picture.", Flag = "Extras/Aspect/Enabled" })
-		Section:Slider({ Name = "Width", Min = 50, Max = 150, Default = 100, Suffix = "%", Flag = "Extras/Aspect/Width" })
-		Section:Slider({ Name = "Height", Min = 50, Max = 150, Default = 75, Suffix = "%", Flag = "Extras/Aspect/Height" })
+		Section:Toggle({
+			Name = "Enabled",
+			Default = false,
+			KeybindName = "Aspect Ratio",
+			Tooltip = "Stretches the picture.",
+			Flag = "Extras/Aspect/Enabled",
+		})
+		Section:Slider({
+			Name = "Width",
+			Min = 50,
+			Max = 150,
+			Default = 100,
+			Suffix = "%",
+			Flag = "Extras/Aspect/Width",
+		})
+		Section:Slider({
+			Name = "Height",
+			Min = 50,
+			Max = 150,
+			Default = 75,
+			Suffix = "%",
+			Flag = "Extras/Aspect/Height",
+		})
 	end
 
 	do
 		local Section = Tab:Section({ Name = "Server", Icon = "user", Side = 2 })
 
-		Section:Toggle({ Name = "Join/Leave Logs", Default = false, Tooltip = "Says when a player joins or leaves.", Flag = "Extras/JoinLeave" })
+		Section:Toggle({
+			Name = "Join/Leave Logs",
+			Default = false,
+			Tooltip = "Says when a player joins or leaves.",
+			Flag = "Extras/JoinLeave",
+		})
 	end
 end

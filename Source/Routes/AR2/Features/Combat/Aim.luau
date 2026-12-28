@@ -27,7 +27,7 @@ local PaintLayer = 3
 return function(self)
 	local Cameras = Game.Libraries.Cameras
 
-	--// The game's camera angles
+	-- The game's camera angles
 	local Angles, AnglesOf = nil, nil
 
 	local function GetCamera()
@@ -41,7 +41,11 @@ return function(self)
 			AnglesOf, Angles = Step, nil
 
 			for _, Value in Support.GetUpvalues(Step) do
-				if type(Value) == "table" and type(rawget(Value, "Pitch")) == "number" and type(rawget(Value, "Yaw")) == "number" then
+				if
+					type(Value) == "table"
+					and type(rawget(Value, "Pitch")) == "number"
+					and type(rawget(Value, "Yaw")) == "number"
+				then
 					Angles = Value
 					break
 				end
@@ -60,7 +64,7 @@ return function(self)
 		return Current and Current.Character
 	end
 
-	--// Targets
+	-- Targets
 	local function Alive(Model)
 		local Humanoid = Model:FindFirstChildOfClass("Humanoid")
 		return Model.Parent ~= nil and (not Humanoid or Humanoid.Health > 0)
@@ -180,7 +184,7 @@ return function(self)
 		return Point or Goal
 	end
 
-	--// Camera aim
+	-- Camera aim
 	local Locked, LockedPart = nil, nil
 
 	RunService:BindToRenderStep("Onyx Aim", AimPriority, function(Delta)
@@ -192,7 +196,14 @@ return function(self)
 		local Character = GetCharacter()
 		local Camera, Table = GetCamera()
 
-		if not Character or not Camera or not Table or not Camera.Enabled or Game.SpectateTarget or GuiService.MenuIsOpen then
+		if
+			not Character
+			or not Camera
+			or not Table
+			or not Camera.Enabled
+			or Game.SpectateTarget
+			or GuiService.MenuIsOpen
+		then
 			Locked, LockedPart = nil, nil
 			return
 		end
@@ -214,7 +225,9 @@ return function(self)
 
 		-- the difference is taken from where the camera really looks (recoil and sway included), not from the table
 		local Look = View.LookVector
-		local YawError = (math.atan2(-Direction.X, -Direction.Z) - math.atan2(-Look.X, -Look.Z) + math.pi) % (math.pi * 2) - math.pi
+		local YawError = (math.atan2(-Direction.X, -Direction.Z) - math.atan2(-Look.X, -Look.Z) + math.pi)
+				% (math.pi * 2)
+			- math.pi
 		local PitchError = math.asin(math.clamp(Direction.Y, -1, 1)) - math.asin(math.clamp(Look.Y, -1, 1))
 
 		-- Smoothness is the share of the distance left after each 60th of a second: 1% snaps, 100% barely moves
@@ -229,7 +242,7 @@ return function(self)
 		pcall(RunService.UnbindFromRenderStep, RunService, "Onyx Aim")
 	end)
 
-	--// Trigger bot and autoshoot
+	-- Trigger bot and autoshoot
 	-- Both press the fire button for you and share the one press, so they cannot fight over it. The trigger bot fires
 	-- when a target is under the crosshair. Autoshoot fires when the selection (distance, checks, priority) finds a
 	-- target inside its own FOV circle, which is for use with silent aim or camera aim: those put the shot on the target
@@ -310,8 +323,15 @@ return function(self)
 		local Item = Character and Character.EquippedItem
 		local TriggerOn, AutoOn = States["Combat/Trigger/Enabled"].Value, States["Combat/Auto/Enabled"].Value
 
-		if not (TriggerOn or AutoOn) or not Character or not Character.Actions
-			or not Item or Item.Type ~= "Firearm" or Item.Reloading or Game.SpectateTarget or GuiService.MenuIsOpen
+		if
+			not (TriggerOn or AutoOn)
+			or not Character
+			or not Character.Actions
+			or not Item
+			or Item.Type ~= "Firearm"
+			or Item.Reloading
+			or Game.SpectateTarget
+			or GuiService.MenuIsOpen
 		then
 			OnSince, AutoSince = nil, nil
 			Release(Character)
@@ -333,7 +353,9 @@ return function(self)
 			OnSince = nil
 		end
 
-		if AutoOn and (not States["Combat/Auto/NeedsAim"].Value or States["Combat/Silent/Enabled"].Value or States["Combat/Aim/Enabled"].Value)
+		if
+			AutoOn
+			and (not States["Combat/Auto/NeedsAim"].Value or States["Combat/Silent/Enabled"].Value or States["Combat/Aim/Enabled"].Value)
 			and Select(States["Combat/Auto/FOV"].Value)
 		then
 			AutoSince = AutoSince or Now
@@ -363,7 +385,11 @@ return function(self)
 		end
 
 		-- the player is already firing, or the gun is not ready for the next shot
-		if Character.UseItemInput or os.clock() < PressAfter or workspace:GetServerTimeNow() < (Item.NextShotValid or 0) then
+		if
+			Character.UseItemInput
+			or os.clock() < PressAfter
+			or workspace:GetServerTimeNow() < (Item.NextShotValid or 0)
+		then
 			return
 		end
 
@@ -376,7 +402,7 @@ return function(self)
 		Release(GetCharacter())
 	end)
 
-	--// Drawing: highlight, prediction point and target info, drawn after the camera has stepped
+	-- Drawing: highlight, prediction point and target info, drawn after the camera has stepped
 	local Queue, Count = {}, 0
 
 	local function Push(Kind, A, B, C, D, E, F, G, H, I)
@@ -464,8 +490,12 @@ return function(self)
 			for Index = 1, 4 do
 				local X, Across = Left, Length
 				local Y, Down = Top, Length
-				if Index % 2 == 0 then X, Across = Right, -Length end
-				if Index > 2 then Y, Down = Bottom, -Length end
+				if Index % 2 == 0 then
+					X, Across = Right, -Length
+				end
+				if Index > 2 then
+					Y, Down = Bottom, -Length
+				end
 
 				local Corner = Vector2.new(X, Y)
 				Push("Line", Corner, Vector2.new(X + Across, Y), Under, Opacity * Share, Thickness)
@@ -520,13 +550,12 @@ return function(self)
 				Push("FilledCircle", Center, 4, Prediction.Color.Value, Opacity, 4)
 			end
 		end
-
 	end)
 
 	Base.OnCleanup(function()
 		pcall(RunService.UnbindFromRenderStep, RunService, "Onyx Aim Draw")
 	end)
-	--// Target card
+	-- Target card
 	-- Who the aim features have, with what this client knows about them: the ragebot's target, the one camera aim holds,
 	-- or else the one silent aim would shoot. What someone holds comes from the game's animator for them, what they wear
 	-- from their character's Equipment folder. Their health is not sent to us, so it is what your own hits leave of full.
@@ -594,7 +623,11 @@ return function(self)
 			for _, Item in Folder:GetChildren() do
 				local Slot = Item:GetAttribute("EquipSlot")
 				if type(Slot) == "string" then
-					table.insert(Found, { Slot, DisplayName(Item:GetAttribute("ItemName") or Item.Name), table.find(Worn, Slot) or #Worn + 1 })
+					table.insert(Found, {
+						Slot,
+						DisplayName(Item:GetAttribute("ItemName") or Item.Name),
+						table.find(Worn, Slot) or #Worn + 1,
+					})
 				end
 			end
 

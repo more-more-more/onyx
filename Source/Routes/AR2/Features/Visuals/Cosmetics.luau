@@ -13,8 +13,21 @@ local Unseen = 0.9995
 -- the limbs, as the game names them (Libraries/Wardrobe.lua). The character object has no list of them: the animator
 -- keeps one, but the model itself is all that is needed.
 local LimbNames = {
-	"Head", "LowerTorso", "UpperTorso", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm",
-	"LeftHand", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+	"Head",
+	"LowerTorso",
+	"UpperTorso",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
 }
 
 -- All of this is drawn on this client only.
@@ -285,7 +298,7 @@ return function(self)
 		return List.Items, List.Parts, List.Textures
 	end
 
-	--// Costume
+	-- Costume
 	local Costume = nil -- { For, Folder, Parts = { { Part, Mirror } } }
 	local Failed, FailedSign = nil, nil -- the model and settings a costume could not be built for, so it is not tried again every frame
 
@@ -296,7 +309,7 @@ return function(self)
 		end
 	end
 
-	--// The model
+	-- The model
 	-- A model someone else uploaded to Roblox, loaded by the client the way it loads any asset (GetObjects). Only the
 	-- visible parts and what draws them (their meshes, textures, decals) are kept: every script, constraint and joint in
 	-- what comes back is thrown away, and nothing of it is ever parented anywhere until it is a copy made here.
@@ -343,12 +356,22 @@ return function(self)
 
 					for _, Item in Items do
 						-- what is seen: not a root part or anything made invisible, and not too many of them
-						if Item:IsA("BasePart") and Item.Name ~= "HumanoidRootPart" and Item.Transparency < 0.99 and Count < MaxParts then
+						if
+							Item:IsA("BasePart")
+							and Item.Name ~= "HumanoidRootPart"
+							and Item.Transparency < 0.99
+							and Count < MaxParts
+						then
 							local Clone = Item:Clone()
 							Clone:ClearAllChildren()
 
 							for _, Child in Item:GetChildren() do
-								if Child:IsA("SpecialMesh") or Child:IsA("SurfaceAppearance") or Child:IsA("Texture") or Child:IsA("Decal") then
+								if
+									Child:IsA("SpecialMesh")
+									or Child:IsA("SurfaceAppearance")
+									or Child:IsA("Texture")
+									or Child:IsA("Decal")
+								then
 									Child:Clone().Parent = Clone
 								end
 							end
@@ -358,7 +381,9 @@ return function(self)
 						end
 					end
 
-					pcall(function() Object:Destroy() end)
+					pcall(function()
+						Object:Destroy()
+					end)
 				end
 			end
 
@@ -380,10 +405,15 @@ return function(self)
 					for _, Child in Part:GetChildren() do
 						if Child:IsA("Decal") then
 							local Name = string.lower(Child.Name)
-							local Weight = if Name == "face" then 3 elseif string.lower(Part.Name) == "head" and Child.Face == Enum.NormalId.Front then 2 else 0
+							local Weight = if Name == "face"
+								then 3
+								elseif string.lower(Part.Name) == "head" and Child.Face == Enum.NormalId.Front then 2
+								else 0
 
 							if Weight > Best then
-								local Direction = Frame:VectorToObjectSpace(Part.CFrame:VectorToWorldSpace(Vector3.FromNormalId(Child.Face)))
+								local Direction = Frame:VectorToObjectSpace(
+									Part.CFrame:VectorToWorldSpace(Vector3.FromNormalId(Child.Face))
+								)
 								Direction = Vector3.new(Direction.X, 0, Direction.Z)
 
 								if Direction.Magnitude > 0.5 then
@@ -411,15 +441,26 @@ return function(self)
 					FacePart:SetAttribute("OnyxFace", true)
 				end
 
-				Templates[Id] = { Model = Template, Frame = Frame, Size = Size, Count = Count, Id = Id, Facing = Facing }
+				Templates[Id] =
+					{ Model = Template, Frame = Frame, Size = Size, Count = Count, Id = Id, Facing = Facing }
 			end
 		end)
 	end
 
 	-- the limbs of yours that follow a part: arms and legs follow themselves in first person, the rest follows the head
 	local Following = {
-		LeftUpperArm = true, LeftLowerArm = true, LeftHand = true, RightUpperArm = true, RightLowerArm = true, RightHand = true,
-		LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true, RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+		LeftUpperArm = true,
+		LeftLowerArm = true,
+		LeftHand = true,
+		RightUpperArm = true,
+		RightLowerArm = true,
+		RightHand = true,
+		LeftUpperLeg = true,
+		LeftLowerLeg = true,
+		LeftFoot = true,
+		RightUpperLeg = true,
+		RightLowerLeg = true,
+		RightFoot = true,
 	}
 
 	local function BuildSteve(Model, Body)
@@ -455,7 +496,11 @@ return function(self)
 
 		local Top = Local(Head.Position + Head.CFrame.UpVector * (Head.Size.Y / 2)).Y
 		local Fit = (Top - Soles) * States["Cosmetics/Steve/Size"].Value / math.max(Template.Size.Y, 0.01)
-		local Centre = CFrame.new(Local(Lower.Position).X, (Top + Soles) / 2 + States["Cosmetics/Steve/Height"].Value, Local(Lower.Position).Z)
+		local Centre = CFrame.new(
+			Local(Lower.Position).X,
+			(Top + Soles) / 2 + States["Cosmetics/Steve/Height"].Value,
+			Local(Lower.Position).Z
+		)
 
 		local Copy = Template.Model:Clone()
 
@@ -520,7 +565,11 @@ return function(self)
 
 				for _, Candidate in Hosts do
 					local At = Candidate.Part.CFrame:PointToObjectSpace(Part.Position)
-					local Out = Vector3.new(math.max(math.abs(At.X) - Candidate.Half.X, 0), math.max(math.abs(At.Y) - Candidate.Half.Y, 0), math.max(math.abs(At.Z) - Candidate.Half.Z, 0))
+					local Out = Vector3.new(
+						math.max(math.abs(At.X) - Candidate.Half.X, 0),
+						math.max(math.abs(At.Y) - Candidate.Half.Y, 0),
+						math.max(math.abs(At.Z) - Candidate.Half.Z, 0)
+					)
 					local Distance = Out.Magnitude * 1000 + At.Magnitude
 
 					if Distance < Best then
@@ -562,7 +611,7 @@ return function(self)
 		end
 	end
 
-	--// Character skins (Skins.luau: what you chose)
+	-- Character skins (Skins.luau: what you chose)
 	-- The item's model is welded to your limbs the way the game dresses a character (Libraries/Wardrobe.lua), but it
 	-- lives in the camera like the costume: nothing is added to the character, and nothing about it can collide or be hit.
 	-- What you really wear in that slot is made see-through while it is on.
@@ -726,7 +775,12 @@ return function(self)
 		end
 		-- the joints and scripts it came with go first, or they would pull at the welds
 		for _, Item in Piece:GetDescendants() do
-			if Item:IsA("JointInstance") or Item:IsA("WeldConstraint") or Item:IsA("Constraint") or Item:IsA("LuaSourceContainer") then
+			if
+				Item:IsA("JointInstance")
+				or Item:IsA("WeldConstraint")
+				or Item:IsA("Constraint")
+				or Item:IsA("LuaSourceContainer")
+			then
 				Item:Destroy()
 			end
 		end
@@ -741,7 +795,8 @@ return function(self)
 		local Mirror = if Following[Limb.Name] then Limb else Model:FindFirstChild("Head") or Limb
 		for _, Entry in Parts do
 			local Part = Entry.Part
-			Part.Anchored, Part.CanCollide, Part.CanQuery, Part.CanTouch, Part.Massless = false, false, false, false, true
+			Part.Anchored, Part.CanCollide, Part.CanQuery, Part.CanTouch, Part.Massless =
+				false, false, false, false, true
 			Part.CFrame = Limb.CFrame * Entry.Offset
 
 			local Weld = Instance.new("Weld")
@@ -761,7 +816,13 @@ return function(self)
 		local Folder = Instance.new("Folder")
 		Folder.Name = "Onyx Outfit"
 		local Made = {
-			For = Model, Choices = Choices, Folder = Folder, Parts = {}, Slots = {}, Limbs = {}, Forced = {},
+			For = Model,
+			Choices = Choices,
+			Folder = Folder,
+			Parts = {},
+			Slots = {},
+			Limbs = {},
+			Forced = {},
 			Hides = Wearables.Hides or {},
 		}
 
@@ -804,7 +865,12 @@ return function(self)
 		end
 
 		-- choosing makes a new table each time
-		if not Outfit or Outfit.For ~= Model or Outfit.Choices ~= Choices or Outfit.Folder.Parent ~= workspace.CurrentCamera then
+		if
+			not Outfit
+			or Outfit.For ~= Model
+			or Outfit.Choices ~= Choices
+			or Outfit.Folder.Parent ~= workspace.CurrentCamera
+		then
 			Undress()
 			Outfit = Dress(Model, Choices)
 			if not Outfit then
@@ -812,7 +878,8 @@ return function(self)
 			end
 		end
 
-		local Gear, Hair = Listed("Equipment", Model:FindFirstChild("Equipment")), Listed("Hair", Model:FindFirstChild("Hair"))
+		local Gear, Hair =
+			Listed("Equipment", Model:FindFirstChild("Equipment")), Listed("Hair", Model:FindFirstChild("Hair"))
 		if Outfit.Gear ~= Gear or Outfit.HairItems ~= Hair then
 			Settle(Gear, Hair)
 		end
@@ -841,14 +908,16 @@ return function(self)
 	local PaintedFolders = { "Hair", "Equipment" } -- with the skin, when clothes are painted too
 	local Told = false -- the notice that the model is loading, said once
 
-	--// Every frame, after the game has written the character for it
+	-- Every frame, after the game has written the character for it
 	local function Step()
 		local Wanted = States["Cosmetics/Steve"].Value
 		local Body, Gun = States["Cosmetics/Body/Enabled"], States["Cosmetics/Gun/Enabled"]
 
 		-- the common case: nothing is on, and nothing is left to put back
-		if not (Wanted or Body.Value or Gun.Value or Costume or Outfit or next(Skins.Outfit()))
-			and not (next(Groups.Body) or next(Groups.Gun) or next(Groups.Hidden) or next(Groups.Outfit)) then
+		if
+			not (Wanted or Body.Value or Gun.Value or Costume or Outfit or next(Skins.Outfit()))
+			and not (next(Groups.Body) or next(Groups.Gun) or next(Groups.Hidden) or next(Groups.Outfit))
+		then
 			Failed = nil
 			for Name in Lists do
 				Forget(Name)
@@ -883,9 +952,10 @@ return function(self)
 			end
 		end
 
-		--// Costume
+		-- Costume
 		-- what it was built with, so that it is built again when the menu changes it
-		local Signed = Wanted and string.format("%.2f|%.2f", States["Cosmetics/Steve/Size"].Value, States["Cosmetics/Steve/Height"].Value)
+		local Signed = Wanted
+			and string.format("%.2f|%.2f", States["Cosmetics/Steve/Size"].Value, States["Cosmetics/Steve/Height"].Value)
 
 		if Wanted and not (Failed == Model and FailedSign == Signed) then
 			if Costume and (Costume.For ~= Model or Costume.Sign ~= Signed) then
@@ -950,10 +1020,10 @@ return function(self)
 			Restore(Groups.Hidden)
 		end
 
-		--// Character skins
+		-- Character skins
 		DressStep(Model, Costume ~= nil)
 
-		--// Body
+		-- Body
 		if Body.Value and not Costume then
 			local Color = Body.Color.Value
 
@@ -984,7 +1054,7 @@ return function(self)
 			Restore(Groups.Body)
 		end
 
-		--// Weapon
+		-- Weapon
 		if Gun.Value then
 			local Color = Gun.Color.Value
 

@@ -59,7 +59,10 @@ return function()
 				break
 			end
 
-			if not string.find(string.sub(Text, Start - 1, Start - 1), "[%w_]") and not string.find(string.sub(Text, Stop + 1, Stop + 1), "[%w_]") then
+			if
+				not string.find(string.sub(Text, Start - 1, Start - 1), "[%w_]")
+				and not string.find(string.sub(Text, Stop + 1, Stop + 1), "[%w_]")
+			then
 				table.insert(Pieces, string.sub(Text, Kept, Start - 1))
 				table.insert(Pieces, With)
 				Kept = Stop + 1
@@ -87,7 +90,10 @@ return function()
 		if Kind ~= "Game" then
 			for _, Entry in if Kind == "Menu" then MenuDisplays else Displays do
 				local Name = Entry[1]
-				if string.find(Text, Name, 1, true) and (Kind == "Roblox" or IsAlone(Text, Name) or string.find(Text, Name .. " (@", 1, true)) then
+				if
+					string.find(Text, Name, 1, true)
+					and (Kind == "Roblox" or IsAlone(Text, Name) or string.find(Text, Name .. " (@", 1, true))
+				then
 					Text = Swap(Text, Name, Entry[2])
 				end
 			end
@@ -226,7 +232,10 @@ return function()
 		-- a box nobody can type in is a label that can be copied from: the home menu writes the server's name in one
 		if Class == "TextLabel" or Class == "TextButton" or (Class == "TextBox" and not Object.TextEditable) then
 			local Menu = Base.Window.Screen
-			local Kind = if Menu and Object:IsDescendantOf(Menu) then "Menu" elseif Root == CoreGui then "Roblox" else "Game"
+			local Kind = if Menu and Object:IsDescendantOf(Menu)
+				then "Menu"
+				elseif Root == CoreGui then "Roblox"
+				else "Game"
 
 			Watch(Texts, Object, "Text", Filters[Kind])
 		elseif (Want.Avatar or Want.Faces) and (Class == "ImageLabel" or Class == "ImageButton") then
@@ -279,9 +288,12 @@ return function()
 
 		for _, Root in Found do
 			table.insert(Watched, Root)
-			table.insert(Roots, Root.DescendantAdded:Connect(function(Object)
-				Consider(Object, Root)
-			end))
+			table.insert(
+				Roots,
+				Root.DescendantAdded:Connect(function(Object)
+					Consider(Object, Root)
+				end)
+			)
 			Walk(Root, Current)
 			if Generation ~= Current then
 				return
@@ -309,7 +321,11 @@ return function()
 				local Place = ReplicatedStorage:FindFirstChild("Server Location")
 				if Place then
 					local Area = Place:GetAttribute("Area")
-					local Text = if Area then `{Area} | {Place:GetAttribute("City") or "?"}, {Place:GetAttribute("State") or "?"}, {Place:GetAttribute("CountryCode") or "?"}` else Place.Value
+					local Text = if Area
+						then `{Area} | {Place:GetAttribute("City") or "?"}, {Place:GetAttribute("State") or "?"}, {Place:GetAttribute(
+							"CountryCode"
+						) or "?"}`
+						else Place.Value
 					if type(Text) == "string" and Text ~= "" then
 						table.insert(Found, { Text, Hidden })
 					end

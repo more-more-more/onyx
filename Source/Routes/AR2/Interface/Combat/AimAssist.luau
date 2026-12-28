@@ -9,10 +9,28 @@ return function()
 	do
 		local Section = Tab:Section({ Name = "Aim Assist", Icon = "crosshair", Side = 1 })
 
-		Section:Toggle({ Name = "Enabled", Default = false, KeybindName = "Aim Assist", Tooltip = "Hold right mouse to aim.", Flag = "Aim/Enabled" })
+		Section:Toggle({
+			Name = "Enabled",
+			Default = false,
+			KeybindName = "Aim Assist",
+			Tooltip = "Hold right mouse to aim.",
+			Flag = "Aim/Enabled",
+		})
 		Section:Toggle({ Name = "Aim For Head", Default = true, Tooltip = "Off: aims at the torso.", Flag = "Aim/Head" })
-		Section:Toggle({ Name = "Prediction", Default = true, Tooltip = "Leads moving targets and allows for bullet drop with the held gun.", Flag = "Aim/Prediction" })
-		Section:Slider({ Name = "Speed", Min = 1, Max = 30, Default = 12, Tooltip = "Higher snaps to the target faster.", Flag = "Aim/Speed" })
+		Section:Toggle({
+			Name = "Prediction",
+			Default = true,
+			Tooltip = "Leads moving targets and allows for bullet drop with the held gun.",
+			Flag = "Aim/Prediction",
+		})
+		Section:Slider({
+			Name = "Speed",
+			Min = 1,
+			Max = 30,
+			Default = 12,
+			Tooltip = "Higher snaps to the target faster.",
+			Flag = "Aim/Speed",
+		})
 	end
 
 	do
@@ -27,6 +45,13 @@ return function()
 
 		Section:Toggle({ Name = "Visible Only", Default = true, Flag = "Aim/Visible" })
 		Section:Toggle({ Name = "Skip Squad", Default = true, Flag = "Aim/Squad" })
-		Section:Slider({ Name = "Max Distance", Min = 50, Max = 2000, Default = 600, Suffix = "st", Flag = "Aim/Distance" })
+		Section:Slider({
+			Name = "Max Distance",
+			Min = 50,
+			Max = 2000,
+			Default = 600,
+			Suffix = "st",
+			Flag = "Aim/Distance",
+		})
 	end
 end

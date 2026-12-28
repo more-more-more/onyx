@@ -3,19 +3,19 @@ local Support = require("@core/Support")
 local Hooks = { Live = {} }
 Hooks.__index = Hooks
 
-function Hooks.new(function_to_hook, hook)
-	assert(typeof(function_to_hook) == "function", "function_to_hook must be a function.")
-	assert(typeof(hook) == "function", "hook must be a function.")
+function Hooks.new(Target, Hook)
+	assert(typeof(Target) == "function", "function_to_hook must be a function.")
+	assert(typeof(Hook) == "function", "hook must be a function.")
 
 	local self = setmetatable({
-		Function = function_to_hook,
-		Hook = hook,
+		Function = Target,
+		Hook = Hook,
 		Reference = nil,
 	}, Hooks)
 
 	-- without hookfunction nothing is replaced, and the game's function is the only one there is
 	if not Support.Hooks then
-		self.Reference = function_to_hook
+		self.Reference = Target
 		return self
 	end
 
@@ -55,36 +55,36 @@ function Hooks:Disable()
 end
 
 function Hooks.Cleanup()
-	local active = {}
-	for _, hook in pairs(Hooks.Live) do
-		table.insert(active, hook)
+	local Active = {}
+	for _, Hook in pairs(Hooks.Live) do
+		table.insert(Active, Hook)
 	end
 
-	local restored, failed = 0, {}
-	for _, hook in ipairs(active) do
-		local ok, err = pcall(hook.Disable, hook)
-		if ok then
-			restored += 1
+	local Restored, Failed = 0, {}
+	for _, Hook in ipairs(Active) do
+		local Ok, Problem = pcall(Hook.Disable, Hook)
+		if Ok then
+			Restored += 1
 		else
-			table.insert(failed, string.format("%s: %s", tostring(hook.Function), tostring(err)))
+			table.insert(Failed, string.format("%s: %s", tostring(Hook.Function), tostring(Problem)))
 		end
 	end
 
-	if #failed > 0 then
-		warn(string.format("Hooks.Cleanup: %d hook(s) failed to restore:\n%s", #failed, table.concat(failed, "\n")))
+	if #Failed > 0 then
+		warn(string.format("Hooks.Cleanup: %d hook(s) failed to restore:\n%s", #Failed, table.concat(Failed, "\n")))
 	end
 
-	return restored, failed
+	return Restored, Failed
 end
 
---@ finds the index of an upvalue that is a function with the given name
-function Hooks.FetchUpvalue(func, name)
+-- finds the index of an upvalue that is a function with the given name
+function Hooks.FetchUpvalue(Function, Name)
 	if not Support.Upvalues then
 		return nil
 	end
 
-	for Index, Value in debug.getupvalues(func) do
-		if typeof(Value) == "function" and debug.getinfo(Value).name == name then
+	for Index, Value in debug.getupvalues(Function) do
+		if typeof(Value) == "function" and debug.getinfo(Value).name == Name then
 			return Index
 		end
 	end

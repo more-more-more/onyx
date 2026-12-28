@@ -45,11 +45,19 @@ local White = Color3.new(1, 1, 1)
 
 -- styles that were taken out for looking like another one: a config that still names one gets the one it looked like
 local Replaced = {
-	Laser = "Beam", Neon = "Beam", Glitch = "Lightning", Zigzag = "Lightning", Wave = "Helix", ["Double Helix"] = "Helix",
-	Dotted = "Dashed", Chevrons = "Arrow Stream", Ladder = "DNA", Twin = "Solid",
+	Laser = "Beam",
+	Neon = "Beam",
+	Glitch = "Lightning",
+	Zigzag = "Lightning",
+	Wave = "Helix",
+	["Double Helix"] = "Helix",
+	Dotted = "Dashed",
+	Chevrons = "Arrow Stream",
+	Ladder = "DNA",
+	Twin = "Solid",
 }
 
---@ the points of a lightning bolt drawn with lines: a jagged path that settles back onto the line at both ends
+-- the points of a lightning bolt drawn with lines: a jagged path that settles back onto the line at both ends
 local function JaggedPoints(From, To, Segments, Spread)
 	local Direction = To - From
 	local Length = Direction.Magnitude
@@ -81,7 +89,7 @@ local function JaggedPoints(From, To, Segments, Spread)
 	return Points
 end
 
---@ a world space segment on screen, cut off at the camera so lines behind you do not flip across the screen
+-- a world space segment on screen, cut off at the camera so lines behind you do not flip across the screen
 local function Project(Camera, Position, Forward, From, To)
 	local DepthFrom = (From - Position):Dot(Forward)
 	local DepthTo = (To - Position):Dot(Forward)
@@ -226,7 +234,7 @@ return function(self)
 		end
 	end
 
-	--// Styles
+	-- Styles
 	-- Each one has Build, which makes what it draws with, and Update, which places it every frame. The older styles
 	-- (Beam, Lightning, Dashed, Comet, Solid) are written out in Spawn and in the render step below.
 	local Styles = {}
@@ -242,7 +250,10 @@ return function(self)
 
 			for Index = 0, 8 do
 				local Alpha = Index / 8
-				table.insert(Keys, ColorSequenceKeypoint.new(Alpha, Color3.fromHSV((Alpha * 0.7 - Age * 0.6) % 1, 0.85, 1)))
+				table.insert(
+					Keys,
+					ColorSequenceKeypoint.new(Alpha, Color3.fromHSV((Alpha * 0.7 - Age * 0.6) % 1, 0.85, 1))
+				)
 			end
 
 			Tracer.Glow.Color = ColorSequence.new(Keys)
@@ -294,7 +305,9 @@ return function(self)
 
 					for Index = 0, Count do
 						local Alpha = Index / Count
-						local Angle = Alpha * Tracer.Length / Tracer.Pitch * math.pi * 2 + Age * Tracer.Speed * 0.02 + (Strand - 1) * math.pi
+						local Angle = Alpha * Tracer.Length / Tracer.Pitch * math.pi * 2
+							+ Age * Tracer.Speed * 0.02
+							+ (Strand - 1) * math.pi
 						local Spread = math.sqrt(math.sin(Alpha * math.pi)) * Tracer.Radius
 
 						Points[Index + 1] = Tracer.From
@@ -308,7 +321,7 @@ return function(self)
 		}
 	end
 	Styles.Helix = Spiral(1)
-	
+
 	-- thrown in a curve that rises and comes back down onto the spot
 	Styles.Arc = {
 		Build = function(Tracer, Thickness, Length)
@@ -318,7 +331,9 @@ return function(self)
 
 			for Index = 0, Count do
 				local Alpha = Index / Count
-				Tracer.Points[Index + 1] = Tracer.From + Tracer.Direction * (Length * Alpha) + Vector3.yAxis * math.sin(Alpha * math.pi) * Height
+				Tracer.Points[Index + 1] = Tracer.From
+					+ Tracer.Direction * (Length * Alpha)
+					+ Vector3.yAxis * math.sin(Alpha * math.pi) * Height
 			end
 
 			for _ = 1, Count do
@@ -357,7 +372,8 @@ return function(self)
 
 					for Side = 0, Sides do
 						local Angle = Side / Sides * math.pi * 2
-						Points[Side + 1] = Center + (Tracer.Right * math.cos(Angle) + Tracer.Up * math.sin(Angle)) * Tracer.Radius
+						Points[Side + 1] = Center
+							+ (Tracer.Right * math.cos(Angle) + Tracer.Up * math.sin(Angle)) * Tracer.Radius
 					end
 
 					Path(Camera, Tracer, First, Points, Color, Opacity)
@@ -519,7 +535,7 @@ return function(self)
 		end
 	end
 
-	--@ every bullet that lands fires LocalHit with the part it hit, the gun, where it was fired from and where it landed
+	-- every bullet that lands fires LocalHit with the part it hit, the gun, where it was fired from and where it landed
 	Tracker.Connection(Bullets.LocalHit:Connect(function(Part, Gun, Origin, Landing)
 		if not States["Combat/Tracers/Enabled"].Value then
 			return

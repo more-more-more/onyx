@@ -31,7 +31,7 @@ return function(self)
 		warn("[Onyx] vehicle ESP: this executor cannot draw, only the highlight will work")
 	end
 
-	--// Names, from the vehicle's own Config module, the same way the game's mouse-over text gets them
+	-- Names, from the vehicle's own Config module, the same way the game's mouse-over text gets them
 	local Names = {}
 
 	local function NameOf(Model)
@@ -46,7 +46,7 @@ return function(self)
 		return Name
 	end
 
-	--// Highlights, one per vehicle in range
+	-- Highlights, one per vehicle in range
 	local Highlights = {}
 	local Shown = {} -- highlight -> what was last written to it, so that only changes are written
 
@@ -95,7 +95,7 @@ return function(self)
 		end
 	end
 
-	--// Projection, the same hand-made projection as the player ESP
+	-- Projection, the same hand-made projection as the player ESP
 	local Inverse = CFrame.identity
 	local HalfW, HalfH, Scale = 0, 0, 1
 
@@ -124,10 +124,18 @@ return function(self)
 			local ScreenX = HalfW + Point.X / Depth * Scale
 			local ScreenY = HalfH - Point.Y / Depth * Scale
 
-			if ScreenX < MinX then MinX = ScreenX end
-			if ScreenX > MaxX then MaxX = ScreenX end
-			if ScreenY < MinY then MinY = ScreenY end
-			if ScreenY > MaxY then MaxY = ScreenY end
+			if ScreenX < MinX then
+				MinX = ScreenX
+			end
+			if ScreenX > MaxX then
+				MaxX = ScreenX
+			end
+			if ScreenY < MinY then
+				MinY = ScreenY
+			end
+			if ScreenY > MaxY then
+				MaxY = ScreenY
+			end
 		end
 
 		return MinX, MinY, MaxX, MaxY
@@ -143,13 +151,13 @@ return function(self)
 		return Vector2.new(HalfW + Point.X / Depth * Scale, HalfH - Point.Y / Depth * Scale)
 	end
 
-	--// Pieces
+	-- Pieces
 	local function ToggleColor(Flag)
 		local Toggle = States[Flag]
 		return Toggle.Color.Value, 1 - Toggle.Color.Alpha
 	end
 
-	--// One vehicle
+	-- One vehicle
 	local function Draw(Model, Frame, Size, Distance, Settings)
 		Kit.Body(Model)
 
@@ -174,15 +182,34 @@ return function(self)
 		local Middle = (Left + Right) / 2
 
 		if Settings.Boxes then
-			Kit.Box(Left, Top, Right, Bottom, Settings.BoxColor, Settings.BoxOpacity * Fade, Settings.BoxStyle, Settings.BoxFill)
+			Kit.Box(
+				Left,
+				Top,
+				Right,
+				Bottom,
+				Settings.BoxColor,
+				Settings.BoxOpacity * Fade,
+				Settings.BoxStyle,
+				Settings.BoxFill
+			)
 		end
 
 		if Settings.Tracers then
-			Kit.Snapline(Vector2.new(HalfW, HalfH * 2), Vector2.new(Middle, Bottom), Settings.TracerColor, Settings.TracerOpacity * Fade)
+			Kit.Snapline(
+				Vector2.new(HalfW, HalfH * 2),
+				Vector2.new(Middle, Bottom),
+				Settings.TracerColor,
+				Settings.TracerOpacity * Fade
+			)
 		end
 
 		if Settings.Names then
-			Kit.Text(NameOf(Model), Vector2.new(Middle, Top - Kit.TextSize - 2), Settings.NameColor, Settings.NameOpacity * Fade)
+			Kit.Text(
+				NameOf(Model),
+				Vector2.new(Middle, Top - Kit.TextSize - 2),
+				Settings.NameColor,
+				Settings.NameOpacity * Fade
+			)
 		end
 
 		if Settings.Distance then
@@ -252,7 +279,7 @@ return function(self)
 		return Frame, Size
 	end
 
-	--// Every frame
+	-- Every frame
 	local Settings = {}
 	local Candidates = {}
 	local Hidden = false
@@ -337,7 +364,6 @@ return function(self)
 			else
 				HideHighlight(Candidate.Model)
 			end
-
 		end
 
 		-- farthest first, so that nearer ones are drawn over them

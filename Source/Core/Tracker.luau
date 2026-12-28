@@ -1,4 +1,4 @@
---@ tracks threads, connections and drawings so they are all released on cleanup
+-- tracks threads, connections and drawings so they are all released on cleanup
 local Tracker = { Threads = {}, Drawings = {}, Connections = {} }
 
 local Base = require("@core/Base")

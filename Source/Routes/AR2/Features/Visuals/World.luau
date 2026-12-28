@@ -121,7 +121,7 @@ return function(self)
 		end
 	end
 
-	--@ custom time
+	-- custom time
 	-- SetMode(Mode, Minutes) pins the time the game lights the world for (the main menu uses it). Its upvalues are the
 	-- pinned time, the mode (nil in game, the menu sets its own) and the stepper. Pinning the time makes the game build
 	-- the whole profile (sun, colors, fog) for that hour instead of only moving the sun.
@@ -158,7 +158,7 @@ return function(self)
 		end
 	end
 
-	--@ camera shake
+	-- camera shake
 	-- The character camera has two springs it adds on top of the view: one pushed by Flinch (bullets passing close,
 	-- explosions) and one pushed by jumping, vaulting and landing. Both rest at zero, so they are held there right
 	-- before the camera steps (its render step is at priority 10).
@@ -178,7 +178,11 @@ return function(self)
 		local Found, Upvalues = pcall(debug.getupvalues, Camera.Flinch)
 		if Found then
 			for _, Upvalue in Upvalues do
-				if type(Upvalue) == "table" and typeof(rawget(Upvalue, "p")) == "Vector3" and typeof(rawget(Upvalue, "v")) == "Vector3" then
+				if
+					type(Upvalue) == "table"
+					and typeof(rawget(Upvalue, "p")) == "Vector3"
+					and typeof(rawget(Upvalue, "v")) == "Vector3"
+				then
 					Flinch = Upvalue
 				end
 			end
@@ -210,7 +214,7 @@ return function(self)
 		end
 	end)
 
-	--@ players on the map
+	-- players on the map
 	-- the map has a view of its own for staff that marks every character (Interface/Map.lua EnableGodview), switched on
 	-- and off here
 	local Godview = false
@@ -249,11 +253,24 @@ return function(self)
 		end
 	end)
 
-	--@ everything written over the game
+	-- everything written over the game
 	local Switches = {
-		"World/Fullbright", "World/NoShadows", "World/CustomTime", "World/NoFog", "World/Fog/Custom", "World/SkyColor",
-		"World/NoClouds", "World/Clouds/Custom", "World/NoSunMoon", "World/ColorTint", "World/NoBlur", "World/NoBloom",
-		"World/NoSunRays", "World/NoWater", "World/NoDamageFlash", "World/FOV/Enabled",
+		"World/Fullbright",
+		"World/NoShadows",
+		"World/CustomTime",
+		"World/NoFog",
+		"World/Fog/Custom",
+		"World/SkyColor",
+		"World/NoClouds",
+		"World/Clouds/Custom",
+		"World/NoSunMoon",
+		"World/ColorTint",
+		"World/NoBlur",
+		"World/NoBloom",
+		"World/NoSunRays",
+		"World/NoWater",
+		"World/NoDamageFlash",
+		"World/FOV/Enabled",
 	}
 	-- sliders that do something on their own, 0 leaves the game's value alone
 	local Amounts = { "World/Exposure", "World/Brightness", "World/Contrast", "World/Saturation" }
@@ -467,7 +484,7 @@ return function(self)
 		ReleaseStale()
 	end)
 
-	--// Zoom
+	-- Zoom
 	-- Zoom narrows the field of view by a factor while it is on, with the toggle's key held (or switched on). The
 	-- game's camera writes its field of view every frame, aim zoom included, so the value is lent: it is put back
 	-- before the game steps (priority First) and the zoomed one written after it (priority Last), the same way the
@@ -499,7 +516,11 @@ return function(self)
 			AnglesOf, Angles = Camera.Step, nil
 
 			for _, Value in Support.GetUpvalues(Camera.Step) do
-				if type(Value) == "table" and type(rawget(Value, "Pitch")) == "number" and type(rawget(Value, "Yaw")) == "number" then
+				if
+					type(Value) == "table"
+					and type(rawget(Value, "Pitch")) == "number"
+					and type(rawget(Value, "Yaw")) == "number"
+				then
 					Angles = Value
 					break
 				end
@@ -512,7 +533,9 @@ return function(self)
 	local function ZoomedSensitivity(Camera, Zoomed)
 		local Ok, Scale = pcall(function()
 			local Aim = (UserSettings:GetSetting("Camera Aim Sensitivity") or 75) / 100
-			local Setting = if Camera.FirstPerson then UserSettings:GetSetting("FP Camera FoV") or 75 else UserSettings:GetSetting("TP Camera FoV") or 70
+			local Setting = if Camera.FirstPerson
+				then UserSettings:GetSetting("FP Camera FoV") or 75
+				else UserSettings:GetSetting("TP Camera FoV") or 70
 			local Ratio = math.clamp(math.tan(math.rad(Zoomed) / 2) / math.tan(math.rad(Setting) / 2), 0, 1)
 
 			-- the aim setting is a flat cut, so it is eased in with the zoom: at full strength it would cut the
@@ -550,7 +573,9 @@ return function(self)
 	end)
 
 	RunService:BindToRenderStep("Onyx Zoom", Enum.RenderPriority.Last.Value, function(Delta)
-		local Goal = if States["World/Zoom/Enabled"].Value and not Game.SpectateTarget then States["World/Zoom/Amount"].Value else 1
+		local Goal = if States["World/Zoom/Enabled"].Value and not Game.SpectateTarget
+			then States["World/Zoom/Amount"].Value
+			else 1
 		Factor += (Goal - Factor) * (1 - math.exp(-14 * Delta))
 
 		if States["World/Zoom/Transition"].Value == "Instant" or math.abs(Goal - Factor) < 0.005 then

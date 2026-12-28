@@ -36,7 +36,7 @@ return function()
 		return Object
 	end
 
-	--// dots, kept and reused: only what differs from last time is written
+	-- dots, kept and reused: only what differs from last time is written
 	local function Pool(Parent)
 		local Dots, Used = {}, 0
 		local Kept = {}
@@ -50,7 +50,8 @@ return function()
 			local Dot = Dots[Used]
 
 			if not Dot then
-				local Frame = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, ZIndex = 3 }, Parent)
+				local Frame =
+					New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, ZIndex = 3 }, Parent)
 				Dot = {
 					Frame = Frame,
 					Corner = New("UICorner", { CornerRadius = UDim.new(0, 0) }, Frame),
@@ -102,52 +103,81 @@ return function()
 		return Kept
 	end
 
-	--// the radar's face, placed by scale so that it follows the size
+	-- the radar's face, placed by scale so that it follows the size
 	local Face = New("Frame", {
-		Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 14, 16), BackgroundTransparency = 0.3,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(14, 14, 16),
+		BackgroundTransparency = 0.3,
 		BorderSizePixel = 0,
 	}, Panel)
 	New("UICorner", { CornerRadius = UDim.new(1, 0) }, Face)
 	New("UIStroke", { Color = Black, Thickness = 2 }, Face)
 
 	local Ring = New("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5),
-		BackgroundTransparency = 1, BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
 	}, Panel)
 	New("UICorner", { CornerRadius = UDim.new(1, 0) }, Ring)
 	New("UIStroke", { Color = White, Transparency = 0.85, Thickness = 1 }, Ring)
 
-	for _, Line in {
-		{ UDim2.fromScale(0.5, 0.03), UDim2.new(0, 1, 0.94, 0) },
-		{ UDim2.fromScale(0.03, 0.5), UDim2.new(0.94, 0, 0, 1) },
-	} do
-		New("Frame", { Position = Line[1], Size = Line[2], BackgroundColor3 = White, BackgroundTransparency = 0.85, BorderSizePixel = 0 }, Panel)
+	for _, Line in
+		{
+			{ UDim2.fromScale(0.5, 0.03), UDim2.new(0, 1, 0.94, 0) },
+			{ UDim2.fromScale(0.03, 0.5), UDim2.new(0.94, 0, 0, 1) },
+		}
+	do
+		New("Frame", {
+			Position = Line[1],
+			Size = Line[2],
+			BackgroundColor3 = White,
+			BackgroundTransparency = 0.85,
+			BorderSizePixel = 0,
+		}, Panel)
 	end
 
 	-- you, in the middle, with a tick the way you look (which is always up)
 	New("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 10),
-		BackgroundColor3 = White, BorderSizePixel = 0, ZIndex = 4,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(2, 10),
+		BackgroundColor3 = White,
+		BorderSizePixel = 0,
+		ZIndex = 4,
 	}, Panel)
 	local Me = New("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(6, 6),
-		BackgroundColor3 = White, BorderSizePixel = 0, ZIndex = 4,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(6, 6),
+		BackgroundColor3 = White,
+		BorderSizePixel = 0,
+		ZIndex = 4,
 	}, Panel)
 	New("UICorner", { CornerRadius = UDim.new(1, 0) }, Me)
 	New("UIStroke", { Color = Black, Thickness = 1 }, Me)
 
 	local RadarDots = Pool(Panel)
 
-	--// the map's marks: a window over the game's map window, which cuts off what is outside it
+	-- the map's marks: a window over the game's map window, which cuts off what is outside it
 	local Window = New("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true }, Layer)
 	local MapDots = Pool(Window)
 	local Tip = New("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(200, 16), BackgroundTransparency = 1,
-		BorderSizePixel = 0, TextColor3 = White, TextStrokeColor3 = Black, TextStrokeTransparency = 0,
-		Font = Enum.Font.GothamMedium, TextSize = 13, Visible = false, ZIndex = 5,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(200, 16),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		TextColor3 = White,
+		TextStrokeColor3 = Black,
+		TextStrokeTransparency = 0,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 13,
+		Visible = false,
+		ZIndex = 5,
 	}, Window)
 
-	--// who and what is there
+	-- who and what is there
 	-- Read on a thread of its own, since it calls into the game and a thread that has can lose the access the menu needs.
 	local Things = {}
 	local Squad = {} -- character -> { answer, when to ask again }
@@ -194,7 +224,10 @@ return function()
 
 		local Origin = Module.getMapPos(Vector3.zero)
 		Map = {
-			Gui = Module.Gui, Clip = Clip, Drag = Drag, Origin = Origin,
+			Gui = Module.Gui,
+			Clip = Clip,
+			Drag = Drag,
+			Origin = Origin,
 			East = (Module.getMapPos(Vector3.new(1000, 0, 0)) - Origin) / 1000,
 			South = (Module.getMapPos(Vector3.new(0, 0, 1000)) - Origin) / 1000,
 		}
@@ -210,7 +243,10 @@ return function()
 				local Root = Character and Character:FindFirstChild("HumanoidRootPart")
 
 				if Root then
-					table.insert(Found, { Kind = "Players", Part = Root, Color = IsSquad(Character, Now) and SquadColor or nil })
+					table.insert(
+						Found,
+						{ Kind = "Players", Part = Root, Color = IsSquad(Character, Now) and SquadColor or nil }
+					)
 				end
 			end
 
@@ -231,7 +267,10 @@ return function()
 					local Kind = ZombieKinds.Of(Model.Name)
 
 					if ZombieKinds.Passes(Kind) then
-						table.insert(Found, { Kind = "Zombies", Part = Root, Name = Kind.Label, Unusual = next(Kind.Is) ~= nil })
+						table.insert(
+							Found,
+							{ Kind = "Zombies", Part = Root, Name = Kind.Label, Unusual = next(Kind.Is) ~= nil }
+						)
 					end
 				end
 			end
@@ -245,7 +284,9 @@ return function()
 					local Part = Model.PrimaryPart
 
 					table.insert(Found, {
-						Kind = "Vehicles", Part = Part, Model = Model,
+						Kind = "Vehicles",
+						Part = Part,
+						Model = Model,
 						Position = if Part then nil else Model:GetPivot().Position,
 						Name = VehicleName(Model),
 					})
@@ -277,7 +318,7 @@ return function()
 		return Toggle.Color.Value, 1 - Toggle.Color.Alpha
 	end
 
-	--// radar
+	-- radar
 	local ShownSize = nil
 
 	local function DrawRadar()
@@ -308,7 +349,13 @@ return function()
 		local Scale = Reach / States["Visuals/Radar/Range"].Value
 
 		local Looks = {}
-		for Kind, Flag in { Players = "Visuals/Radar/Players", Zombies = "Visuals/Radar/Zombies", Vehicles = "Visuals/Radar/Vehicles" } do
+		for Kind, Flag in
+			{
+				Players = "Visuals/Radar/Players",
+				Zombies = "Visuals/Radar/Zombies",
+				Vehicles = "Visuals/Radar/Vehicles",
+			}
+		do
 			if States[Flag].Value then
 				local Color, Transparency = ColorOf(Flag)
 				Looks[Kind] = { Color = Color, Transparency = Transparency }
@@ -327,7 +374,14 @@ return function()
 
 				if X * X + Y * Y <= Reach * Reach then
 					local Width = if Thing.Kind == "Zombies" then (if Thing.Unusual then 7 else 4) else 6
-					RadarDots.Put(Half + X, Half + Y, Width, Thing.Color or Look.Color, Look.Transparency, Thing.Kind ~= "Vehicles")
+					RadarDots.Put(
+						Half + X,
+						Half + Y,
+						Width,
+						Thing.Color or Look.Color,
+						Look.Transparency,
+						Thing.Kind ~= "Vehicles"
+					)
 				end
 			end
 		end
@@ -335,7 +389,7 @@ return function()
 		RadarDots.End()
 	end
 
-	--// map
+	-- map
 	local function DrawMap(Zombies, Vehicles)
 		local Corner, Size = Map.Clip.AbsolutePosition, Map.Clip.AbsoluteSize
 		local Inside = Corner - Layer.AbsolutePosition

@@ -1,5 +1,5 @@
---@ works out how fast things are moving by watching where they are every frame
---@ replicated characters are moved by setting their position, so their physics velocity can't be trusted
+-- works out how fast things are moving by watching where they are every frame
+-- replicated characters are moved by setting their position, so their physics velocity can't be trusted
 local Motion = {}
 
 local Samples = setmetatable({}, { __mode = "k" })

@@ -26,7 +26,7 @@ return function(self)
 	local Actions = {}
 	Game.Inventory = Actions
 
-	--@ interact through walls
+	-- interact through walls
 	-- Every interactable is a table made by Interactables.new and its instance carries the "__Interactable" tag, so
 	-- they can all be reached through CollectionService and Interactables.find. The game has to see every part in its
 	-- SightParts before it can be used. With only your own root part in that list, the line of sight check is from you
@@ -87,7 +87,7 @@ return function(self)
 		end
 	end)
 
-	--@ instant interact in the inventory
+	-- instant interact in the inventory
 	-- Searching a container from the inventory's list is not the prompt: Interface/MainMenuClasses/InventoryClasses/Vicinity
 	-- makes a card for it, takes how long to hold from the interactable's first action (read once, when the card is made,
 	-- so a card that was already there keeps its old time), sends the "Search" request when the card is pressed, and
@@ -133,7 +133,11 @@ return function(self)
 			local Searching = Class.Searching
 
 			-- a search that is still wanted keeps going, one for a container that has left the list is cancelled as usual
-			if States["Misc/InstantUse"].Value and type(Searching) == "table" and Class.Entries[Searching.Id] == Searching then
+			if
+				States["Misc/InstantUse"].Value
+				and type(Searching) == "table"
+				and Class.Entries[Searching.Id] == Searching
+			then
 				return
 			end
 
@@ -155,10 +159,12 @@ return function(self)
 			return table.unpack(Results, 1, Results.n)
 		end).Reference
 	else
-		warn("[Onyx] instant interact: could not find the inventory's search list (getloadedmodules or the Vicinity module)")
+		warn(
+			"[Onyx] instant interact: could not find the inventory's search list (getloadedmodules or the Vicinity module)"
+		)
 	end
 
-	--@ no inventory blur
+	-- no inventory blur
 	-- The inventory is a tab of the main menu. The menu sets this blur's Size once when the client is ready and turns
 	-- it on and off with the menu every frame, so the size is saved here and put back when the toggle is turned off.
 	local BlurSize = nil
@@ -183,7 +189,7 @@ return function(self)
 		end
 	end))
 
-	--@ auto consume
+	-- auto consume
 	-- The character keeps Health, Energy (food) and Hydration (drink) as Stats, and :Get(true) is how full each is from 0
 	-- to 1. Items say what they give back at once in UseValue.<Stat> (a number, can be negative) and over time in
 	-- UseRestore.<Stat>.Amount. Character:EquipOverwriteUseSequence
@@ -202,7 +208,11 @@ return function(self)
 
 					if Item.ConsumeConfig and (Item.Type == "Consumable" or (Medical and Item.Type == "Medical")) then
 						local Amount = (if type(Value) == "number" then Value else 0)
-							+ (if type(Restore) == "table" and type(Restore.Amount) == "number" then Restore.Amount else 0)
+							+ (
+								if type(Restore) == "table" and type(Restore.Amount) == "number"
+									then Restore.Amount
+									else 0
+							)
 
 						-- the smallest one that helps, so a big item is not wasted on a small gap
 						if Amount > 0 and (not Best or Amount < BestAmount) then
@@ -261,7 +271,15 @@ return function(self)
 							local Ok, Used = pcall(Character.EquipOverwriteUseSequence, Character, Item)
 
 							if Ok and Used and States["Misc/Consume/Notify"].Value then
-								Notify(string.format("Used %s (%s at %d%%)", Item.DisplayName or Item.Name, Need.Stat, math.round(Bar:Get(true) * 100)), "check")
+								Notify(
+									string.format(
+										"Used %s (%s at %d%%)",
+										Item.DisplayName or Item.Name,
+										Need.Stat,
+										math.round(Bar:Get(true) * 100)
+									),
+									"check"
+								)
 							end
 						end)
 
@@ -272,7 +290,7 @@ return function(self)
 		end
 	end)
 
-	--@ auto loot
+	-- auto loot
 	-- Takes things from what the game lists next to your inventory: the ground (Inventory.GroundContainer) and any
 	-- container that has been searched (those not carried). It asks for one item at a time with the game's own requests,
 	-- the ones the item menu sends (Interface/MainMenuClasses/InventoryClasses/ItemMenu): "Equip" {item} to put it in its
@@ -309,14 +327,17 @@ return function(self)
 			return Item.Type == "Ammo" and Item.SubType ~= "Magazine"
 		end
 
-		return Item.SubType == "Magazine" and type(Gun.MagazineTypes) == "table" and table.find(Gun.MagazineTypes, Item.Name) ~= nil
+		return Item.SubType == "Magazine"
+			and type(Gun.MagazineTypes) == "table"
+			and table.find(Gun.MagazineTypes, Item.Name) ~= nil
 	end
 
 	local function Restores(Item, Stat)
 		local Value = Item.UseValue and Item.UseValue[Stat]
 		local Restore = Item.UseRestore and Item.UseRestore[Stat]
 
-		return (type(Value) == "number" and Value or 0) + (type(Restore) == "table" and tonumber(Restore.Amount) or 0) > 0
+		return (type(Value) == "number" and Value or 0) + (type(Restore) == "table" and tonumber(Restore.Amount) or 0)
+			> 0
 	end
 
 	-- what you have: worn and slotted items, and everything in what you carry
@@ -387,7 +408,11 @@ return function(self)
 				end
 			end
 
-			if Count(Stored, function(Other) return Other.Type == "Firearm" end) < States["Misc/Loot/SpareGuns"].Value then
+			if
+				Count(Stored, function(Other)
+					return Other.Type == "Firearm"
+				end) < States["Misc/Loot/SpareGuns"].Value
+			then
 				return "Pickup"
 			end
 
@@ -407,8 +432,12 @@ return function(self)
 					return if Rounds < States["Misc/Loot/Rounds"].Value then "Pickup" else nil
 				end
 
-				local Mags = Count(Stored, function(Other) return Fits(Gun, Other) and (tonumber(Other.Amount) or 0) > 0 end)
-				return if Mags < States["Misc/Loot/Mags"].Value and (tonumber(Item.Amount) or 0) > 0 then "Pickup" else nil
+				local Mags = Count(Stored, function(Other)
+					return Fits(Gun, Other) and (tonumber(Other.Amount) or 0) > 0
+				end)
+				return if Mags < States["Misc/Loot/Mags"].Value and (tonumber(Item.Amount) or 0) > 0
+					then "Pickup"
+					else nil
 			end
 
 			-- loose rounds of the caliber, to fill magazines with
@@ -434,12 +463,16 @@ return function(self)
 			end
 
 			if Item.Type == "Medical" then
-				return Under("Misc/Loot/Meds", function(Other) return Other.Type == "Medical" end)
+				return Under("Misc/Loot/Meds", function(Other)
+					return Other.Type == "Medical"
+				end)
 			end
 
 			for Flag, Stat in { ["Misc/Loot/Food"] = "Energy", ["Misc/Loot/Drinks"] = "Hydration" } do
 				if Restores(Item, Stat) then
-					return Under(Flag, function(Other) return Other.ConsumeConfig ~= nil and Restores(Other, Stat) end)
+					return Under(Flag, function(Other)
+						return Other.ConsumeConfig ~= nil and Restores(Other, Stat)
+					end)
 				end
 			end
 
@@ -456,8 +489,12 @@ return function(self)
 		end
 
 		-- gear with a perk (flashlight, binoculars, map and the like) into a free utility slot
-		if Item.CanSlotAsUtility and not Item.AutoSlottingBlocked
-			and Count(Stored, function(Other) return Other.Name == Item.Name end) == 0
+		if
+			Item.CanSlotAsUtility
+			and not Item.AutoSlottingBlocked
+			and Count(Stored, function(Other)
+				return Other.Name == Item.Name
+			end) == 0
 			and Inventory:ItemPickupCheck(Item)
 		then
 			return "Pickup"
@@ -495,8 +532,12 @@ return function(self)
 			Remember(Inventory)
 		end
 
-		if not Character or not Inventory or Character.UsingItem ~= false
-			or not Character.Health or Character.Health:Get() <= 0
+		if
+			not Character
+			or not Inventory
+			or Character.UsingItem ~= false
+			or not Character.Health
+			or Character.Health:Get() <= 0
 		then
 			return
 		end
@@ -505,7 +546,9 @@ return function(self)
 		local Now = os.clock()
 
 		for _, Container in Inventory.Containers do
-			if Container.IsCarried or (Container == Inventory.GroundContainer and not States["Misc/Loot/Ground"].Value) then
+			if
+				Container.IsCarried or (Container == Inventory.GroundContainer and not States["Misc/Loot/Ground"].Value)
+			then
 				continue
 			end
 
@@ -553,7 +596,7 @@ return function(self)
 		end
 	end)
 
-	--@ drop everything and organize: both send the game's own requests all at once and then wait for the answers
+	-- drop everything and organize: both send the game's own requests all at once and then wait for the answers
 	-- Inventory:Request returns as soon as the request is sent, and the server answers each by number, in the order they
 	-- were sent, through RequestFinished
 	local Busy = false
@@ -693,8 +736,14 @@ return function(self)
 				for _, Item in Container.Occupants do
 					local Amount, Capacity = tonumber(Item.Amount), tonumber(Item.Capacity)
 
-					if not Item.Destroyed and Item.Type == "Ammo" and Item.SubType ~= "Magazine"
-						and Amount and Capacity and Amount > 0 and Amount < Capacity
+					if
+						not Item.Destroyed
+						and Item.Type == "Ammo"
+						and Item.SubType ~= "Magazine"
+						and Amount
+						and Capacity
+						and Amount > 0
+						and Amount < Capacity
 					then
 						Kinds[Item.Name] = Kinds[Item.Name] or {}
 						table.insert(Kinds[Item.Name], { Id = Item.Id, Amount = Amount, Capacity = Capacity })
@@ -737,7 +786,7 @@ return function(self)
 		return Emptied
 	end
 
-	--@ organize: stacks part boxes of rounds, then lays everything you carry out again, biggest first and like with
+	-- organize: stacks part boxes of rounds, then lays everything you carry out again, biggest first and like with
 	-- like, leaving the largest empty space it can
 	function Actions.Organize()
 		Run(function(Inventory)

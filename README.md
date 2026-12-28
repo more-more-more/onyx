@@ -31,22 +31,26 @@ Right Shift opens the menu.
 
 > There is no anti-cheat bypass and the script hooks functions the game checks, so expect it to be detected.
 
+`dist/readable` holds the same two scripts with their names, layout and comments kept. Read those; run the ones above, which are small enough to load everywhere.
+
 ## Build
 
 ```bash
 rokit install
-cp Pipeline/pcmp.example.json Pipeline/pcmp.json
-lune run Pipeline/Build.luau Pipeline/pcmp.json All
+lune run Pipeline/Build.luau
 ```
+
+Format with `stylua Source Pipeline` before you commit.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `Source/Routes/AR2/Interface` | menu tabs and toggles |
-| `Source/Routes/AR2/Features` | what the toggles do |
+| `Source/main.luau` | entry point |
 | `Source/Core` | targeting, ballistics, shared setup |
-| `Source/Libraries` | menu library and themes |
-| `assets` | logo and banner |
+| `Source/Routes/AR2/Features` | what the toggles do |
+| `Source/Routes/AR2/Interface` | menu tabs and toggles |
+| `Source/Libraries/Interface` | menu library: `Theme` for colours and sizes, `Section` for elements, `Window` for everything around them |
+| `Pipeline` | build script |
 
 License: [GPL v3](LICENSE). Credits: [NOTICE](NOTICE.md).

@@ -10,7 +10,7 @@ return function(self)
 		Icon = "box",
 	})
 
-	--@ loot esp
+	-- loot esp
 	do
 		local Section = Tab:Section({ Name = "Loot ESP", Icon = "search", Side = 1, Needs = "Draws" })
 
@@ -21,10 +21,32 @@ return function(self)
 			Tooltip = "Marks lootable containers and items.",
 			Flag = "World/Loot/Enabled",
 		})
-		Section:Toggle({ Name = "Containers", Default = true, Color = Color3.fromRGB(255, 220, 90), Tooltip = "Furniture you can search.", Flag = "World/Loot/Containers" })
-		Section:Toggle({ Name = "Items", Default = true, Color = Color3.fromRGB(120, 200, 255), Tooltip = "Items lying in the world.", Flag = "World/Loot/Items" })
-		Section:Toggle({ Name = "Category Colors", Default = true, Tooltip = "Items take a color from their kind, and rare ones their own. Off: every item uses the Items color.", Flag = "World/Loot/CategoryColors" })
-		Section:Toggle({ Name = "Show Names", Default = true, Tooltip = "Off: loot shows as a dot only.", Flag = "World/Loot/Names" })
+		Section:Toggle({
+			Name = "Containers",
+			Default = true,
+			Color = Color3.fromRGB(255, 220, 90),
+			Tooltip = "Furniture you can search.",
+			Flag = "World/Loot/Containers",
+		})
+		Section:Toggle({
+			Name = "Items",
+			Default = true,
+			Color = Color3.fromRGB(120, 200, 255),
+			Tooltip = "Items lying in the world.",
+			Flag = "World/Loot/Items",
+		})
+		Section:Toggle({
+			Name = "Category Colors",
+			Default = true,
+			Tooltip = "Items take a color from their kind, and rare ones their own. Off: every item uses the Items color.",
+			Flag = "World/Loot/CategoryColors",
+		})
+		Section:Toggle({
+			Name = "Show Names",
+			Default = true,
+			Tooltip = "Off: loot shows as a dot only.",
+			Flag = "World/Loot/Names",
+		})
 		Section:Slider({
 			Name = "Max Distance",
 			Min = 25,
@@ -41,10 +63,14 @@ return function(self)
 			Tooltip = "Item names or parts of names, split by commas. Matching items get their own color, show whatever the filters say, and head their list.",
 			Flag = "World/Loot/Watchlist",
 		})
-		Section:Colorpicker({ Name = "Watchlist Color", Default = Color3.fromRGB(255, 60, 220), Flag = "World/Loot/WatchColor" })
+		Section:Colorpicker({
+			Name = "Watchlist Color",
+			Default = Color3.fromRGB(255, 60, 220),
+			Flag = "World/Loot/WatchColor",
+		})
 	end
 
-	--@ item filters, for item marks and the alert
+	-- item filters, for item marks and the alert
 	do
 		local Section = Tab:Section({ Name = "Item Filters", Icon = "layout", Side = 2 })
 
@@ -66,7 +92,7 @@ return function(self)
 		})
 	end
 
-	--@ alert
+	-- alert
 	do
 		local Section = Tab:Section({ Name = "Item Alert", Icon = "bomb", Side = 2 })
 

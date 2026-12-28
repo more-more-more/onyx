@@ -5,12 +5,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
 
---@ types
+-- types
 -- Player is nil for extra targets that are not players, like zombies
 export type Filter = (Player: Player?, Character: Model, Part: BasePart) -> boolean
 
---@ private
-local function PassesAll(Filters: {Filter}, Player: Player?, Character: Model, Part: BasePart): boolean
+-- private
+local function PassesAll(Filters: { Filter }, Player: Player?, Character: Model, Part: BasePart): boolean
 	for _, Filter in Filters do
 		if not Filter(Player, Character, Part) then
 			return false
@@ -26,7 +26,7 @@ SightParams.FilterType = Enum.RaycastFilterType.Exclude
 local SightIgnoring = nil
 local SightVehicle = nil
 
---@ public
+-- public
 -- What the menu's player list has marked, by UserId: { Whitelist = true } people are never picked as a target, and
 -- { Target = true } people are picked over everyone else who passes the same checks. The list's own table.
 Targeting.Marks = {} :: { [number]: { [string]: boolean } }
@@ -70,13 +70,13 @@ function Targeting.IsVisible(Player: Player?, Character: Model, Part: BasePart):
 end
 
 export type Options = {
-	Radius: number?,      -- ignore targets farther than this many studs
-	Filters: {Filter}?,   -- every filter must accept the aim part
-	FOV: number?,         -- ignore aim parts farther than this many pixels from the mouse
-	Extra: {Model}?,      -- extra non-player models to consider, like zombies
-	Mode: string?,        -- "Mouse", "Player" or "Both", see below
+	Radius: number?, -- ignore targets farther than this many studs
+	Filters: { Filter }?, -- every filter must accept the aim part
+	FOV: number?, -- ignore aim parts farther than this many pixels from the mouse
+	Extra: { Model }?, -- extra non-player models to consider, like zombies
+	Mode: string?, -- "Mouse", "Player" or "Both", see below
 	Score: ((Player?, Model, number, number) -> number)?, -- used instead of Mode: (player, model, mouse, studs), lowest wins
-	Parts: {string}?,     -- aim part names to look for, default { "HumanoidRootPart" }
+	Parts: { string }?, -- aim part names to look for, default { "HumanoidRootPart" }
 	ClosestPart: boolean?, -- true: use whichever of Parts is closest to the mouse, false: the first one found
 }
 
@@ -110,7 +110,9 @@ function Targeting.GetClosest(Options: Options): (Model?, BasePart?, number?)
 
 	local LocalCharacter = LocalPlayer.Character
 	local LocalRoot = LocalCharacter and LocalCharacter:FindFirstChild("HumanoidRootPart")
-	if not LocalRoot then return nil, nil, nil end
+	if not LocalRoot then
+		return nil, nil, nil
+	end
 
 	-- read once for the pass: every part is measured before any filter runs, nothing here can move us in between
 	local From = LocalRoot.Position
@@ -119,13 +121,19 @@ function Targeting.GetClosest(Options: Options): (Model?, BasePart?, number?)
 	local function Evaluate(Part: BasePart)
 		local Position = Part.Position
 		local WorldDistance = (Position - From).Magnitude
-		if Radius and WorldDistance > Radius then return nil end
+		if Radius and WorldDistance > Radius then
+			return nil
+		end
 
 		local ScreenPosition, OnScreen = Camera:WorldToViewportPoint(Position)
-		if not OnScreen then return nil end
+		if not OnScreen then
+			return nil
+		end
 
 		local MouseDistance = (MousePosition - Vector2.new(ScreenPosition.X, ScreenPosition.Y)).Magnitude
-		if FOV and MouseDistance >= FOV then return nil end
+		if FOV and MouseDistance >= FOV then
+			return nil
+		end
 
 		return { Part = Part, Mouse = MouseDistance, World = WorldDistance }
 	end
@@ -148,12 +156,16 @@ function Targeting.GetClosest(Options: Options): (Model?, BasePart?, number?)
 					end
 				end
 
-				if not Options.ClosestPart then break end
+				if not Options.ClosestPart then
+					break
+				end
 			end
 		end
 
 		if Found and #Found > 1 then
-			table.sort(Found, function(A, B) return A.Mouse < B.Mouse end)
+			table.sort(Found, function(A, B)
+				return A.Mouse < B.Mouse
+			end)
 		end
 		return Found
 	end
@@ -162,10 +174,14 @@ function Targeting.GetClosest(Options: Options): (Model?, BasePart?, number?)
 	local Candidates = {}
 
 	local function Consider(Player: Player?, Character: Model?)
-		if not Character then return end
+		if not Character then
+			return
+		end
 
 		local Entries = Measure(Character)
-		if not Entries then return end
+		if not Entries then
+			return
+		end
 
 		local Least = math.huge
 		for _, Entry in Entries do
@@ -204,7 +220,9 @@ function Targeting.GetClosest(Options: Options): (Model?, BasePart?, number?)
 
 	-- best first: the filters cast rays (and search, for Manipulation), so they are only run until nobody left could win
 	table.sort(Candidates, function(A, B)
-		if A.Rank ~= B.Rank then return A.Rank > B.Rank end
+		if A.Rank ~= B.Rank then
+			return A.Rank > B.Rank
+		end
 		return A.Least < B.Least
 	end)
 

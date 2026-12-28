@@ -9,66 +9,176 @@ return function(self)
 	})
 
 	local Materials = {
-		"SmoothPlastic", "Plastic", "Neon", "ForceField", "Glass", "Metal", "DiamondPlate", "Foil", "Ice", "Marble",
-		"Granite", "Slate", "Pebble", "Wood", "Concrete", "Brick",
+		"SmoothPlastic",
+		"Plastic",
+		"Neon",
+		"ForceField",
+		"Glass",
+		"Metal",
+		"DiamondPlate",
+		"Foil",
+		"Ice",
+		"Marble",
+		"Granite",
+		"Slate",
+		"Pebble",
+		"Wood",
+		"Concrete",
+		"Brick",
 	}
 
-	--@ camera
+	-- camera
 	do
 		local Section = Tab:Section({ Name = "Camera", Icon = "target", Side = 1 })
 
-		local Fov = Section:Toggle({ Name = "Field of View", Default = false, Tooltip = "Replaces the game's FoV setting, aiming still zooms from it.", Flag = "World/FOV/Enabled" })
-		Section:Slider({ Name = "FoV", Min = 60, Max = 120, Default = 90, Suffix = "°", Tooltip = "Your field of view when not aiming.", Flag = "World/FOV/Amount" })
+		local Fov = Section:Toggle({
+			Name = "Field of View",
+			Default = false,
+			Tooltip = "Replaces the game's FoV setting, aiming still zooms from it.",
+			Flag = "World/FOV/Enabled",
+		})
+		Section:Slider({
+			Name = "FoV",
+			Min = 60,
+			Max = 120,
+			Default = 90,
+			Suffix = "°",
+			Tooltip = "Your field of view when not aiming.",
+			Flag = "World/FOV/Amount",
+		})
 		Section:Toggle({
 			Name = "Zoom",
 			Default = false,
 			KeybindMode = "Hold",
 			KeybindName = "Zoom",
 			Tooltip = "Zooms the view in. Click the box beside it to give it a key: it zooms while you hold the key. Right click the box to make the key switch it on and off instead.",
-			Needs = "Hooks", Flag = "World/Zoom/Enabled",
+			Needs = "Hooks",
+			Flag = "World/Zoom/Enabled",
 		})
-		Section:Slider({ Name = "Zoom Level", Min = 1.5, Max = 10, Default = 3, Decimals = 1, Suffix = "x", Tooltip = "How much closer things look. 3x shows a third as much of the view.", Needs = "Hooks", Flag = "World/Zoom/Amount" })
+		Section:Slider({
+			Name = "Zoom Level",
+			Min = 1.5,
+			Max = 10,
+			Default = 3,
+			Decimals = 1,
+			Suffix = "x",
+			Tooltip = "How much closer things look. 3x shows a third as much of the view.",
+			Needs = "Hooks",
+			Flag = "World/Zoom/Amount",
+		})
 
-		Section:Segmented({ Name = "Zoom Transition", Options = { "Smooth", "Instant" }, Default = "Smooth", Tooltip = "Smooth eases in and out over about half a second. Instant jumps straight there.", Needs = "Hooks", Flag = "World/Zoom/Transition" })
+		Section:Segmented({
+			Name = "Zoom Transition",
+			Options = { "Smooth", "Instant" },
+			Default = "Smooth",
+			Tooltip = "Smooth eases in and out over about half a second. Instant jumps straight there.",
+			Needs = "Hooks",
+			Flag = "World/Zoom/Transition",
+		})
 		Section:Toggle({
 			Name = "Third Person Lock",
 			Default = false,
 			KeybindName = "Third Person",
 			Tooltip = "Keeps the camera out of first person, aiming included. Scopes still zoom in. The game still reports that you are out of first person, which Hardcore servers may notice.",
-			Needs = "Upvalues", Flag = "Misc/ThirdPerson",
+			Needs = "Upvalues",
+			Flag = "Misc/ThirdPerson",
 		})
 	end
 
-	--@ removals
+	-- removals
 	do
 		local Section = Tab:Section({ Name = "Removals", Icon = "layout", Side = 1 })
 
-		Section:Toggle({ Name = "No Camera Shake", Default = false, Tooltip = "Removes the flinch from nearby shots and the jump and landing bob.", Needs = "Upvalues", Flag = "World/NoShake" })
+		Section:Toggle({
+			Name = "No Camera Shake",
+			Default = false,
+			Tooltip = "Removes the flinch from nearby shots and the jump and landing bob.",
+			Needs = "Upvalues",
+			Flag = "World/NoShake",
+		})
 
-		Section:Toggle({ Name = "No Flinch", Default = false, Tooltip = "Your view and arms no longer jolt from hits and nearby shots.", Needs = "Hooks", Flag = "Misc/Actions/NoFlinch" })
+		Section:Toggle({
+			Name = "No Flinch",
+			Default = false,
+			Tooltip = "Your view and arms no longer jolt from hits and nearby shots.",
+			Needs = "Hooks",
+			Flag = "Misc/Actions/NoFlinch",
+		})
 
-		Section:Toggle({ Name = "No Blur", Default = false, Tooltip = "Removes the damage, menu and radial menu blur.", Flag = "World/NoBlur" })
-		Section:Toggle({ Name = "No Bloom", Default = false, Tooltip = "Removes the glow around bright lights.", Flag = "World/NoBloom" })
-		Section:Toggle({ Name = "No Sun Rays", Default = false, Tooltip = "Removes the rays from the sun.", Flag = "World/NoSunRays" })
-		Section:Toggle({ Name = "No Damage Flash", Default = false, Tooltip = "Removes the washed out colour and blur when you are hit.", Flag = "World/NoDamageFlash" })
-		Section:Toggle({ Name = "No Water Blur", Default = false, Tooltip = "Removes the blur and tint when your camera is under water.", Flag = "World/NoWater" })
-	
+		Section:Toggle({
+			Name = "No Blur",
+			Default = false,
+			Tooltip = "Removes the damage, menu and radial menu blur.",
+			Flag = "World/NoBlur",
+		})
+		Section:Toggle({
+			Name = "No Bloom",
+			Default = false,
+			Tooltip = "Removes the glow around bright lights.",
+			Flag = "World/NoBloom",
+		})
+		Section:Toggle({
+			Name = "No Sun Rays",
+			Default = false,
+			Tooltip = "Removes the rays from the sun.",
+			Flag = "World/NoSunRays",
+		})
+		Section:Toggle({
+			Name = "No Damage Flash",
+			Default = false,
+			Tooltip = "Removes the washed out colour and blur when you are hit.",
+			Flag = "World/NoDamageFlash",
+		})
+		Section:Toggle({
+			Name = "No Water Blur",
+			Default = false,
+			Tooltip = "Removes the blur and tint when your camera is under water.",
+			Flag = "World/NoWater",
+		})
 	end
 
-	--@ free cam
+	-- free cam
 	do
 		local Section = Tab:Section({ Name = "Free Cam", Icon = "globe", Side = 1 })
 
-		Section:Toggle({ Name = "Free Cam", Default = false, KeybindName = "Free Cam", Tooltip = "Fly the camera with W A S D, Space and Left Control while your character stays where it is. Shift is faster.", Flag = "Misc/FreeCam/Enabled" })
+		Section:Toggle({
+			Name = "Free Cam",
+			Default = false,
+			KeybindName = "Free Cam",
+			Tooltip = "Fly the camera with W A S D, Space and Left Control while your character stays where it is. Shift is faster.",
+			Flag = "Misc/FreeCam/Enabled",
+		})
 
-		Section:Slider({ Name = "Speed", Min = 10, Max = 200, Default = 50, Suffix = "st/s", Flag = "Misc/FreeCam/Speed" })
+		Section:Slider({
+			Name = "Speed",
+			Min = 10,
+			Max = 200,
+			Default = 50,
+			Suffix = "st/s",
+			Flag = "Misc/FreeCam/Speed",
+		})
 
-		Section:Slider({ Name = "Shift Multiplier", Min = 1.5, Max = 20, Default = 3, Decimals = 1, Suffix = "x", Flag = "Misc/FreeCam/Boost" })
+		Section:Slider({
+			Name = "Shift Multiplier",
+			Min = 1.5,
+			Max = 20,
+			Default = 3,
+			Decimals = 1,
+			Suffix = "x",
+			Flag = "Misc/FreeCam/Boost",
+		})
 
-		Section:Slider({ Name = "Smoothing", Min = 0, Max = 1, Default = 0.3, Decimals = 2, Flag = "Misc/FreeCam/Smoothing" })
+		Section:Slider({
+			Name = "Smoothing",
+			Min = 0,
+			Max = 1,
+			Default = 0.3,
+			Decimals = 2,
+			Flag = "Misc/FreeCam/Smoothing",
+		})
 	end
 
-	--@ body
+	-- body
 	do
 		local Section = Tab:Section({ Name = "Character", Icon = "smile", Side = 2 })
 
@@ -111,7 +221,7 @@ return function(self)
 		})
 	end
 
-	--@ costume
+	-- costume
 	do
 		local Section = Tab:Section({ Name = "Costume", Icon = "smile", Side = 2 })
 
@@ -143,7 +253,7 @@ return function(self)
 		})
 	end
 
-	--@ gun
+	-- gun
 	do
 		local Section = Tab:Section({ Name = "Weapon", Icon = "target", Side = 2 })
 

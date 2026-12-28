@@ -1,4 +1,4 @@
---// Skins: the game's weapon skins, put on any gun, and its clothing and gear, worn on your character
+-- Skins: the game's weapon skins, put on any gun, and its clothing and gear, worn on your character
 -- A skin is a module under ReplicatedStorage.WeaponSkins holding, per pattern, a texture and a tint for two channels.
 -- The game paints a gun by the SkinId the server keeps on the item (Libraries/GunBuilder.lua applyFirearmSkin). The
 -- same painting is done here to the model in your hands, so any skin shows on your screen. For a skin your account
@@ -33,7 +33,7 @@ local function Aside(Callback)
 	return nil
 end
 
---// Your choices, a skin per weapon, kept with your configs
+-- Your choices, a skin per weapon, kept with your configs
 local Listeners = {}
 local Choices = { Value = {}, ResetTo = { Value = {} } } -- ResetTo: what a shared config leaves out
 
@@ -50,7 +50,7 @@ if Window.UnclaimedValues and Window.UnclaimedValues[Flag] ~= nil then
 	Window.UnclaimedValues[Flag] = nil
 end
 
---// Character skins: an item of the game's worn on your own screen over what you really wear, a choice per slot
+-- Character skins: an item of the game's worn on your own screen over what you really wear, a choice per slot
 -- Shirts and trousers that are only a texture are kept on the server, so of those slots only the 3D ones can be shown.
 Skins.Slots = { "Hat", "Accessory", "Vest", "Backpack", "Belt", "Top", "Bottom" }
 
@@ -129,7 +129,13 @@ function Skins.Wearables()
 				Label = `{Label} ({Name})`
 			end
 			Taken[Label] = true
-			table.insert(List, { Name = Name, Model = Model, Label = Label, Template = Template, Clothing = Config.Is3DClothing == true })
+			table.insert(List, {
+				Name = Name,
+				Model = Model,
+				Label = Label,
+				Template = Template,
+				Clothing = Config.Is3DClothing == true,
+			})
 		end
 	end
 
@@ -168,7 +174,7 @@ function Skins.SetAll(Id: string?)
 	Choices:Set(New)
 end
 
---// What the game has
+-- What the game has
 -- The shop's packs say which skins they hold (Configs/ShopConfig.lua reads the same folders). A rolled pack gives each
 -- skin a weight, and its share of the pack's weights is its chance. A skin in several packs keeps its best chance.
 local function ReadPacks()
@@ -253,7 +259,9 @@ function Skins.Load(): boolean
 
 	local SkinFolder, Items, ItemData = Aside(function()
 		local Resources = Game.Libraries.Resources
-		return Resources:Find("ReplicatedStorage.WeaponSkins"), Resources:Find("ReplicatedStorage.Assets.Items"), Game.Configs.ItemData
+		return Resources:Find("ReplicatedStorage.WeaponSkins"),
+			Resources:Find("ReplicatedStorage.Assets.Items"),
+			Game.Configs.ItemData
 	end)
 
 	if not (SkinFolder and Items and ItemData) then
@@ -311,7 +319,7 @@ function Skins.Load(): boolean
 	return #List > 0
 end
 
---// Painting (as the game does it, without calling its code)
+-- Painting (as the game does it, without calling its code)
 function Skins.Strip(Model: Instance)
 	for _, Object in Model:GetDescendants() do
 		if Object:IsA("Texture") and Object.Name == TextureName then
@@ -440,7 +448,7 @@ local function Stale(Model, Record): boolean
 	return false
 end
 
---// Your own guns
+-- Your own guns
 local Painted = {} -- model -> what was put on it
 
 local function Character()
@@ -517,7 +525,7 @@ function Skins.Apply()
 	end
 end
 
---// The server's side
+-- The server's side
 function Skins.Favorite(Id: string): boolean
 	return Aside(function()
 		return Game.Libraries.Purchases:IsSkinFavorited(Id)
@@ -569,7 +577,7 @@ function Skins.PaintReal(Weapon: string, Id: string): number
 	return #Items
 end
 
---// Keeping them painted
+-- Keeping them painted
 local Running = task.spawn(function()
 	local Told = nil
 
