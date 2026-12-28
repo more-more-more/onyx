@@ -23,32 +23,8 @@ if Version == nil or Version == "" or Version == "v0.0.0" then
 	Version = "local build"
 end
 
--- Configs used to be kept in the menu library's folder, Blossom. They are copied over once, the first time there is no
--- Onyx/Configs yet, and the originals are left where they are.
 if Support.Files and not isfolder("Onyx/Configs") then
 	makefolder("Onyx/Configs")
-
-	pcall(function()
-		if not isfolder("Blossom") then
-			return
-		end
-
-		for _, Path in listfiles("Blossom") do
-			local Name = string.match(Path, "([^/\\]+)$")
-			local Config = Name and string.match(Name, "^(.+)%.json$")
-			local Target
-
-			if Name == "autoload.txt" or Name == "layout.json" or Name == "favourites.json" then
-				Target = `Onyx/{Name}`
-			elseif Config and Config ~= "plugins" then
-				Target = `Onyx/Configs/{Name}`
-			end
-
-			if Target and not isfile(Target) then
-				writefile(Target, readfile(`Blossom/{Name}`))
-			end
-		end
-	end)
 end
 
 local Window = Interface.new({
@@ -58,8 +34,8 @@ local Window = Interface.new({
 	Script = "Onyx",
 	Build = `{_P.cfg} {Version}`,
 	Version = `{Version} ({_P.cfg}), built {_P.genDate}`,
-	Theme = "Rust Belt",
-	Logo = "target",
+	Theme = "Onyx",
+	Logo = Icons.logo,
 	TintLogo = true,
 	Supports = Support, -- what an element's Needs is checked against
 })

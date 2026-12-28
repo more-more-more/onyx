@@ -52,6 +52,11 @@ local Metrics = {
 }
 
 local Themes = {
+	Onyx = {
+		Background = RGB(9, 9, 10), Tab = RGB(15, 15, 17), Outline = RGB(46, 46, 50), Inline = RGB(22, 22, 25),
+		Text = RGB(245, 245, 247), InactiveText = RGB(120, 120, 126), Accent = RGB(196, 198, 206), Element = RGB(29, 29, 33),
+		Gradient = RGB(150, 150, 158), Shadow = RGB(0, 0, 0), HoveredElement = RGB(48, 48, 54),
+	},
 	["Rust Belt"] = {
 		Background = RGB(27, 25, 23), Tab = RGB(34, 31, 28), Outline = RGB(68, 58, 48), Inline = RGB(43, 38, 33),
 		Text = RGB(234, 226, 212), InactiveText = RGB(138, 126, 110), Accent = RGB(214, 108, 48), Element = RGB(48, 42, 36),
@@ -174,6 +179,7 @@ local Themes = {
 	},
 }
 local ThemeOrder = {
+	"Onyx",
 	"Rust Belt", "Quarantine", "Dead of Night",
 	"Blossom", "Afterglow", "Frostbite", "Volt", "Obsidian", "Sakura Drift", "Neon Mirage", "Copper Dust", "Abyss", "Porcelain", "Graphite",
 	"Evergreen", "Crimson", "Lavender Haze", "Lagoon", "Twilight", "Honey", "Matcha", "Slate", "Glacier", "Sandstone",

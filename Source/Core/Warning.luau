@@ -1,19 +1,19 @@
 -- The warning shown before anything else loads: no menu, no hooks, no features exist yet, so this is built from plain
--- instances instead of the menu library. Colors and font match the menu's Slate theme.
+-- instances instead of the menu library. Colors and font match the menu's Onyx theme.
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 local TweenService = game:GetService("TweenService")
 
 local Colors = {
 	Dim = Color3.new(0, 0, 0),
-	Card = Color3.fromRGB(28, 29, 31),
-	Outline = Color3.fromRGB(52, 54, 58),
+	Card = Color3.fromRGB(12, 12, 14),
+	Outline = Color3.fromRGB(46, 46, 50),
 	Text = Color3.fromRGB(236, 237, 240),
 	Inactive = Color3.fromRGB(150, 152, 158),
-	Element = Color3.fromRGB(35, 36, 39),
-	Hovered = Color3.fromRGB(58, 60, 64),
+	Element = Color3.fromRGB(24, 24, 27),
+	Hovered = Color3.fromRGB(48, 48, 54),
 	Danger = Color3.fromRGB(214, 92, 84),
-	Accent = Color3.fromRGB(104, 150, 222),
+	Accent = Color3.fromRGB(196, 198, 206),
 }
 
 local InterFont = "rbxassetid://12187365364" -- the menu's Inter

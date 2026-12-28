@@ -1,33 +1,48 @@
-# Onyx
+<p align="center">
+  <img src="assets/banner.png" alt="Onyx" width="100%">
+</p>
 
-An Apocalypse Rising 2 script: combat, visuals, movement, vehicle and inventory features.
+<p align="center">An Apocalypse Rising 2 script.</p>
 
-Modified from [Citadelle](https://github.com/wis-hh/citadelle) by wis-hh and licensed under the GNU GPL v3, see `LICENSE`.
-Changes (December 2026): removed the anti-cheat guard, the state report rewriting, instant hit, no spread and the
-updater; added a mouse-movement aim assist, aspect ratio and join/leave logs; renamed, resized the menu, added themes.
+## Features
 
-There is no anti-cheat bypass and the script hooks functions the game checks, so expect it to be detected.
+| | |
+| --- | --- |
+| **Combat** | silent aim, ragebot, camera aim, aim assist, hitbox expander, gun options |
+| **Visuals** | player, zombie, loot and vehicle ESP, radar, world and camera options, cosmetics |
+| **Movement** | fly, free cam, driving |
+| **Utility** | inventory tools, spectate, warnings, configs and themes |
+
+## Run
+
+Put `dist/Onyx.luau` in your executor's workspace folder:
+
+```lua
+loadstring(readfile("Onyx.luau"))()
+```
+
+Right Shift opens the menu.
+
+`dist/Onyx_test.luau` also loads outside AR2, where only Aim Assist, aspect ratio and join/leave logs start.
+
+> There is no anti-cheat bypass and the script hooks functions the game checks, so expect it to be detected.
 
 ## Build
 
 ```bash
 rokit install
 cp Pipeline/pcmp.example.json Pipeline/pcmp.json
-lune run Pipeline/Build.luau Pipeline/pcmp.json Debug
+lune run Pipeline/Build.luau Pipeline/pcmp.json All
 ```
-
-The output is `Build/Debug.luau`. A prebuilt copy is in `dist/Onyx.luau`.
 
 ## Layout
 
-| Path | What is there |
+| Path | Contents |
 | --- | --- |
 | `Source/Routes/AR2/Interface` | menu tabs and toggles |
 | `Source/Routes/AR2/Features` | what the toggles do |
 | `Source/Core` | targeting, ballistics, shared setup |
-| `Source/Libraries/Interface.luau` | menu library, `Themes` and `Metrics` near the top |
+| `Source/Libraries` | menu library and themes |
+| `assets` | logo and banner |
 
-## Test build
-
-`dist/Onyx_test.luau` (the `Test` configuration) loads in any game and prints what loaded or failed to the console.
-Only features that do not depend on AR2's modules can be expected to work outside AR2.
+License: [GPL v3](LICENSE). Credits: [NOTICE](NOTICE.md).

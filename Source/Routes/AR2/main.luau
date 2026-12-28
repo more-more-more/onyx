@@ -66,7 +66,13 @@ return function(self)
 		Start("hooks", LoadHooks)
 	end
 
+	-- outside AR2 only these do not need the game's own modules; the rest would error every frame
+	local Standalone = { ["Combat/AimAssist"] = true, ["Visuals/Extras"] = true }
+
 	for _, Module in Modules.Features do
-		Start(`{Module.Category}/{Module.Name}`, Module.Load)
+		local Name = `{Module.Category}/{Module.Name}`
+		if not Game.Missing or Standalone[Name] then
+			Start(Name, Module.Load)
+		end
 	end
 end

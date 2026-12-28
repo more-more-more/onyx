@@ -3,7 +3,7 @@
 
 --[[
     Onyx
-    Modified from Citadelle by wis-hh (https://github.com/wis-hh/citadelle), GNU GPL v3.
+    GNU GPL v3, see LICENSE and NOTICE.md.
 
     @build       __COMPOSER.Insert(__COMPOSER.cfg)
     @version     __COMPOSER.Insert(__COMPOSER.vers)
