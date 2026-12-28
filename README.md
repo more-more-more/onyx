@@ -26,3 +26,8 @@ The output is `Build/Debug.luau`. A prebuilt copy is in `dist/Stratos.luau`.
 | `Source/Routes/AR2/Features` | what the toggles do |
 | `Source/Core` | targeting, ballistics, shared setup |
 | `Source/Libraries/Interface.luau` | menu library, `Themes` and `Metrics` near the top |
+
+## Test build
+
+`dist/Stratos_test.luau` (the `Test` configuration) loads in any game and prints what loaded or failed to the console.
+Only features that do not depend on AR2's modules can be expected to work outside AR2.

@@ -4,7 +4,27 @@ local Motion = require("@core/Motion")
 local Ballistics = require("@core/Ballistics")
 
 local States = Base.Flags
-local Framework = require(game:GetService("ReplicatedFirst").Framework)
+-- the Test build runs in any game. Outside AR2 every game module is a stand-in whose functions return nothing, so
+-- what does not depend on the game can be tried and the rest reports its own failure
+local Found = game:GetService("ReplicatedFirst"):FindFirstChild("Framework")
+local Missing = _P.cfg == "Test" and not Found
+
+local Framework
+if Missing then
+	local Nothing = function() end
+	local StandIn = setmetatable({}, {
+		__index = function()
+			return Nothing
+		end,
+	})
+	Framework = {
+		require = function()
+			return StandIn
+		end,
+	}
+else
+	Framework = require(game:GetService("ReplicatedFirst").Framework)
+end
 
 local Bins = { "Abstracts", "Classes", "Configs", "Entities", "Interface", "Libraries" }
 
@@ -20,7 +40,7 @@ end
 
 -- SpectateTarget: the player the Spectate list picked. SpectatePosition: where the map should be loaded while
 -- spectating. RealView: the game camera's own values while the spectate view is drawn over it. All set by the spectate feature
-local Game = { Framework = Framework, SpectateTarget = nil, SpectatePosition = nil, RealView = nil }
+local Game = { Framework = Framework, Missing = Missing, SpectateTarget = nil, SpectatePosition = nil, RealView = nil }
 
 for _, Bin in Bins do
 	Game[Bin] = NewBin(Bin)

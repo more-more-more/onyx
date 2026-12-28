@@ -14,7 +14,7 @@ local Routes = {
 }
 
 for _, Route in Routes do
-	if Route.UniverseId and Route.UniverseId == game.GameId then
+	if _P.cfg == "Test" or (Route.UniverseId and Route.UniverseId == game.GameId) then
 		-- nothing loads until the character is in the world for the first time, past the game's menus
 		Warning.WaitForCharacter()
 

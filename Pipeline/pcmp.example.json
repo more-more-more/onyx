@@ -30,6 +30,15 @@
 			"darkluaConfig": "Pipeline/.darklua.json",
 			"input": "Source/main.luau",
 			"output": "Build/Release.luau"
+		},
+		{
+			"name": "Test",
+			"promptVersion": false,
+			"promptDeploy": false,
+			"frame": "Pipeline/Frame.luau",
+			"darkluaConfig": "Pipeline/.darklua_debug.json",
+			"input": "Source/main.luau",
+			"output": "Build/Test.luau"
 		}
 	]
 }

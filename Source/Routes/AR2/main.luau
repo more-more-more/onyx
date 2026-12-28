@@ -44,6 +44,9 @@ return function(self)
 	local function Start(Name, Load)
 		local Thread = task.spawn(function()
 			local Ok, Error = xpcall(Load, debug.traceback, self)
+			if Ok and _P.cfg == "Test" then
+				print(`[Stratos test] loaded {Name}`)
+			end
 			if not Ok then
 				warn(`[Stratos] {Name}: {Error}`)
 				Base.Notify("Part of the script failed to load, see the console (F9).", "info")

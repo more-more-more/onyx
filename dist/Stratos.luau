@@ -7,14 +7,14 @@
 
     @build       "Debug"
     @version     "v0.0.0"
-    @generated   "December 28, 2026 at 12:19 AM CST"
+    @generated   "December 28, 2026 at 12:43 AM CST"
 
      Bundled with darklua. This file is generated, do not
      edit it by hand. Change the sources and rebuild.
 --]]
 
 _P = {
-    genDate = "December 28, 2026 at 12:19 AM CST",
+    genDate = "December 28, 2026 at 12:43 AM CST",
     cfg = "Debug",
     vers = "v0.0.0"
 }
@@ -10157,7 +10157,27 @@ local Motion = __DIST.load('h')
 local Ballistics = __DIST.load('i')
 
 local States = Base.Flags
-local Framework = require(game:GetService("ReplicatedFirst").Framework)
+-- the Test build runs in any game. Outside AR2 every game module is a stand-in whose functions return nothing, so
+-- what does not depend on the game can be tried and the rest reports its own failure
+local Found = game:GetService("ReplicatedFirst"):FindFirstChild("Framework")
+local Missing = _P.cfg == "Test" and not Found
+
+local Framework
+if Missing then
+	local Nothing = function() end
+	local StandIn = setmetatable({}, {
+		__index = function()
+			return Nothing
+		end,
+	})
+	Framework = {
+		require = function()
+			return StandIn
+		end,
+	}
+else
+	Framework = require(game:GetService("ReplicatedFirst").Framework)
+end
 
 local Bins = { "Abstracts", "Classes", "Configs", "Entities", "Interface", "Libraries" }
 
@@ -10173,7 +10193,7 @@ end
 
 -- SpectateTarget: the player the Spectate list picked. SpectatePosition: where the map should be loaded while
 -- spectating. RealView: the game camera's own values while the spectate view is drawn over it. All set by the spectate feature
-local Game = { Framework = Framework, SpectateTarget = nil, SpectatePosition = nil, RealView = nil }
+local Game = { Framework = Framework, Missing = Missing, SpectateTarget = nil, SpectatePosition = nil, RealView = nil }
 
 for _, Bin in Bins do
 	Game[Bin] = NewBin(Bin)
@@ -12980,7 +13000,7 @@ return function()
 			FOV = States["Aim/FOV"].Value,
 			Filters = Filters,
 			Mode = "Mouse",
-			Parts = if States["Aim/Head"].Value then { "Head" } else { "UpperTorso" },
+			Parts = if States["Aim/Head"].Value then { "Head" } else { "UpperTorso", "Torso" },
 		}
 
 		-- stay on the current target while it still passes every check
@@ -13002,7 +13022,7 @@ return function()
 
 	local function AimPoint(Character, Part)
 		local Root = Character:FindFirstChild("HumanoidRootPart")
-		if not Root or not States["Aim/Prediction"].Value then
+		if not Root or Game.Missing or not States["Aim/Prediction"].Value then
 			return Part.Position
 		end
 
@@ -20266,6 +20286,9 @@ return function(self)
 	local function Start(Name, Load)
 		local Thread = task.spawn(function()
 			local Ok, Error = xpcall(Load, debug.traceback, self)
+			if Ok and _P.cfg == "Test" then
+				print(`[Stratos test] loaded {Name}`)
+			end
 			if not Ok then
 				warn(`[Stratos] {Name}: {Error}`)
 				Base.Notify("Part of the script failed to load, see the console (F9).", "info")
@@ -20298,7 +20321,7 @@ local Routes = {
 }
 
 for _, Route in Routes do
-	if Route.UniverseId and Route.UniverseId == game.GameId then
+	if _P.cfg == "Test" or (Route.UniverseId and Route.UniverseId == game.GameId) then
 		-- nothing loads until the character is in the world for the first time, past the game's menus
 		Warning.WaitForCharacter()
 

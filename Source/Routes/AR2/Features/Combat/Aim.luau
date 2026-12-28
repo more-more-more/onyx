@@ -43,7 +43,7 @@ return function()
 			FOV = States["Aim/FOV"].Value,
 			Filters = Filters,
 			Mode = "Mouse",
-			Parts = if States["Aim/Head"].Value then { "Head" } else { "UpperTorso" },
+			Parts = if States["Aim/Head"].Value then { "Head" } else { "UpperTorso", "Torso" },
 		}
 
 		-- stay on the current target while it still passes every check
@@ -65,7 +65,7 @@ return function()
 
 	local function AimPoint(Character, Part)
 		local Root = Character:FindFirstChild("HumanoidRootPart")
-		if not Root or not States["Aim/Prediction"].Value then
+		if not Root or Game.Missing or not States["Aim/Prediction"].Value then
 			return Part.Position
 		end
 
