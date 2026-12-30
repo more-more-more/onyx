@@ -1,4 +1,5 @@
 local Support = require("@core/Support")
+require("@core/Protect")
 
 if Support.Files and not isfolder("Onyx") then
 	makefolder("Onyx")

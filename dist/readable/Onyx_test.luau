@@ -11,7 +11,7 @@
 _P = {
 	cfg = "Test",
 	vers = "v1.0.0",
-	genDate = "2026-12-28 01:58 UTC",
+	genDate = "2026-12-30 06:16 UTC",
 }
 
 type Filter__DARKLUA_TYPE_a = (Player: Player?, Character: Model, Part: BasePart) -> boolean
@@ -458,15 +458,95 @@ do
 		return Support
 	end
 	function OnyxBundle.c()
+		--[[
+	Passive, external-only hardening. No kernel hooks, no client memory writes — Byfron reads the client from
+	outside, so this only cleans what *our own* process leaves lying around for anything watching usermode:
+	the global table, our thread's identity, and reference equality on the instances we hold.
+
+	Runs once, as early as Base loads. Nothing here is a toggle: it is cheap, has no gameplay effect, and turning
+	it off would only make the script easier to fingerprint.
+]]
+
+		local Support = OnyxBundle.load("b")
+
+		local Protect = {}
+
+		-- cloneref gives back a different reference to the same instance: table.find/rawequal against a stored LocalPlayer
+		-- or Camera reference no longer matches ours. Falls back to the plain instance where the executor lacks cloneref.
+		function Protect.Ref<T>(Instance: T): T
+			if typeof(cloneref) == "function" then
+				local Ok, Cloned = pcall(cloneref, Instance :: any)
+				if Ok then
+					return Cloned
+				end
+			end
+			return Instance
+		end
+
+		-- getgenv() is the first place a scanner looks for a loader's leftovers. Anything Onyx puts there (its folder guard,
+		-- icon cache, Support probes) is removed once Base has read it, so enumerating the global table afterward finds
+		-- nothing with our name on it.
+		local function ScrubGenv()
+			if typeof(getgenv) ~= "function" then
+				return
+			end
+
+			local Ok, Env = pcall(getgenv)
+			if not Ok or typeof(Env) ~= "table" then
+				return
+			end
+
+			for Key in Env do
+				if typeof(Key) == "string" and string.find(string.lower(Key), "onyx", 1, true) then
+					Env[Key] = nil
+				end
+			end
+		end
+
+		-- a script run from the executor's console usually sits at a thread identity (8, or whatever the executor uses for
+		-- its own console) that no ordinary LocalScript ever has. Dropping to identity 2 for the rest of this thread's life
+		-- makes getthreadidentity() in any code that checks it read the same as a game LocalScript. Restored on unload is
+		-- pointless (the thread is gone with the script), so this is one-way.
+		local function LowerIdentity()
+			if typeof(setthreadidentity) ~= "function" or typeof(getthreadidentity) ~= "function" then
+				return
+			end
+
+			local Ok, Current = pcall(getthreadidentity)
+			if Ok and Current and Current > 2 then
+				pcall(setthreadidentity, 2)
+			end
+		end
+
+		-- print/warn land in the dev console and, on some executors, a log file an anti-cheat's own scanner can read after
+		-- the fact. Debug builds (Test/FullTest) keep them so the Pipeline test output still shows; a Release build only
+		-- speaks through the menu's own Notify.
+		function Protect.Quiet(): (typeof(print), typeof(warn))
+			if _P.cfg == "Test" or _P.cfg == "FullTest" then
+				return print, warn
+			end
+			return function() end, function() end
+		end
+
+		function Protect.Init()
+			pcall(LowerIdentity)
+			pcall(ScrubGenv)
+		end
+
+		Protect.Init()
+
+		return Protect
+	end
+	function OnyxBundle.d()
 		-- Values that change while the menu runs and that several modules read. Always read them through State: a copy taken when
 		-- a module loads would go stale.
 
 		return {}
 	end
-	function OnyxBundle.d()
+	function OnyxBundle.e()
 		-- Sizes, colours and fonts
 
-		local State = OnyxBundle.load("c")
+		local State = OnyxBundle.load("d")
 
 		local INTER = "rbxassetid://12187365364"
 		local RGB = Color3.fromRGB
@@ -920,13 +1000,13 @@ do
 			Current = Current,
 		}
 	end
-	function OnyxBundle.e()
+	function OnyxBundle.f()
 		-- One render-step loop driving springs. Retargeting keeps the velocity, so an interrupted motion stays continuous
 
 		local UserInputService = game:GetService("UserInputService")
 		local RunService = game:GetService("RunService")
 
-		local State = OnyxBundle.load("c")
+		local State = OnyxBundle.load("d")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -1173,12 +1253,12 @@ do
 			EnsureLoop = EnsureLoop,
 		}
 	end
-	function OnyxBundle.f()
+	function OnyxBundle.g()
 		-- Instances whose colours and text follow the theme
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -1452,10 +1532,10 @@ do
 			CenteredLabel = CenteredLabel,
 		}
 	end
-	function OnyxBundle.g()
+	function OnyxBundle.h()
 		-- Icons drawn from frames: { shape, x, y, w, h, radius, rotation }
 
-		local Render = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -1690,13 +1770,13 @@ do
 			MakeLogo = MakeLogo,
 		}
 	end
-	function OnyxBundle.h()
+	function OnyxBundle.i()
 		-- A text field whose letters animate as they are typed
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -2052,11 +2132,11 @@ do
 			AnimatedInput = AnimatedInput,
 		}
 	end
-	function OnyxBundle.i()
+	function OnyxBundle.j()
 		-- Gradients, and drop shadows where the client has UIShadow
 
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
 
 		local Offset = UDim2.fromOffset
 		local Current = Theme.Current
@@ -2107,13 +2187,13 @@ do
 			AddShadow = AddShadow,
 		}
 	end
-	function OnyxBundle.j()
+	function OnyxBundle.k()
 		-- Mouse position, dragging and hovering
 
 		local UserInputService = game:GetService("UserInputService")
 
-		local State = OnyxBundle.load("c")
-		local Animator = OnyxBundle.load("e")
+		local State = OnyxBundle.load("d")
+		local Animator = OnyxBundle.load("f")
 
 		local Jobs = Animator.Jobs
 
@@ -2278,15 +2358,15 @@ do
 			Hoverable = Hoverable,
 		}
 	end
-	function OnyxBundle.k()
+	function OnyxBundle.l()
 		-- Classes and the small controls the elements share
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local TextInput = OnyxBundle.load("h")
-		local Shading = OnyxBundle.load("i")
-		local Pointer = OnyxBundle.load("j")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local TextInput = OnyxBundle.load("i")
+		local Shading = OnyxBundle.load("j")
+		local Pointer = OnyxBundle.load("k")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -2468,14 +2548,14 @@ do
 			MakeEditable = MakeEditable,
 		}
 	end
-	function OnyxBundle.l()
+	function OnyxBundle.m()
 		-- How columns and sections stack their items
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local IconSet = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local IconSet = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -2638,7 +2718,7 @@ do
 
 		return nil
 	end
-	function OnyxBundle.m()
+	function OnyxBundle.n()
 		-- Change listeners and flags
 
 		local function Fire(Callback, ...)
@@ -2727,13 +2807,13 @@ do
 			ClaimFlag = ClaimFlag,
 		}
 	end
-	function OnyxBundle.n()
+	function OnyxBundle.o()
 		-- Keybind and colour controls at the end of a row
 
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Events = OnyxBundle.load("m")
-		local Controls = OnyxBundle.load("k")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Events = OnyxBundle.load("n")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -3015,14 +3095,14 @@ do
 			AddDescription = AddDescription,
 		}
 	end
-	function OnyxBundle.o()
+	function OnyxBundle.p()
 		-- Fades a whole group of instances at once
 
 		local UserInputService = game:GetService("UserInputService")
 
-		local State = OnyxBundle.load("c")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
+		local State = OnyxBundle.load("d")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -3259,17 +3339,17 @@ do
 			NewGroupFader = NewGroupFader,
 		}
 	end
-	function OnyxBundle.p()
+	function OnyxBundle.q()
 		-- The settings panel behind an element's gear
 
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -3450,16 +3530,16 @@ do
 			ElementPanel = ElementPanel,
 		}
 	end
-	function OnyxBundle.q()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local RenderModule = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Panel = OnyxBundle.load("p")
+	function OnyxBundle.r()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local RenderModule = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Panel = OnyxBundle.load("q")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -3616,14 +3696,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.r()
+	function OnyxBundle.s()
 		-- Label, divider, and the rows that hold only a keybind or a colour
 
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Panel = OnyxBundle.load("p")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Panel = OnyxBundle.load("q")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -3725,17 +3805,17 @@ do
 
 		return nil
 	end
-	function OnyxBundle.s()
+	function OnyxBundle.t()
 		-- Slider and range slider
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local RenderModule = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local RenderModule = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -3990,15 +4070,15 @@ do
 			TrackWidth = TrackWidth,
 		}
 	end
-	function OnyxBundle.t()
+	function OnyxBundle.u()
 		-- A number with buttons to step it
 
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -4144,16 +4224,16 @@ do
 
 		return nil
 	end
-	function OnyxBundle.u()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+	function OnyxBundle.v()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -4529,17 +4609,17 @@ do
 			BuildDropdown = BuildDropdown,
 		}
 	end
-	function OnyxBundle.v()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Slider = OnyxBundle.load("s")
-		local Dropdown = OnyxBundle.load("u")
+	function OnyxBundle.w()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Slider = OnyxBundle.load("t")
+		local Dropdown = OnyxBundle.load("v")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -4817,14 +4897,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.w()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Controls = OnyxBundle.load("k")
-		local Slider = OnyxBundle.load("s")
+	function OnyxBundle.x()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Controls = OnyxBundle.load("l")
+		local Slider = OnyxBundle.load("t")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -4967,14 +5047,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.x()
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local TextInput = OnyxBundle.load("h")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+	function OnyxBundle.y()
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local TextInput = OnyxBundle.load("i")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -5036,13 +5116,13 @@ do
 
 		return nil
 	end
-	function OnyxBundle.y()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
+	function OnyxBundle.z()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -5149,12 +5229,12 @@ do
 
 		return nil
 	end
-	function OnyxBundle.z()
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
+	function OnyxBundle.A()
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -5376,11 +5456,11 @@ do
 
 		return nil
 	end
-	function OnyxBundle.A()
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+	function OnyxBundle.B()
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -5438,17 +5518,17 @@ do
 
 		return nil
 	end
-	function OnyxBundle.B()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local RenderModule = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Slider = OnyxBundle.load("s")
-		local Dropdown = OnyxBundle.load("u")
+	function OnyxBundle.C()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local RenderModule = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Slider = OnyxBundle.load("t")
+		local Dropdown = OnyxBundle.load("v")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -5628,10 +5708,10 @@ do
 
 		return nil
 	end
-	function OnyxBundle.C()
+	function OnyxBundle.D()
 		local Players = game:GetService("Players")
 
-		local Controls = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
 
 		local Section = Controls.Section
 
@@ -5720,19 +5800,19 @@ do
 
 		return nil
 	end
-	function OnyxBundle.D()
+	function OnyxBundle.E()
 		local Players = game:GetService("Players")
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local TextInput = OnyxBundle.load("h")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Slider = OnyxBundle.load("s")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local TextInput = OnyxBundle.load("i")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Slider = OnyxBundle.load("t")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -6375,13 +6455,13 @@ do
 
 		return nil
 	end
-	function OnyxBundle.E()
+	function OnyxBundle.F()
 		-- Several elements side by side
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Controls = OnyxBundle.load("k")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Controls = OnyxBundle.load("l")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -6522,17 +6602,17 @@ do
 
 		return nil
 	end
-	function OnyxBundle.F()
+	function OnyxBundle.G()
 		-- DependsOn, Tooltip, Locked, Needs and Warning, which every element accepts
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Dropdown = OnyxBundle.load("u")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Dropdown = OnyxBundle.load("v")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -6930,16 +7010,16 @@ do
 			ApplyLock = ApplyLock,
 		}
 	end
-	function OnyxBundle.G()
+	function OnyxBundle.H()
 		-- Moving a section by its header
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Controls = OnyxBundle.load("k")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -7093,7 +7173,7 @@ do
 
 		return nil
 	end
-	function OnyxBundle.H()
+	function OnyxBundle.I()
 		-- The character shown in the ESP preview
 
 		-- The character drawn in the preview: a copy of your own, stood straight, or a plain blocky one when there is none.
@@ -7439,18 +7519,18 @@ do
 
 		return PreviewRig
 	end
-	function OnyxBundle.I()
+	function OnyxBundle.J()
 		local Players = game:GetService("Players")
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
-		local Slider = OnyxBundle.load("s")
-		local PreviewRig = OnyxBundle.load("H")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
+		local Slider = OnyxBundle.load("t")
+		local PreviewRig = OnyxBundle.load("I")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -8176,20 +8256,20 @@ do
 
 		return nil
 	end
-	function OnyxBundle.J()
+	function OnyxBundle.K()
 		-- Categories, tabs and sections
 
 		local Players = game:GetService("Players")
 		local UserInputService = game:GetService("UserInputService")
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
-		local Inline = OnyxBundle.load("n")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
+		local Inline = OnyxBundle.load("o")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -8647,13 +8727,13 @@ do
 			GuiParent = GuiParent,
 		}
 	end
-	function OnyxBundle.K()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
+	function OnyxBundle.L()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
 
 		local Offset = UDim2.fromOffset
 		local RGB = Color3.fromRGB
@@ -8789,13 +8869,13 @@ do
 
 		return nil
 	end
-	function OnyxBundle.L()
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Controls = OnyxBundle.load("k")
+	function OnyxBundle.M()
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Offset = UDim2.fromOffset
@@ -8879,16 +8959,16 @@ do
 
 		return nil
 	end
-	function OnyxBundle.M()
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Fading = OnyxBundle.load("o")
-		local Controls = OnyxBundle.load("k")
+	function OnyxBundle.N()
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Fading = OnyxBundle.load("p")
+		local Controls = OnyxBundle.load("l")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -9162,14 +9242,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.N()
+	function OnyxBundle.O()
 		-- Theme, font and casing changes
 
-		local State = OnyxBundle.load("c")
-		local ThemeModule = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Controls = OnyxBundle.load("k")
+		local State = OnyxBundle.load("d")
+		local ThemeModule = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Controls = OnyxBundle.load("l")
 
 		local Themes, Fonts, Current = ThemeModule.Themes, ThemeModule.Fonts, ThemeModule.Current
 		local Snap = Animator.Snap
@@ -9328,14 +9408,14 @@ do
 			PreloadFont = PreloadFont,
 		}
 	end
-	function OnyxBundle.O()
+	function OnyxBundle.P()
 		-- Popups, settings panels and key binding
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Pointer = OnyxBundle.load("j")
-		local Controls = OnyxBundle.load("k")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Pointer = OnyxBundle.load("k")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Offset = UDim2.fromOffset
@@ -9550,17 +9630,17 @@ do
 
 		return nil
 	end
-	function OnyxBundle.P()
+	function OnyxBundle.Q()
 		-- Dragging and resizing the window
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Pointer = OnyxBundle.load("j")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Pointer = OnyxBundle.load("k")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -9802,19 +9882,19 @@ do
 			EvenClamp = EvenClamp,
 		}
 	end
-	function OnyxBundle.Q()
+	function OnyxBundle.R()
 		-- The keybind menu and the colour picker
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local ControlsModule = OnyxBundle.load("k")
-		local Dropdown = OnyxBundle.load("u")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local ControlsModule = OnyxBundle.load("l")
+		local Dropdown = OnyxBundle.load("v")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -10139,18 +10219,18 @@ do
 
 		return nil
 	end
-	function OnyxBundle.R()
+	function OnyxBundle.S()
 		local UserInputService = game:GetService("UserInputService")
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local TextInput = OnyxBundle.load("h")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local TextInput = OnyxBundle.load("i")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -10777,9 +10857,9 @@ do
 
 		return nil
 	end
-	function OnyxBundle.S()
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
+	function OnyxBundle.T()
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
 
 		local MakeLogo = Icons.MakeLogo
 		local Window = Controls.Window
@@ -10829,14 +10909,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.T()
+	function OnyxBundle.U()
 		-- Saving and loading configs
 
 		local HttpService = game:GetService("HttpService")
 
-		local State = OnyxBundle.load("c")
-		local Events = OnyxBundle.load("m")
-		local Controls = OnyxBundle.load("k")
+		local State = OnyxBundle.load("d")
+		local Events = OnyxBundle.load("n")
+		local Controls = OnyxBundle.load("l")
 
 		local NewListener = Events.NewListener
 		local Window = Controls.Window
@@ -11068,14 +11148,14 @@ do
 			WriteAutoload = WriteAutoload,
 		}
 	end
-	function OnyxBundle.U()
+	function OnyxBundle.V()
 		-- Where the overlays were left, and the favourites file
 
 		local HttpService = game:GetService("HttpService")
 
-		local State = OnyxBundle.load("c")
-		local Controls = OnyxBundle.load("k")
-		local Configs = OnyxBundle.load("T")
+		local State = OnyxBundle.load("d")
+		local Controls = OnyxBundle.load("l")
+		local Configs = OnyxBundle.load("U")
 
 		local Window = Controls.Window
 		local EnsureFolder = Configs.EnsureFolder
@@ -11167,14 +11247,14 @@ do
 			FavouritesStore = FavouritesStore,
 		}
 	end
-	function OnyxBundle.V()
+	function OnyxBundle.W()
 		-- Configs as text that can be pasted
 
 		local HttpService = game:GetService("HttpService")
 
-		local ThemeModule = OnyxBundle.load("d")
-		local Controls = OnyxBundle.load("k")
-		local Configs = OnyxBundle.load("T")
+		local ThemeModule = OnyxBundle.load("e")
+		local Controls = OnyxBundle.load("l")
+		local Configs = OnyxBundle.load("U")
 
 		local Themes = ThemeModule.Themes
 		local Window = Controls.Window
@@ -11526,19 +11606,19 @@ do
 			RestoreFrom = RestoreFrom,
 		}
 	end
-	function OnyxBundle.W()
+	function OnyxBundle.X()
 		-- Favourites and the right-click menu of an element
 
-		local Theme = OnyxBundle.load("d")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local ControlsModule = OnyxBundle.load("k")
-		local Places = OnyxBundle.load("U")
-		local Share = OnyxBundle.load("V")
+		local Theme = OnyxBundle.load("e")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local ControlsModule = OnyxBundle.load("l")
+		local Places = OnyxBundle.load("V")
+		local Share = OnyxBundle.load("W")
 
 		local Vec2 = Vector2.new
 		local Offset = UDim2.fromOffset
@@ -12037,14 +12117,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.X()
+	function OnyxBundle.Y()
 		local HttpService = game:GetService("HttpService")
 
-		local State = OnyxBundle.load("c")
-		local Render = OnyxBundle.load("f")
-		local Controls = OnyxBundle.load("k")
-		local OptionsModule = OnyxBundle.load("F")
-		local Configs = OnyxBundle.load("T")
+		local State = OnyxBundle.load("d")
+		local Render = OnyxBundle.load("g")
+		local Controls = OnyxBundle.load("l")
+		local OptionsModule = OnyxBundle.load("G")
+		local Configs = OnyxBundle.load("U")
 
 		local Forget = Render.Forget
 		local Window = Controls.Window
@@ -12569,11 +12649,11 @@ do
 			RunCleanup = RunCleanup,
 		}
 	end
-	function OnyxBundle.Y()
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Controls = OnyxBundle.load("k")
-		local Configs = OnyxBundle.load("T")
+	function OnyxBundle.Z()
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Controls = OnyxBundle.load("l")
+		local Configs = OnyxBundle.load("U")
 
 		local ThemeOrder, ThemeKeys, Casings, Fonts, FontOrder, WeightOrder =
 			Theme.ThemeOrder, Theme.ThemeKeys, Theme.Casings, Theme.Fonts, Theme.FontOrder, Theme.WeightOrder
@@ -12840,16 +12920,14 @@ do
 
 		return nil
 	end
-	function OnyxBundle.Z()
-		-- Watermark, hotkey list, feed, panels and cards
-
+	function OnyxBundle._() -- Watermark, hotkey list, feed, panels and cards
 		local Players = game:GetService("Players")
 
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
 
 		local Dim2 = UDim2.new
 		local Offset = UDim2.fromOffset
@@ -13394,11 +13472,12 @@ do
 
 		return nil
 	end
-	function OnyxBundle._() -- The menu library: start with Library.new
+	function OnyxBundle.aa()
+		-- The menu library: start with Library.new
+
 		local UserInputService = game:GetService("UserInputService")
-		OnyxBundle.load("l")
-		OnyxBundle.load("n")
-		OnyxBundle.load("p")
+		OnyxBundle.load("m")
+		OnyxBundle.load("o")
 		OnyxBundle.load("q")
 		OnyxBundle.load("r")
 		OnyxBundle.load("s")
@@ -13435,24 +13514,25 @@ do
 		OnyxBundle.load("X")
 		OnyxBundle.load("Y")
 		OnyxBundle.load("Z")
+		OnyxBundle.load("_")
 
-		local State = OnyxBundle.load("c")
-		local Theme = OnyxBundle.load("d")
-		local Animator = OnyxBundle.load("e")
-		local Render = OnyxBundle.load("f")
-		local Shading = OnyxBundle.load("i")
-		local Events = OnyxBundle.load("m")
-		local Pointer = OnyxBundle.load("j")
-		local Fader = OnyxBundle.load("o")
-		local Icons = OnyxBundle.load("g")
-		local Controls = OnyxBundle.load("k")
-		local OptionsModule = OnyxBundle.load("F")
-		local Tabs = OnyxBundle.load("J")
-		local Appearance = OnyxBundle.load("N")
-		local Resize = OnyxBundle.load("P")
-		local Configs = OnyxBundle.load("T")
-		local Places = OnyxBundle.load("U")
-		local PluginsModule = OnyxBundle.load("X")
+		local State = OnyxBundle.load("d")
+		local Theme = OnyxBundle.load("e")
+		local Animator = OnyxBundle.load("f")
+		local Render = OnyxBundle.load("g")
+		local Shading = OnyxBundle.load("j")
+		local Events = OnyxBundle.load("n")
+		local Pointer = OnyxBundle.load("k")
+		local Fader = OnyxBundle.load("p")
+		local Icons = OnyxBundle.load("h")
+		local Controls = OnyxBundle.load("l")
+		local OptionsModule = OnyxBundle.load("G")
+		local Tabs = OnyxBundle.load("K")
+		local Appearance = OnyxBundle.load("O")
+		local Resize = OnyxBundle.load("Q")
+		local Configs = OnyxBundle.load("U")
+		local Places = OnyxBundle.load("V")
+		local PluginsModule = OnyxBundle.load("Y")
 
 		local Vec2 = Vector2.new
 		local Dim2 = UDim2.new
@@ -14139,8 +14219,9 @@ do
 
 		return Library
 	end
-	function OnyxBundle.aa()
+	function OnyxBundle.ab()
 		local Support = OnyxBundle.load("b")
+		OnyxBundle.load("c")
 
 		if Support.Files and not isfolder("Onyx") then
 			makefolder("Onyx")
@@ -14157,7 +14238,7 @@ do
 			end
 		end
 
-		local Interface = OnyxBundle.load("_")
+		local Interface = OnyxBundle.load("aa")
 
 		-- the version is typed in when a Beta or Release is built (Pipeline/Build.luau), other builds carry none
 		local Version = _P.vers
@@ -14259,8 +14340,8 @@ do
 
 		return Base
 	end
-	function OnyxBundle.ab()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.ac()
+		local Base = OnyxBundle.load("ab")
 
 		-- the player list's marks are kept on their own, so that loading a config never changes who is on the list
 		local Marked = "Onyx/players.json"
@@ -14405,12 +14486,12 @@ do
 			end
 		end
 	end
-	function OnyxBundle.ac()
+	function OnyxBundle.ad()
 		-- tracks threads, connections and drawings so they are all released on cleanup
 
 		local Tracker = { Threads = {}, Drawings = {}, Connections = {} }
 
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 
 		function Tracker.NewThread(Callback, ...)
 			local Thread = task.spawn(Callback, ...)
@@ -14462,7 +14543,7 @@ do
 
 		return Tracker
 	end
-	function OnyxBundle.ad()
+	function OnyxBundle.ae()
 		local Targeting = {}
 
 		local Players = game:GetService("Players")
@@ -14723,7 +14804,7 @@ do
 
 		return Targeting
 	end
-	function OnyxBundle.ae()
+	function OnyxBundle.af()
 		-- works out how fast things are moving by watching where they are every frame
 		-- replicated characters are moved by setting their position, so their physics velocity can't be trusted
 
@@ -14830,7 +14911,7 @@ do
 
 		return Motion
 	end
-	function OnyxBundle.af()
+	function OnyxBundle.ag()
 		-- bullet flight maths, game agnostic
 
 		local Ballistics = {}
@@ -14897,7 +14978,7 @@ do
 
 		return Ballistics
 	end
-	function OnyxBundle.ag()
+	function OnyxBundle.ah()
 		local Players = game:GetService("Players")
 
 		-- AR2 keeps its characters, zombies and vehicles in folders of workspace. Outside it these lists answer like those
@@ -15015,11 +15096,11 @@ do
 			return Lists[Name]
 		end
 	end
-	function OnyxBundle.ah()
+	function OnyxBundle.ai()
 		local Players = game:GetService("Players")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Folders = OnyxBundle.load("ag")
+		local Base = OnyxBundle.load("ab")
+		local Folders = OnyxBundle.load("ah")
 
 		-- Stands in for AR2's own modules in any other game. What the features read from them is answered from plain Roblox:
 		-- your character, the camera, teams and tools. Everything else is a function that returns nothing.
@@ -15242,18 +15323,18 @@ do
 			end,
 		}
 	end
-	function OnyxBundle.ai()
-		local Base = OnyxBundle.load("aa")
-		local Targeting = OnyxBundle.load("ad")
-		local Motion = OnyxBundle.load("ae")
-		local Ballistics = OnyxBundle.load("af")
+	function OnyxBundle.aj()
+		local Base = OnyxBundle.load("ab")
+		local Targeting = OnyxBundle.load("ae")
+		local Motion = OnyxBundle.load("af")
+		local Ballistics = OnyxBundle.load("ag")
 
 		local States = Base.Flags
 		local Found = game:GetService("ReplicatedFirst"):FindFirstChild("Framework")
 
 		-- the test builds run in any game, and have a stand-in for AR2's modules where there are none
 		local Missing = (_P.cfg == "Test" or _P.cfg == "FullTest") and not Found
-		local Framework = if Missing then OnyxBundle.load("ah") else require(Found)
+		local Framework = if Missing then OnyxBundle.load("ai") else require(Found)
 
 		local Bins = { "Abstracts", "Classes", "Configs", "Entities", "Interface", "Libraries" }
 
@@ -16080,14 +16161,14 @@ do
 
 		return (Game :: any) :: Game
 	end
-	function OnyxBundle.aj()
+	function OnyxBundle.ak()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local GuiService = game:GetService("GuiService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Targeting = OnyxBundle.load("ad")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Targeting = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -16809,10 +16890,10 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.ak()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.al()
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Game = OnyxBundle.load("ai")
+		local Game = OnyxBundle.load("aj")
 
 		return function()
 			local Tab = Base.Window:Tab({
@@ -17055,7 +17136,7 @@ do
 			end
 		end
 	end
-	function OnyxBundle.al()
+	function OnyxBundle.am()
 		--[[
 	The executor's immediate drawing (DrawingImmediate), or for an executor without it the same calls done with drawing
 	objects (Drawing.new). Nil when the executor can draw neither way.
@@ -17076,7 +17157,7 @@ do
 		end
 
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 
 		local Immediate = { Fonts = Drawing.Fonts }
 
@@ -17287,16 +17368,16 @@ do
 
 		return Immediate
 	end
-	function OnyxBundle.am()
+	function OnyxBundle.an()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local GuiService = game:GetService("GuiService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Targeting = OnyxBundle.load("ad")
-		local Ballistics = OnyxBundle.load("af")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Targeting = OnyxBundle.load("ae")
+		local Ballistics = OnyxBundle.load("ag")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -17305,7 +17386,7 @@ do
 		local MaxPitch = math.rad(80) -- the game clamps its pitch to this
 		local AimPriority = 9 -- the game's camera steps at render priority 10, the angles are changed just before it
 
-		local Immediate = OnyxBundle.load("al")
+		local Immediate = OnyxBundle.load("am")
 		local PaintLayer = 3
 
 		-- The game's character camera is a module that writes Camera.CFrame itself every frame, from a table { Pitch, Yaw }
@@ -18020,8 +18101,8 @@ do
 			end
 		end
 	end
-	function OnyxBundle.an()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.ao()
+		local Base = OnyxBundle.load("ab")
 
 		return function()
 			local Tab = Base.Window:Tab({
@@ -18321,14 +18402,14 @@ do
 			end
 		end
 	end
-	function OnyxBundle.ao()
+	function OnyxBundle.ap()
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Targeting = OnyxBundle.load("ad")
-		local Ballistics = OnyxBundle.load("af")
-		local Motion = OnyxBundle.load("ae")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Targeting = OnyxBundle.load("ae")
+		local Ballistics = OnyxBundle.load("ag")
+		local Motion = OnyxBundle.load("af")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local BindName = "Onyx Throw Aim"
@@ -18511,15 +18592,15 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.ap()
+	function OnyxBundle.aq()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local GuiService = game:GetService("GuiService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local AllModes = { "Semiautomatic", "Burst", "Automatic" }
@@ -19780,14 +19861,14 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aq()
+	function OnyxBundle.ar()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
-		local Targeting = OnyxBundle.load("ad")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
+		local Targeting = OnyxBundle.load("ae")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -20180,11 +20261,11 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.ar()
+	function OnyxBundle.as()
 		local HttpService = game:GetService("HttpService")
 
-		local Base = OnyxBundle.load("aa")
-		local Targeting = OnyxBundle.load("ad")
+		local Base = OnyxBundle.load("ab")
+		local Targeting = OnyxBundle.load("ae")
 
 		-- the player list's marks are kept on their own, so that loading a config never changes who is on the list
 		local Marked = "Onyx/players.json"
@@ -20340,14 +20421,14 @@ do
 			end
 		end
 	end
-	function OnyxBundle.as()
+	function OnyxBundle.at()
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
-		local Targeting = OnyxBundle.load("ad")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
+		local Targeting = OnyxBundle.load("ae")
 		local States = Base.Flags
 
 		return function(self)
@@ -20495,8 +20576,8 @@ do
 			end
 		end
 	end
-	function OnyxBundle.at()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.au()
+		local Base = OnyxBundle.load("ab")
 
 		return function()
 			local Tab = Base.Window:Tab({
@@ -20559,14 +20640,14 @@ do
 			end
 		end
 	end
-	function OnyxBundle.au()
+	function OnyxBundle.av()
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
-		local Targeting = OnyxBundle.load("ad")
-		local Motion = OnyxBundle.load("ae")
-		local Ballistics = OnyxBundle.load("af")
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
+		local Targeting = OnyxBundle.load("ae")
+		local Motion = OnyxBundle.load("af")
+		local Ballistics = OnyxBundle.load("ag")
 		local States = Base.Flags
 
 		return function()
@@ -20726,8 +20807,8 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.av()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aw()
+		local Base = OnyxBundle.load("ab")
 
 		-- Read by Tabs/Players/Esp.luau. The Style section is also used by the zombie, loot and vehicle ESP (Core/Esp).
 		-- No armor bar: the client is never sent other players' armor.
@@ -21125,7 +21206,7 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aw()
+	function OnyxBundle.ax()
 		--[[
 	The ESP drawn with interface objects instead of drawing calls, for the ScreenGui ESP option. It takes the same calls
 	as the kit in Core/Esp and follows the CS:GO cheats' own ESP (Neverlose, gamesense): sharp one pixel boxes between two
@@ -21144,7 +21225,7 @@ do
 		local RunService = game:GetService("RunService")
 		local TextService = game:GetService("TextService")
 
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 
 		local White, Black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 		local Red = Color3.fromRGB(255, 40, 40)
@@ -22039,7 +22120,7 @@ do
 			return Gui
 		end
 	end
-	function OnyxBundle.ax()
+	function OnyxBundle.ay()
 		--[[
 	The drawing kit shared by the player, zombie, loot and vehicle ESP, in the classic shooter style: one pixel lines
 	with a black edge and plain outlined text, nothing behind it. Boxes, arrows and loot marks have a soft glow, the box
@@ -22085,7 +22166,7 @@ do
 		}
 
 		return function(States, OnCleanup, Layer)
-			local Immediate = OnyxBundle.load("al")
+			local Immediate = OnyxBundle.load("am")
 			local Fonts = (Immediate and Immediate.Fonts) or (Drawing and Drawing.Fonts) or {}
 
 			local Kit = {
@@ -22163,7 +22244,7 @@ do
 				UsingGui = Want
 
 				if Want then
-					Gui = Gui or OnyxBundle.load("aw")(Layer, OnCleanup)
+					Gui = Gui or OnyxBundle.load("ax")(Layer, OnCleanup)
 					for _, Name in Pieces do
 						Drawn[Name] = Drawn[Name] or Kit[Name]
 						Kit[Name] = Gui[Name]
@@ -22517,15 +22598,15 @@ do
 			return Kit
 		end
 	end
-	function OnyxBundle.ay()
+	function OnyxBundle.az()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Esp = OnyxBundle.load("ax")
-		local Game = OnyxBundle.load("ai")
-		local Targeting = OnyxBundle.load("ad")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Esp = OnyxBundle.load("ay")
+		local Game = OnyxBundle.load("aj")
+		local Targeting = OnyxBundle.load("ae")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -23768,14 +23849,14 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.az()
+	function OnyxBundle.aA()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Targeting = OnyxBundle.load("ad")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Targeting = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -24153,9 +24234,9 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aA()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.aB()
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		-- What kind of zombie a model is, from its config (picked by the model's name): the tags the game's pointer label shows
@@ -24240,9 +24321,9 @@ do
 
 		return ZombieKinds
 	end
-	function OnyxBundle.aB()
-		local Base = OnyxBundle.load("aa")
-		local ZombieKinds = OnyxBundle.load("aA")
+	function OnyxBundle.aC()
+		local Base = OnyxBundle.load("ab")
+		local ZombieKinds = OnyxBundle.load("aB")
 
 		-- Read by Tabs/Zombies/Esp.luau. The text settings come from the Players tab's Style section.
 		-- No health bar: zombies have no Humanoid (they animate through an AnimationController) and the game sends no zombie
@@ -24528,15 +24609,15 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aC()
+	function OnyxBundle.aD()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Esp = OnyxBundle.load("ax")
-		local Game = OnyxBundle.load("ai")
-		local ZombieKinds = OnyxBundle.load("aA")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Esp = OnyxBundle.load("ay")
+		local Game = OnyxBundle.load("aj")
+		local ZombieKinds = OnyxBundle.load("aB")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -25564,8 +25645,8 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aD()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aE()
+		local Base = OnyxBundle.load("ab")
 
 		-- Read by Tabs/Loot/Esp.luau. Rarity and category come from the game's item data (RareItem, SpecialItem,
 		-- LegacyItem and EventItem marks, and the item Type). Containers are left out of the filters: the game only learns
@@ -25681,15 +25762,15 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aE()
+	function OnyxBundle.aF()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CollectionService = game:GetService("CollectionService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Esp = OnyxBundle.load("ax")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Esp = OnyxBundle.load("ay")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -26438,8 +26519,8 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.aF()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aG()
+		local Base = OnyxBundle.load("ab")
 
 		-- Read by Tabs/World/Lighting.luau (lighting and the field of view) and Tabs/Movement/FlyAndTeleport.luau (third person).
 		-- No weather option: the client has no rain, snow or weather code. No foliage option: the map is built from parts and
@@ -26848,13 +26929,13 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aG()
+	function OnyxBundle.aH()
 		local RunService = game:GetService("RunService")
 		local Lighting = game:GetService("Lighting")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local White = Color3.new(1, 1, 1)
@@ -27491,10 +27572,10 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aH()
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.aI()
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		return function()
@@ -27535,16 +27616,16 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aI()
+	function OnyxBundle.aJ()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local UserInputService = game:GetService("UserInputService")
 		local GuiService = game:GetService("GuiService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Targeting = OnyxBundle.load("ad")
-		local Game = OnyxBundle.load("ai")
-		local ZombieKinds = OnyxBundle.load("aA")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Targeting = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("aj")
+		local ZombieKinds = OnyxBundle.load("aB")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -28035,15 +28116,15 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aJ()
+	function OnyxBundle.aK()
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Esp = OnyxBundle.load("ax")
-		local Targeting = OnyxBundle.load("ad")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Esp = OnyxBundle.load("ay")
+		local Targeting = OnyxBundle.load("ae")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -28425,8 +28506,8 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aK()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aL()
+		local Base = OnyxBundle.load("ab")
 
 		-- What your camera shows and how you look to yourself: camera options, screen effects taken away, free cam, and your
 		-- body, costume and weapon colours. Read by Tabs/World/Lighting.luau, Cosmetics.luau (beside this) and Tabs/Movement/FlyAndTeleport.luau.
@@ -28725,15 +28806,15 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aL()
+	function OnyxBundle.aM()
 		-- Skins: the game's weapon skins, put on any gun, and its clothing and gear, worn on your character
 		-- A skin is a module under ReplicatedStorage.WeaponSkins holding, per pattern, a texture and a tint for two channels.
 		-- The game paints a gun by the SkinId the server keeps on the item (Libraries/GunBuilder.lua applyFirearmSkin). The
 		-- same painting is done here to the model in your hands, so any skin shows on your screen. For a skin your account
 		-- owns the game is also asked to paint the item, which is what everyone else then sees.
 
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 
 		local Window = Base.Window
 		local Flag = "Skins/Choices"
@@ -29343,11 +29424,11 @@ do
 
 		return Skins
 	end
-	function OnyxBundle.aM()
+	function OnyxBundle.aN()
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
-		local Skins = OnyxBundle.load("aL")
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
+		local Skins = OnyxBundle.load("aM")
 		local States = Base.Flags
 
 		local StepName = "Onyx Cosmetics"
@@ -30465,9 +30546,9 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aN()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.aO()
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 
 		-- What is drawn around your shots: the crosshair and hit marker, bullet tracers, hit messages and hit sounds. Read by
 		-- Tabs/Effects/Crosshair.luau and Tabs/Effects/Tracers.luau and HitNotify.luau.
@@ -30994,18 +31075,18 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aO()
+	function OnyxBundle.aP()
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local Black = Color3.new(0, 0, 0)
 
 		-- the same immediate drawing as the player ESP (see Tabs/Players/Esp.luau), on a layer above it
-		local Immediate = OnyxBundle.load("al")
+		local Immediate = OnyxBundle.load("am")
 		local PaintLayer = 4
 
 		-- where each style puts its rays, in degrees clockwise from straight up
@@ -31260,8 +31341,8 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.aP()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aQ()
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
 		local Hooks = { Live = {} }
 		Hooks.__index = Hooks
@@ -31367,13 +31448,13 @@ do
 
 		return Hooks
 	end
-	function OnyxBundle.aQ()
+	function OnyxBundle.aR()
 		local Players = game:GetService("Players")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Hooks = OnyxBundle.load("aP")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Hooks = OnyxBundle.load("aQ")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -31854,10 +31935,10 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aR()
+	function OnyxBundle.aS()
 		local Players = game:GetService("Players")
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -31925,11 +32006,11 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aS()
+	function OnyxBundle.aT()
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local NearPlane = 0.1
@@ -32627,9 +32708,9 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aT()
-		local Base = OnyxBundle.load("aa")
-		local Skins = OnyxBundle.load("aL")
+	function OnyxBundle.aU()
+		local Base = OnyxBundle.load("ab")
+		local Skins = OnyxBundle.load("aM")
 
 		local States = Base.Flags
 
@@ -33121,8 +33202,8 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aU()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aV()
+		local Base = OnyxBundle.load("ab")
 
 		-- Read by Tabs/Extras/Extras.luau. Nothing here needs AR2's own modules, so the Test build shows it in any game.
 		return function()
@@ -33171,10 +33252,10 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aV()
+	function OnyxBundle.aW()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local States = Base.Flags
 
 		return function()
@@ -33212,8 +33293,8 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aW()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.aX()
+		local Base = OnyxBundle.load("ab")
 
 		return function(self)
 			local Tab = Base.Window:Tab({
@@ -33465,15 +33546,15 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aX()
+	function OnyxBundle.aY()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local CollectionService = game:GetService("CollectionService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		-- Movement and action limits of the character (Classes/Characters.lua). Nothing here replaces a function of the game
@@ -34251,14 +34332,14 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.aY()
+	function OnyxBundle.aZ()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local MinDistance = 4 -- studs, the closest the third person lock lets the camera come
@@ -35492,12 +35573,12 @@ do
 			end
 		end
 	end
-	function OnyxBundle.aZ()
+	function OnyxBundle.a_()
 		local RunService = game:GetService("RunService")
 		local CollectionService = game:GetService("CollectionService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local Width = 8 -- of the floor that goes under your feet
@@ -35834,9 +35915,9 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.a_()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.a0()
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 
 		return function()
 			local Tab = Base.Window:Tab({
@@ -36044,12 +36125,12 @@ do
 			end
 		end
 	end
-	function OnyxBundle.a0()
+	function OnyxBundle.a1()
 		local GuiService = game:GetService("GuiService")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		-- a right click is the one button neither the map (Interface/Map.lua: left drags, the wheel zooms) nor the character
@@ -36441,9 +36522,9 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.a1()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.a2()
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 
 		-- Everything here works only from the driver's seat: that is when the game gives you control of the vehicle's physics.
 		return function(self)
@@ -36609,13 +36690,13 @@ do
 			end
 		end
 	end
-	function OnyxBundle.a2()
+	function OnyxBundle.a3()
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
-		local Base = OnyxBundle.load("aa")
-		local Hooks = OnyxBundle.load("aP")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Hooks = OnyxBundle.load("aQ")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		-- How AR2 vehicles work (Classes/VehicleControler.lua):
@@ -37421,9 +37502,9 @@ do
 			end))
 		end
 	end
-	function OnyxBundle.a3()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.a4()
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 
 		return function(self)
 			local Tab = Base.Window:Tab({
@@ -37592,7 +37673,7 @@ do
 			end
 		end
 	end
-	function OnyxBundle.a4()
+	function OnyxBundle.a5()
 		-- Works out where everything should sit in a set of inventory grids, and the order to move it there so that no move
 		-- lands on something still in the way. It knows nothing of the game: cells are counted from 1.
 		--
@@ -38001,15 +38082,15 @@ do
 
 		return Packing
 	end
-	function OnyxBundle.a5()
+	function OnyxBundle.a6()
 		local Lighting = game:GetService("Lighting")
 		local RunService = game:GetService("RunService")
 		local CollectionService = game:GetService("CollectionService")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Hooks = OnyxBundle.load("aP")
-		local Packing = OnyxBundle.load("a4")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Hooks = OnyxBundle.load("aQ")
+		local Packing = OnyxBundle.load("a5")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local function GetCharacter()
@@ -38876,9 +38957,9 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.a6()
-		local Base = OnyxBundle.load("aa")
-		local Game = OnyxBundle.load("ai")
+	function OnyxBundle.a7()
+		local Base = OnyxBundle.load("ab")
+		local Game = OnyxBundle.load("aj")
 
 		-- Read by Tabs/Utility/Alerts.luau.
 		-- The menu's own watermark and hotkey list are switched in Settings > Menu, so they are not repeated here.
@@ -39155,14 +39236,14 @@ do
 			end
 		end
 	end
-	function OnyxBundle.a7()
+	function OnyxBundle.a8()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local GuiService = game:GetService("GuiService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -39822,14 +39903,14 @@ do
 			end
 		end
 	end
-	function OnyxBundle.a8()
+	function OnyxBundle.a9()
 		local Players = game:GetService("Players")
 		local CoreGui = game:GetService("CoreGui")
 		local RunService = game:GetService("RunService")
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")
-		local Base = OnyxBundle.load("aa")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Base = OnyxBundle.load("ab")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -40283,15 +40364,15 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.a9()
+	function OnyxBundle.ba()
 		local Players = game:GetService("Players")
 		local RunService = game:GetService("RunService")
 		local UserInputService = game:GetService("UserInputService")
 		local HttpService = game:GetService("HttpService")
-		local Base = OnyxBundle.load("aa")
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Tracker = OnyxBundle.load("ac")
-		local Game = OnyxBundle.load("ai")
+		local Tracker = OnyxBundle.load("ad")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		local LocalPlayer = Players.LocalPlayer
@@ -40957,8 +41038,8 @@ do
 			end)
 		end
 	end
-	function OnyxBundle.ba()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.bb()
+		local Base = OnyxBundle.load("ab")
 
 		return function()
 			local Tab = Base.Window:Tab({ Name = "Settings", Icon = "gear" })
@@ -40968,7 +41049,7 @@ do
 			Section:Button({ Name = "Unload", Confirm = true, Callback = Base.Unload })
 		end
 	end
-	function OnyxBundle.bb()
+	function OnyxBundle.bc()
 		return {
 			Categories = {
 				{
@@ -40976,39 +41057,39 @@ do
 					Tabs = {
 						{
 							Name = "Ragebot",
-							Menu = OnyxBundle.load("ab"),
+							Menu = OnyxBundle.load("ac"),
 							Features = {
-								{ Name = "Ragebot", Load = OnyxBundle.load("aj") },
+								{ Name = "Ragebot", Load = OnyxBundle.load("ak") },
 							},
 						},
 						{
 							Name = "Legitbot",
-							Menu = OnyxBundle.load("ak"),
+							Menu = OnyxBundle.load("al"),
 							Features = {
-								{ Name = "Aim", Load = OnyxBundle.load("am") },
+								{ Name = "Aim", Load = OnyxBundle.load("an") },
 							},
 						},
 						{
 							Name = "Weapons",
-							Menu = OnyxBundle.load("an"),
+							Menu = OnyxBundle.load("ao"),
 							Features = {
-								{ Name = "Grenades", Load = OnyxBundle.load("ao") },
-								{ Name = "Guns", Load = OnyxBundle.load("ap") },
-								{ Name = "Hitbox", Load = OnyxBundle.load("aq") },
+								{ Name = "Grenades", Load = OnyxBundle.load("ap") },
+								{ Name = "Guns", Load = OnyxBundle.load("aq") },
+								{ Name = "Hitbox", Load = OnyxBundle.load("ar") },
 							},
 						},
 						{
 							Name = "Targets",
-							Menu = OnyxBundle.load("ar"),
+							Menu = OnyxBundle.load("as"),
 							Features = {
-								{ Name = "TargetLine", Load = OnyxBundle.load("as") },
+								{ Name = "TargetLine", Load = OnyxBundle.load("at") },
 							},
 						},
 						{
 							Name = "AimAssist",
-							Menu = OnyxBundle.load("at"),
+							Menu = OnyxBundle.load("au"),
 							Features = {
-								{ Name = "AimAssist", Load = OnyxBundle.load("au") },
+								{ Name = "AimAssist", Load = OnyxBundle.load("av") },
 							},
 						},
 					},
@@ -41018,59 +41099,59 @@ do
 					Tabs = {
 						{
 							Name = "Players",
-							Menu = OnyxBundle.load("av"),
+							Menu = OnyxBundle.load("aw"),
 							Features = {
-								{ Name = "Esp", Load = OnyxBundle.load("ay") },
-								{ Name = "Threats", Load = OnyxBundle.load("az") },
+								{ Name = "Esp", Load = OnyxBundle.load("az") },
+								{ Name = "Threats", Load = OnyxBundle.load("aA") },
 							},
 						},
 						{
 							Name = "Zombies",
-							Menu = OnyxBundle.load("aB"),
+							Menu = OnyxBundle.load("aC"),
 							Features = {
-								{ Name = "Esp", Load = OnyxBundle.load("aC") },
+								{ Name = "Esp", Load = OnyxBundle.load("aD") },
 							},
 						},
 						{
 							Name = "Loot",
-							Menu = OnyxBundle.load("aD"),
+							Menu = OnyxBundle.load("aE"),
 							Features = {
-								{ Name = "Esp", Load = OnyxBundle.load("aE") },
+								{ Name = "Esp", Load = OnyxBundle.load("aF") },
 							},
 						},
 						{
 							Name = "World",
-							Menu = OnyxBundle.load("aF"),
+							Menu = OnyxBundle.load("aG"),
 							Features = {
-								{ Name = "Lighting", Load = OnyxBundle.load("aG") },
-								{ Name = "Map", Load = OnyxBundle.load("aH") },
-								{ Name = "Radar", Load = OnyxBundle.load("aI") },
-								{ Name = "VehicleEsp", Load = OnyxBundle.load("aJ") },
+								{ Name = "Lighting", Load = OnyxBundle.load("aH") },
+								{ Name = "Map", Load = OnyxBundle.load("aI") },
+								{ Name = "Radar", Load = OnyxBundle.load("aJ") },
+								{ Name = "VehicleEsp", Load = OnyxBundle.load("aK") },
 							},
 						},
 						{
 							Name = "View",
-							Menu = OnyxBundle.load("aK"),
+							Menu = OnyxBundle.load("aL"),
 							Features = {
-								{ Name = "Cosmetics", Load = OnyxBundle.load("aM") },
+								{ Name = "Cosmetics", Load = OnyxBundle.load("aN") },
 							},
 						},
 						{
 							Name = "Effects",
-							Menu = OnyxBundle.load("aN"),
+							Menu = OnyxBundle.load("aO"),
 							Features = {
-								{ Name = "Crosshair", Load = OnyxBundle.load("aO") },
-								{ Name = "HitNotify", Load = OnyxBundle.load("aQ") },
-								{ Name = "KillFeed", Load = OnyxBundle.load("aR") },
-								{ Name = "Tracers", Load = OnyxBundle.load("aS") },
+								{ Name = "Crosshair", Load = OnyxBundle.load("aP") },
+								{ Name = "HitNotify", Load = OnyxBundle.load("aR") },
+								{ Name = "KillFeed", Load = OnyxBundle.load("aS") },
+								{ Name = "Tracers", Load = OnyxBundle.load("aT") },
 							},
 						},
-						{ Name = "Skins", Menu = OnyxBundle.load("aT"), Features = {} },
+						{ Name = "Skins", Menu = OnyxBundle.load("aU"), Features = {} },
 						{
 							Name = "Extras",
-							Menu = OnyxBundle.load("aU"),
+							Menu = OnyxBundle.load("aV"),
 							Features = {
-								{ Name = "Extras", Load = OnyxBundle.load("aV") },
+								{ Name = "Extras", Load = OnyxBundle.load("aW") },
 							},
 						},
 					},
@@ -41080,61 +41161,61 @@ do
 					Tabs = {
 						{
 							Name = "Movement",
-							Menu = OnyxBundle.load("aW"),
+							Menu = OnyxBundle.load("aX"),
 							Features = {
-								{ Name = "Actions", Load = OnyxBundle.load("aX") },
-								{ Name = "FlyAndTeleport", Load = OnyxBundle.load("aY") },
-								{ Name = "WaterWalk", Load = OnyxBundle.load("aZ") },
+								{ Name = "Actions", Load = OnyxBundle.load("aY") },
+								{ Name = "FlyAndTeleport", Load = OnyxBundle.load("aZ") },
+								{ Name = "WaterWalk", Load = OnyxBundle.load("a_") },
 							},
 						},
 						{
 							Name = "Teleport",
-							Menu = OnyxBundle.load("a_"),
+							Menu = OnyxBundle.load("a0"),
 							Features = {
-								{ Name = "MapTeleport", Load = OnyxBundle.load("a0") },
+								{ Name = "MapTeleport", Load = OnyxBundle.load("a1") },
 							},
 						},
 						{
 							Name = "Vehicle",
-							Menu = OnyxBundle.load("a1"),
+							Menu = OnyxBundle.load("a2"),
 							Features = {
-								{ Name = "Driving", Load = OnyxBundle.load("a2") },
+								{ Name = "Driving", Load = OnyxBundle.load("a3") },
 							},
 						},
 						{
 							Name = "Inventory",
-							Menu = OnyxBundle.load("a3"),
+							Menu = OnyxBundle.load("a4"),
 							Features = {
-								{ Name = "Inventory", Load = OnyxBundle.load("a5") },
+								{ Name = "Inventory", Load = OnyxBundle.load("a6") },
 							},
 						},
 						{
 							Name = "Utility",
-							Menu = OnyxBundle.load("a6"),
+							Menu = OnyxBundle.load("a7"),
 							Features = {
-								{ Name = "Alerts", Load = OnyxBundle.load("a7") },
-								{ Name = "Privacy", Load = OnyxBundle.load("a8") },
-								{ Name = "Spectate", Load = OnyxBundle.load("a9") },
+								{ Name = "Alerts", Load = OnyxBundle.load("a8") },
+								{ Name = "Privacy", Load = OnyxBundle.load("a9") },
+								{ Name = "Spectate", Load = OnyxBundle.load("ba") },
 							},
 						},
-						{ Name = "Settings", Menu = OnyxBundle.load("ba"), Features = {} },
+						{ Name = "Settings", Menu = OnyxBundle.load("bb"), Features = {} },
 					},
 				},
 			},
 		}
 	end
-	function OnyxBundle.bc()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.bd()
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Targeting = OnyxBundle.load("ad")
-		local Hooks = OnyxBundle.load("aP")
-		local Ballistics = OnyxBundle.load("af")
-		local Motion = OnyxBundle.load("ae")
-		local Tracker = OnyxBundle.load("ac")
+		local Targeting = OnyxBundle.load("ae")
+		local Hooks = OnyxBundle.load("aQ")
+		local Ballistics = OnyxBundle.load("ag")
+		local Motion = OnyxBundle.load("af")
+		local Tracker = OnyxBundle.load("ad")
 		local RunService = game:GetService("RunService")
 		local Players = game:GetService("Players")
 		local CollectionService = game:GetService("CollectionService")
-		local Game = OnyxBundle.load("ai")
+		local Game = OnyxBundle.load("aj")
 		local States = Base.Flags
 
 		-- every hook on the game's own functions, set up once when the script starts
@@ -42175,12 +42256,12 @@ do
 			end
 		end
 	end
-	function OnyxBundle.bd()
-		local Base = OnyxBundle.load("aa")
+	function OnyxBundle.be()
+		local Base = OnyxBundle.load("ab")
 		local Support = OnyxBundle.load("b")
-		local Modules = OnyxBundle.load("bb")
-		local Game = OnyxBundle.load("ai")
-		local LoadHooks = OnyxBundle.load("bc")
+		local Modules = OnyxBundle.load("bc")
+		local Game = OnyxBundle.load("aj")
+		local LoadHooks = OnyxBundle.load("bd")
 		local Window = Base.Window
 
 		-- only the full test has this: what works in other games, with versions of its own for some of it
@@ -42302,7 +42383,7 @@ local Routes = {
 	{
 		Name = "Apocalypse Rising 2",
 		Load = function()
-			return OnyxBundle.load("bd")
+			return OnyxBundle.load("be")
 		end,
 		UniverseId = 358276974,
 	},
